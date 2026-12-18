@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -18,28 +18,37 @@ function PageLoader() {
   return <BusLoader message="Loading page…" fullScreen />;
 }
 
+function AppShell() {
+  const location = useLocation();
+  const isHome = location.pathname === '/';
+
+  return (
+    <div className="flex min-h-screen flex-col text-[#2c3e50]">
+      <Navbar />
+      <main className={`flex-1 ${isHome ? '' : 'pt-20 sm:pt-24'}`}>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/trips/:tripId" element={<TripBookingPage />} />
+            <Route path="/ticket/:bookingId" element={<TicketPage />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/my-bookings" element={<MyBookingsPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+          </Routes>
+        </Suspense>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <ClickRipple />
         <OfflineBanner />
-        <div className="flex min-h-screen flex-col text-[#2c3e50]">
-          <Navbar />
-          <main className="flex-1">
-            <Suspense fallback={<PageLoader />}>
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/trips/:tripId" element={<TripBookingPage />} />
-                <Route path="/ticket/:bookingId" element={<TicketPage />} />
-                <Route path="/auth" element={<AuthPage />} />
-                <Route path="/my-bookings" element={<MyBookingsPage />} />
-                <Route path="/admin" element={<AdminPage />} />
-              </Routes>
-            </Suspense>
-          </main>
-          <Footer />
-        </div>
+        <AppShell />
       </AuthProvider>
     </BrowserRouter>
   );

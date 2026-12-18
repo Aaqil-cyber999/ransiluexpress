@@ -137,8 +137,10 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
         </div>
       </div>
 
-      {/* Bus Chassis */}
-      <div className="mx-auto w-full max-w-[360px] rounded-3xl border border-white/75 bg-gradient-to-b from-white/65 to-[#ecf0f1]/45 backdrop-blur-xl px-2.5 py-3.5 sm:p-4 shadow-[0_12px_36px_rgba(44,62,80,0.12),inset_0_1px_0_rgba(255,255,255,0.9)]">
+      {/* Realistic Coach Deck Chassis */}
+      <div className="mx-auto w-full max-w-[380px] rounded-[2.25rem] border border-white/80 bg-gradient-to-b from-white/75 via-[#ecf0f1]/55 to-[#bdc3c7]/35 backdrop-blur-2xl px-3 py-4 sm:p-5 shadow-[0_18px_48px_rgba(44,62,80,0.16),inset_0_2px_0_rgba(255,255,255,0.95)]">
+        {/* Curved Windshield Nose */}
+        <div className="mx-auto mb-3 h-2 w-3/4 rounded-full bg-gradient-to-r from-transparent via-[#2c3e50]/25 to-transparent" />
         {/* Front Cockpit */}
         <div className="mb-4 flex items-center justify-between border-b border-dashed border-[#E5E5E5] pb-3">
           <div className="flex items-center gap-1.5 rounded-lg bg-[#F5F5F5] px-2.5 py-1 text-[11px] font-semibold text-[#525252]">

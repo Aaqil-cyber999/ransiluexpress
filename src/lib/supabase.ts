@@ -38,38 +38,134 @@ export function getBookingSessionToken(): string {
   }
 }
 
+async function fallbackRpcCall<T>(
+  functionName: string,
+  body: Record<string, unknown>,
+  userId: string | null
+): Promise<{ data: T | null; error: string | null; code?: string; conflictSeats?: string[] }> {
+  if (functionName === 'hold-seats') {
+    const { data, error } = await supabase.rpc('hold_seats', {
+      p_trip_id: body.tripId,
+      p_seat_numbers: (body.seatNumbers as string[]) || [],
+      p_session_token: String(body.sessionToken || '').trim(),
+      p_user_id: userId,
+      p_passengers: body.passengers || [],
+      p_boarding_stop: String(body.boardingStop || ''),
+      p_dropping_stop: String(body.droppingStop || ''),
+    });
+
+    if (error) {
+      const msg = error.message || 'Unable to hold seats';
+      if (msg.startsWith('SEAT_UNAVAILABLE:')) {
+        const conflictSeats = msg.replace('SEAT_UNAVAILABLE:', '').split(',').filter(Boolean);
+        return {
+          data: null,
+          error: 'One or more selected seats were just reserved by another passenger.',
+          code: 'SEAT_UNAVAILABLE',
+          conflictSeats,
+        };
+      }
+      return { data: null, error: msg, code: error.code || 'HOLD_FAILED' };
+    }
+    return { data: { success: true, hold: data } as T, error: null };
+  }
+
+  if (functionName === 'confirm-booking') {
+    const { data, error } = await supabase.rpc('confirm_booking', {
+      p_booking_id: body.bookingId,
+      p_session_token: String(body.sessionToken || '').trim(),
+      p_user_id: userId,
+      p_customer_name: String(body.customerName || '').trim(),
+      p_customer_phone: String(body.customerPhone || '').trim(),
+      p_customer_email: String(body.customerEmail || '').trim(),
+      p_passengers: body.passengers || [],
+      p_payment_mode: body.paymentMode === 'online_pending' ? 'online_pending' : 'pay_at_boarding',
+    });
+
+    if (error) {
+      const msg = error.message || 'Unable to confirm booking';
+      if (msg.includes('HOLD_EXPIRED')) {
+        return {
+          data: null,
+          error: 'Your temporary seat hold has expired. Please select your seats again.',
+          code: 'HOLD_EXPIRED',
+        };
+      }
+      return { data: null, error: msg, code: error.code || 'CONFIRM_FAILED' };
+    }
+    return { data: { success: true, booking: data } as T, error: null };
+  }
+
+  if (functionName === 'cancel-booking') {
+    let isAdmin = false;
+    if (userId) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', userId)
+        .single();
+      isAdmin = profile?.role === 'admin' || profile?.role === 'staff';
+    }
+    const { data, error } = await supabase.rpc('cancel_booking', {
+      p_booking_id: body.bookingId,
+      p_actor_id: userId,
+      p_session_token: body.sessionToken || null,
+      p_is_admin: isAdmin,
+      p_reason: String(body.reason || 'Cancelled by customer'),
+    });
+    if (error) return { data: null, error: error.message };
+    return { data: { success: true, result: data } as T, error: null };
+  }
+
+  return { data: null, error: `Function ${functionName} is not available` };
+}
+
 export async function invokeEdgeFunction<T>(
   functionName: string,
   body: Record<string, unknown>
 ): Promise<{ data: T | null; error: string | null; code?: string; conflictSeats?: string[] }> {
   const { data: sessionData } = await supabase.auth.getSession();
   const accessToken = sessionData.session?.access_token;
+  const userId = sessionData.session?.user?.id ?? null;
 
-  const res = await fetch(`${supabaseUrl}/functions/v1/${functionName}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: supabaseAnonKey || '',
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-    },
-    body: JSON.stringify(body),
-  });
-
-  let parsed: Record<string, unknown> = {};
   try {
-    parsed = await res.json();
+    const res = await fetch(`${supabaseUrl}/functions/v1/${functionName}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: supabaseAnonKey || '',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+
+    // If Edge Function is not yet deployed (404), fall back to the atomic Postgres RPC
+    if (res.status === 404) {
+      return await fallbackRpcCall<T>(functionName, body, userId);
+    }
+
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = await res.json();
+    } catch {
+      // ignore non-json
+    }
+
+    if (!res.ok) {
+      if (parsed.code === 'NOT_FOUND') {
+        return await fallbackRpcCall<T>(functionName, body, userId);
+      }
+      return {
+        data: null,
+        error: (parsed.error as string) || `Request failed (${res.status})`,
+        code: parsed.code as string | undefined,
+        conflictSeats: parsed.conflictSeats as string[] | undefined,
+      };
+    }
+
+    return { data: parsed as T, error: null };
   } catch {
-    // ignore non-json
+    // Fallback cleanly to atomic Postgres RPC
+    return await fallbackRpcCall<T>(functionName, body, userId);
   }
-
-  if (!res.ok) {
-    return {
-      data: null,
-      error: (parsed.error as string) || `Request failed (${res.status})`,
-      code: parsed.code as string | undefined,
-      conflictSeats: parsed.conflictSeats as string[] | undefined,
-    };
-  }
-
-  return { data: parsed as T, error: null };
 }

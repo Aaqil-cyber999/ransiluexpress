@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, Ticket, ShieldCheck, User, LogOut, Bus, Phone, Map, Search, HelpCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -12,9 +12,18 @@ export function Navbar() {
 
   const isActive = (path: string) => location.pathname === path;
   const isAdminOrStaff = profile?.role === 'admin' || profile?.role === 'staff';
+  const [homeTab, setHomeTab] = useState<'book' | 'departures' | 'help'>('book');
 
-  const scrollToSection = (sectionId: string) => {
+  useEffect(() => {
+    if (location.pathname !== '/') return;
+    if (location.hash === '#results-section') setHomeTab('departures');
+    else if (location.hash === '#help-section') setHomeTab('help');
+    else setHomeTab('book');
+  }, [location.pathname, location.hash]);
+
+  const scrollToSection = (sectionId: string, tab: 'departures' | 'help') => {
     setMobileOpen(false);
+    setHomeTab(tab);
     if (location.pathname !== '/') {
       navigate('/');
       window.setTimeout(() => {
@@ -25,15 +34,24 @@ export function Navbar() {
     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const handleBookClick = () => {
+    setMobileOpen(false);
+    setHomeTab('book');
+    if (location.pathname === '/') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
-    <header className="sticky top-0 z-40 border-b border-white/15 liquid-glass-dark text-[#ecf0f1] no-print">
+    <div className="fixed inset-x-0 top-0 z-40 px-3 pt-2.5 sm:px-6 sm:pt-3 pointer-events-none no-print">
       {!isSupabaseConfigured && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-center text-xs text-amber-900">
+        <div className="pointer-events-auto mx-auto mb-2 max-w-6xl rounded-xl bg-amber-50 border border-amber-200 px-4 py-1.5 text-center text-xs text-amber-900">
           Environment setup required: add <code className="font-mono font-semibold">VITE_SUPABASE_URL</code> and{' '}
           <code className="font-mono font-semibold">VITE_SUPABASE_ANON_KEY</code> in <code className="font-mono">.env</code>.
         </div>
       )}
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <header className="pointer-events-auto mx-auto max-w-6xl rounded-2xl md:rounded-full liquid-glass-dark text-[#ecf0f1] shadow-[0_14px_40px_rgba(20,30,40,0.3)]">
+        <div className="flex h-14 sm:h-16 items-center justify-between gap-3 px-3.5 sm:px-5">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group shrink-0" onClick={() => setMobileOpen(false)}>
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#ecf0f1] to-[#bdc3c7] text-[#2c3e50] shadow-sm transition-transform duration-200 group-hover:scale-105">
@@ -43,7 +61,7 @@ export function Navbar() {
             <span className="block font-display text-base font-extrabold tracking-tight text-white">
               Ransilu Express
             </span>
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#bdc3c7]">
+            <span className="brand-subtitle-hide-xs block text-[10px] font-bold uppercase tracking-wider text-[#bdc3c7]">
               Intercity Coach Line
             </span>
           </div>
@@ -53,8 +71,9 @@ export function Navbar() {
         <nav className="hidden md:flex items-center gap-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 p-1">
           <Link
             to="/"
+            onClick={handleBookClick}
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
-              isActive('/')
+              isActive('/') && homeTab === 'book'
                 ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
                 : 'text-white/95 hover:bg-white/10 hover:text-white'
             }`}
@@ -64,14 +83,19 @@ export function Navbar() {
           </Link>
           <button
             type="button"
-            onClick={() => scrollToSection('results-section')}
-            className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-white/95 hover:bg-white/10 hover:text-white transition-all"
+            onClick={() => scrollToSection('results-section', 'departures')}
+            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+              isActive('/') && homeTab === 'departures'
+                ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
+                : 'text-white/95 hover:bg-white/10 hover:text-white'
+            }`}
           >
             <Map className="h-3.5 w-3.5" />
             <span>Departures</span>
           </button>
           <Link
             to="/my-bookings"
+            onClick={() => setMobileOpen(false)}
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
               isActive('/my-bookings')
                 ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
@@ -83,8 +107,12 @@ export function Navbar() {
           </Link>
           <button
             type="button"
-            onClick={() => scrollToSection('results-section')}
-            className="hidden lg:flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-white/95 hover:bg-white/10 hover:text-white transition-all"
+            onClick={() => scrollToSection('help-section', 'help')}
+            className={`hidden lg:flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+              isActive('/') && homeTab === 'help'
+                ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
+                : 'text-white/95 hover:bg-white/10 hover:text-white'
+            }`}
           >
             <HelpCircle className="h-3.5 w-3.5" />
             <span>Help</span>
@@ -149,13 +177,13 @@ export function Navbar() {
           onClick={() => setMobileOpen((v) => !v)}
           className="md:hidden rounded-xl border border-white/20 bg-white/10 p-2 text-white hover:bg-white/20"
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileOpen ? <X className="h-5 w-5" strokeWidth={2.75} /> : <Menu className="h-5 w-5" strokeWidth={2.75} />}
         </button>
       </div>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-white/15 liquid-glass-dark px-4 py-3 space-y-1">
+        <div className="md:hidden border-t border-white/15 px-4 py-3 space-y-1 rounded-b-2xl">
           <Link
             to="/"
             onClick={() => setMobileOpen(false)}
@@ -166,7 +194,7 @@ export function Navbar() {
           </Link>
           <button
             type="button"
-            onClick={() => scrollToSection('results-section')}
+            onClick={() => scrollToSection('results-section', 'departures')}
             className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-medium text-[#ecf0f1] hover:bg-white/10"
           >
             <Map className="h-4 w-4 text-[#FDE68A]" />
@@ -221,6 +249,7 @@ export function Navbar() {
           </div>
         </div>
       )}
-    </header>
+      </header>
+    </div>
   );
 }

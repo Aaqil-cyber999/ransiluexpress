@@ -47,6 +47,7 @@ export default function TripBookingPage() {
 
   // Selection & Passenger State
   const [selectedSeats, setSelectedSeats] = useState<PassengerInput[]>([]);
+  const [genderModalSeat, setGenderModalSeat] = useState<string | null>(null);
   const [boardingStop, setBoardingStop] = useState('');
   const [droppingStop, setDroppingStop] = useState('');
 
@@ -66,6 +67,7 @@ export default function TripBookingPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'pay_at_boarding' | 'online_pending'>('pay_at_boarding');
   const [submittingHold, setSubmittingHold] = useState(false);
   const [submittingConfirm, setSubmittingConfirm] = useState(false);
 
@@ -252,17 +254,33 @@ export default function TripBookingPage() {
 
   const handleToggleSeat = (seatNumber: string) => {
     setError(null);
-    setSelectedSeats((prev) => {
-      const exists = prev.some((p) => p.seat_number === seatNumber);
-      if (exists) {
-        return prev.filter((p) => p.seat_number !== seatNumber);
-      }
-      if (prev.length >= 10) {
-        setError('Maximum 10 seats can be booked in a single reservation.');
-        return prev;
-      }
-      return [...prev, { seat_number: seatNumber, name: '', gender: '' }];
-    });
+    const exists = selectedSeats.some((p) => p.seat_number === seatNumber);
+    if (exists) {
+      setSelectedSeats((prev) => prev.filter((p) => p.seat_number !== seatNumber));
+      return;
+    }
+    if (selectedSeats.length >= 10) {
+      setError('Maximum 10 seats can be booked in a single reservation.');
+      return;
+    }
+    setSelectedSeats((prev) => [...prev, { seat_number: seatNumber, name: '', gender: '' }]);
+    setGenderModalSeat(seatNumber);
+  };
+
+  const handleAssignGenderFromModal = (seatNumber: string, gender: 'male' | 'female') => {
+    setSelectedSeats((prev) =>
+      prev.map((p) => (p.seat_number === seatNumber ? { ...p, gender } : p))
+    );
+    setGenderModalSeat(null);
+  };
+
+  const handleCancelGenderModal = () => {
+    if (genderModalSeat) {
+      setSelectedSeats((prev) =>
+        prev.filter((p) => !(p.seat_number === genderModalSeat && !p.gender))
+      );
+    }
+    setGenderModalSeat(null);
   };
 
   const updatePassenger = (seatNumber: string, patch: Partial<PassengerInput>) => {
@@ -360,7 +378,7 @@ export default function TripBookingPage() {
         name: s.name.trim() || customerName.trim(),
         gender: s.gender,
       })),
-      paymentMode: 'pay_at_boarding',
+      paymentMode: paymentMethod,
     });
 
     setSubmittingConfirm(false);
@@ -406,23 +424,35 @@ export default function TripBookingPage() {
   const stepperStep = step === 'seats' ? (allGendersAssigned ? 4 : 3) : 6;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-6 sm:pb-14">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="relative min-h-[calc(100vh-5rem)]">
+      {/* Subtle blurred coach backdrop for immersive depth */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <img
+          src={trip.bus_image_url || '/images/hero-bus.jpg'}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover opacity-20 blur-2xl scale-110"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#eef4fa]/80 via-[#e6eef6]/75 to-[#f4f8fc]/92" />
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 py-5 pb-32 sm:px-6 sm:pb-16">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => (step === 'checkout' ? setStep('seats') : navigate('/'))}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#525252] hover:text-[#171717]"
+          className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-3.5 py-1.5 text-xs font-bold text-[#2c3e50] hover:bg-white/60 transition-all"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-3.5 w-3.5" />
           <span>{step === 'checkout' ? 'Modify Seats' : 'Back to Buses'}</span>
         </button>
 
         {holdExpiresAt && secondsLeft > 0 && (
           <div
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold backdrop-blur-md ${
               secondsLeft <= 60
-                ? 'border-red-300 bg-red-50 text-red-700'
-                : 'border-amber-300 bg-amber-50 text-amber-800'
+                ? 'border-red-300 bg-red-50/90 text-red-700'
+                : 'border-amber-300 bg-amber-50/90 text-amber-800'
             }`}
           >
             <Clock className="h-3.5 w-3.5" />
@@ -433,30 +463,32 @@ export default function TripBookingPage() {
 
       <BookingStepper currentStep={stepperStep} />
 
-      {/* Trip Header Summary */}
-      <div className="mt-3 rounded-2xl border border-[#E5E5E5] bg-white p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                {trip.bus_type}
-              </span>
-              <span className="text-xs font-medium text-[#737373]">{trip.bus_name}</span>
+      {/* Trip Header Summary — shown only on Seat Selection (merged into Checkout sheet on step 2) */}
+      {step === 'seats' && (
+        <div className="mt-3 rounded-2xl liquid-glass-dark p-4 sm:p-6 text-[#ecf0f1]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-[#ecf0f1] px-2.5 py-0.5 text-[11px] font-bold text-[#2c3e50]">
+                  {trip.bus_type}
+                </span>
+                <span className="text-xs font-semibold text-[#bdc3c7]">{trip.bus_name}</span>
+              </div>
+              <h1 className="mt-2 font-display text-xl font-extrabold text-white sm:text-2xl">
+                {trip.origin} → {trip.destination}
+              </h1>
+              <p className="mt-0.5 text-xs font-medium text-[#bdc3c7]">
+                {formatColomboDate(trip.departure_time)} · Departs {formatColomboTime(trip.departure_time)} ·{' '}
+                {formatDuration(trip.estimated_duration_mins)}
+              </p>
             </div>
-            <h1 className="mt-1.5 text-lg font-bold text-[#171717] sm:text-xl">
-              {trip.origin} → {trip.destination}
-            </h1>
-            <p className="text-xs text-[#737373]">
-              {formatColomboDate(trip.departure_time)} · Departs {formatColomboTime(trip.departure_time)} ·{' '}
-              {formatDuration(trip.estimated_duration_mins)}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-[#737373]">Fare per seat</p>
-            <p className="text-lg font-bold text-[#171717]">{formatLkr(trip.price_lkr)}</p>
+            <div className="rounded-2xl border border-white/20 bg-white/10 px-4 py-2.5 text-right backdrop-blur-md">
+              <p className="text-[11px] font-medium text-[#bdc3c7]">Fare per seat</p>
+              <p className="font-display text-xl font-extrabold text-[#FDE68A]">{formatLkr(trip.price_lkr)}</p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
@@ -466,18 +498,22 @@ export default function TripBookingPage() {
       )}
 
       {step === 'seats' ? (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px] animate-fade-in">
-          {/* Left: Interactive Seat Map */}
-          <div className="rounded-2xl liquid-glass p-4 sm:p-6">
-            <div className="mb-4 flex items-center justify-between">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start animate-fade-in">
+          {/* Left: Interactive Seat Map Deck */}
+          <div className="rounded-3xl liquid-glass p-4 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[#171717]">Select Your Seats</h2>
-                <p className="text-xs text-[#737373]">Tap available seats, then choose Male or Female.</p>
+                <h2 className="font-display text-lg font-extrabold text-[#2c3e50]">
+                  Choose Your Seats
+                </h2>
+                <p className="text-xs font-medium text-[#34495e]">
+                  Tap available seats on the deck, then assign Male or Female.
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => fetchSeatMap()}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5E5] px-2.5 py-1.5 text-xs font-medium text-[#525252] hover:bg-[#F5F5F5]"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/75 bg-white/45 px-3 py-1.5 text-xs font-bold text-[#2c3e50] hover:bg-white/80 transition-all"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Refresh</span>
@@ -492,101 +528,78 @@ export default function TripBookingPage() {
             />
           </div>
 
-          {/* Right: Passenger Assignment & Summary */}
-          <div className="space-y-4">
-            <div className="rounded-2xl liquid-glass p-4 sm:p-5">
-              <h3 className="text-sm font-bold text-[#171717]">
-                Selected Seats ({selectedSeats.length})
-              </h3>
-
-              {selectedSeats.length === 0 ? (
-                <p className="mt-3 text-xs text-[#737373]">
-                  No seats selected yet. Tap any light-grey seat on the bus layout.
-                </p>
-              ) : (
-                <div className="mt-3 space-y-3">
-                  {selectedSeats.map((pax) => {
-                    const isFemale = pax.gender === 'female';
-                    const isMale = pax.gender === 'male';
-                    return (
-                      <div
-                        key={pax.seat_number}
-                        className={`rounded-xl border p-3 transition-colors ${
-                          isFemale
-                            ? 'border-[#F9A8D4] bg-[#FDF2F8]'
-                            : isMale
-                              ? 'border-[#93C5FD] bg-[#EFF6FF]'
-                              : 'border-[#E5E5E5] bg-[#FAFAFA]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex h-7 min-w-[32px] items-center justify-center rounded-lg bg-[#0F172A] px-2 text-xs font-bold text-white">
-                              #{pax.seat_number}
-                            </span>
-                            <span className="text-xs font-semibold text-[#171717]">
-                              {isFemale ? 'Female Passenger ♀' : isMale ? 'Male Passenger ♂' : 'Choose Gender'}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleSeat(pax.seat_number)}
-                            className="text-xs font-medium text-[#737373] hover:text-red-600"
-                          >
-                            Remove
-                          </button>
-                        </div>
-
-                        {/* Male / Female Selector */}
-                        <div className="mt-2.5 grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => updatePassenger(pax.seat_number, { gender: 'male' })}
-                            className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-all ${
-                              isMale
-                                ? 'border-[#2563EB] bg-[#DBEAFE] text-[#1E40AF]'
-                                : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#2563EB]'
-                            }`}
-                          >
-                            <span>♂</span>
-                            <span>Male</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updatePassenger(pax.seat_number, { gender: 'female' })}
-                            className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border text-xs font-semibold transition-all ${
-                              isFemale
-                                ? 'border-[#DB2777] bg-[#FCE7F3] text-[#9D174D]'
-                                : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#DB2777]'
-                            }`}
-                          >
-                            <span>♀</span>
-                            <span>Female</span>
-                          </button>
-                        </div>
-
-                        <input
-                          type="text"
-                          placeholder="Passenger full name (optional here)"
-                          value={pax.name}
-                          onChange={(e) => updatePassenger(pax.seat_number, { name: e.target.value })}
-                          className="mt-2 h-9 w-full rounded-lg border border-[#E5E5E5] bg-white px-2.5 text-xs text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#0F172A] focus:outline-none"
-                        />
-                      </div>
-                    );
-                  })}
+          {/* Right: Perforated Digital Boarding Pass Workspace */}
+          <div className="space-y-4 lg:sticky lg:top-24">
+            <div className="relative rounded-3xl liquid-glass shadow-[0_20px_50px_rgba(44,62,80,0.16),inset_0_1.5px_0_rgba(255,255,255,0.95)] overflow-hidden">
+              {/* Top Dark Boarding Pass Stub */}
+              <div className="bg-gradient-to-br from-[#2c3e50] to-[#34495e] px-5 py-4 text-[#ecf0f1]">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#bdc3c7]">
+                    Ransilu Express · Digital Pass
+                  </span>
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE68A]">
+                    {selectedSeats.length}/10 seats
+                  </span>
                 </div>
-              )}
-
-              {/* Boarding & Dropping Stops */}
-              {stops.length > 0 && (
-                <div className="mt-4 space-y-2.5 border-t border-[#E5E5E5] pt-4">
+                <div className="mt-2.5 flex items-center justify-between gap-2">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-[#525252]">Boarding Point</label>
+                    <p className="font-display text-2xl font-extrabold tracking-tight text-white">
+                      {trip.origin.slice(0, 3).toUpperCase()}
+                    </p>
+                    <p className="text-[11px] text-[#bdc3c7]">{trip.origin}</p>
+                  </div>
+                  <div className="flex flex-1 items-center gap-1.5 px-2">
+                    <span className="h-2 w-2 rounded-full bg-[#FDE68A]" />
+                    <span className="h-px flex-1 border-t border-dashed border-white/40" />
+                    <span className="text-[11px] font-bold text-[#FDE68A]">
+                      {formatDuration(trip.estimated_duration_mins)}
+                    </span>
+                    <span className="h-px flex-1 border-t border-dashed border-white/40" />
+                    <span className="h-2 w-2 rounded-full bg-white" />
+                  </div>
+                  <div className="text-right">
+                    <p className="font-display text-2xl font-extrabold tracking-tight text-white">
+                      {trip.destination.slice(0, 3).toUpperCase()}
+                    </p>
+                    <p className="text-[11px] text-[#bdc3c7]">{trip.destination}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Perforated Ticket Cutout Divider */}
+              <div className="relative flex items-center">
+                <span className="absolute -left-3 h-6 w-6 rounded-full bg-[#e6eef6] shadow-inner" />
+                <div className="mx-5 my-0 h-px w-full border-t-2 border-dashed border-[#94a3b8]/55" />
+                <span className="absolute -right-3 h-6 w-6 rounded-full bg-[#e6eef6] shadow-inner" />
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-4">
+              {/* Header */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display text-sm font-extrabold text-[#2c3e50]">
+                    Passenger &amp; Boarding Details
+                  </h3>
+                  <p className="text-[11px] font-medium text-[#34495e]">
+                    {formatColomboDate(trip.departure_time)} · {formatColomboTime(trip.departure_time)}
+                  </p>
+                </div>
+                <span className="rounded-full bg-[#2c3e50] px-3 py-1 text-xs font-bold text-[#FDE68A]">
+                  {formatLkr(total)}
+                </span>
+              </div>
+
+              {/* Boarding & Dropping Stops side-by-side */}
+              {stops.length > 0 && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
+                      Boarding Point
+                    </label>
                     <select
                       value={boardingStop}
                       onChange={(e) => setBoardingStop(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#171717]"
+                      className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
                     >
                       {stops.filter((s) => s.is_boarding).map((s) => (
                         <option key={s.id} value={s.stop_name}>
@@ -596,11 +609,13 @@ export default function TripBookingPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-[#525252]">Dropping Point</label>
+                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
+                      Dropping Point
+                    </label>
                     <select
                       value={droppingStop}
                       onChange={(e) => setDroppingStop(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#171717]"
+                      className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
                     >
                       {stops.filter((s) => s.is_dropping).map((s) => (
                         <option key={s.id} value={s.stop_name}>
@@ -612,18 +627,109 @@ export default function TripBookingPage() {
                 </div>
               )}
 
-              {/* Fare Summary */}
-              <div className="mt-4 space-y-1.5 border-t border-[#E5E5E5] pt-4 text-xs">
-                <div className="flex justify-between text-[#525252]">
+              {/* Selected Seats & Passenger Gender Cards */}
+              {selectedSeats.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#2c3e50]/25 bg-white/30 px-4 py-8 text-center">
+                  <p className="text-sm font-bold text-[#2c3e50]">No seats selected yet</p>
+                  <p className="mt-1 text-xs text-[#34495e]">
+                    Tap any light-grey seat on the bus layout to start building your ticket.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-0.5">
+                  {selectedSeats.map((pax) => {
+                    const isFemale = pax.gender === 'female';
+                    const isMale = pax.gender === 'male';
+                    return (
+                      <div
+                        key={pax.seat_number}
+                        className={`rounded-2xl border p-3.5 backdrop-blur-md transition-all animate-fade-in ${
+                          isFemale
+                            ? 'border-[#DB2777]/45 bg-[#FCE7F3]/75'
+                            : isMale
+                              ? 'border-[#2563EB]/45 bg-[#DBEAFE]/75'
+                              : 'border-white/80 bg-white/55'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`inline-flex h-7 min-w-[34px] items-center justify-center rounded-lg px-2 text-xs font-extrabold text-white ${
+                                isFemale
+                                  ? 'bg-[#DB2777]'
+                                  : isMale
+                                    ? 'bg-[#2563EB]'
+                                    : 'bg-[#2c3e50]'
+                              }`}
+                            >
+                              #{pax.seat_number}
+                            </span>
+                            <span className="text-xs font-bold text-[#2c3e50]">
+                              {isFemale ? 'Female Passenger ♀' : isMale ? 'Male Passenger ♂' : 'Assign Gender'}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSeat(pax.seat_number)}
+                            className="rounded-full px-2 py-0.5 text-[11px] font-bold text-[#34495e] hover:bg-red-100 hover:text-red-700 transition-colors"
+                          >
+                            Remove
+                          </button>
+                        </div>
+
+                        {/* Male / Female Pill Toggle */}
+                        <div className="mt-2.5 grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => updatePassenger(pax.seat_number, { gender: 'male' })}
+                            className={`flex h-9 items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-all ${
+                              isMale
+                                ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-xs'
+                                : 'border-white/80 bg-white/70 text-[#2c3e50] hover:border-[#2563EB]'
+                            }`}
+                          >
+                            <span>♂</span>
+                            <span>Male</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updatePassenger(pax.seat_number, { gender: 'female' })}
+                            className={`flex h-9 items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-all ${
+                              isFemale
+                                ? 'border-[#DB2777] bg-[#DB2777] text-white shadow-xs'
+                                : 'border-white/80 bg-white/70 text-[#2c3e50] hover:border-[#DB2777]'
+                            }`}
+                          >
+                            <span>♀</span>
+                            <span>Female</span>
+                          </button>
+                        </div>
+
+                        <input
+                          type="text"
+                          placeholder="Passenger name (optional here)"
+                          value={pax.name}
+                          onChange={(e) => updatePassenger(pax.seat_number, { name: e.target.value })}
+                          className="mt-2 h-9 w-full rounded-xl border border-white/80 bg-white/75 px-3 text-xs font-medium text-[#2c3e50] placeholder:text-[#64748b] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Fare Breakdown + CTA */}
+              <div className="space-y-2 border-t border-white/50 pt-4 text-xs">
+                <div className="flex justify-between font-medium text-[#34495e]">
                   <span>Base Fare ({selectedSeats.length} × {formatLkr(trip.price_lkr)})</span>
-                  <span>{formatLkr(subtotal)}</span>
+                  <span className="font-bold text-[#2c3e50]">{formatLkr(subtotal)}</span>
                 </div>
-                <div className="flex justify-between text-[#525252]">
+                <div className="flex justify-between font-medium text-[#34495e]">
                   <span>Service Fee</span>
-                  <span>{formatLkr(serviceFee)}</span>
+                  <span className="font-bold text-[#2c3e50]">{formatLkr(serviceFee)}</span>
                 </div>
-                <div className="flex justify-between pt-1.5 text-sm font-bold text-[#171717]">
-                  <span>Total</span>
+                <div className="flex justify-between pt-2 border-t border-dashed border-[#2c3e50]/20 text-sm font-extrabold text-[#2c3e50]">
+                  <span>Total Payable</span>
                   <span>{formatLkr(total)}</span>
                 </div>
               </div>
@@ -632,125 +738,255 @@ export default function TripBookingPage() {
                 type="button"
                 disabled={submittingHold || selectedSeats.length === 0 || !allGendersAssigned}
                 onClick={handleHoldAndContinue}
-                className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2c3e50] text-sm font-semibold text-[#ecf0f1] shadow-xs hover:bg-[#34495e] disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#2c3e50] text-sm font-bold text-[#ecf0f1] shadow-md hover:bg-[#34495e] disabled:cursor-not-allowed disabled:opacity-45 transition-all"
               >
                 <Lock className="h-4 w-4" />
                 <span>{submittingHold ? 'Locking Seats…' : 'Hold Seats & Continue'}</span>
               </button>
               {selectedSeats.length > 0 && !allGendersAssigned && (
-                <p className="mt-2 text-center text-[11px] font-medium text-amber-700">
-                  Please assign Male or Female for all selected seats to continue.
+                <p className="text-center text-[11px] font-bold text-amber-800">
+                  Please assign Male or Female for every selected seat to continue.
                 </p>
               )}
+              </div>
             </div>
           </div>
         </div>
       ) : (
-        /* Step 5-6: Contact Details & Final Confirmation */
+        /* Unified Single Liquid Glass Checkout Sheet (no 3 stacked cards) */
         <form
           onSubmit={handleConfirmBooking}
-          className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px] animate-fade-in"
+          className="mt-5 overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.16)] animate-fade-in"
         >
-          <div className="space-y-4 rounded-2xl border border-[#E5E5E5] bg-white p-5 sm:p-6">
-            <div className="flex items-center gap-2">
-              <User className="h-5 w-5 text-[#0F172A]" />
-              <h2 className="text-base font-bold text-[#171717]">Contact & Passenger Details</h2>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-semibold text-[#525252]">
-                  Primary Passenger / Contact Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="e.g. Kasun Perera"
-                  className="h-11 w-full rounded-xl border border-[#E5E5E5] px-3.5 text-sm text-[#171717] focus:border-[#0F172A] focus:outline-none"
-                />
-              </div>
-
+          <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.75fr]">
+            {/* Left: Contact Details + Payment Method */}
+            <div className="p-5 sm:p-8 space-y-6">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#525252]">
-                  Mobile Number *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="e.g. 077 123 4567"
-                  className="h-11 w-full rounded-xl border border-[#E5E5E5] px-3.5 text-sm text-[#171717] focus:border-[#0F172A] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#525252]">
-                  Email Address (for e-ticket)
-                </label>
-                <input
-                  type="email"
-                  value={customerEmail}
-                  onChange={(e) => setCustomerEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="h-11 w-full rounded-xl border border-[#E5E5E5] px-3.5 text-sm text-[#171717] focus:border-[#0F172A] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="border-t border-[#E5E5E5] pt-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#737373]">
-                Payment Method
-              </h3>
-              <div className="mt-2.5 rounded-xl border border-[#0F172A] bg-[#FAFAFA] p-3.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#171717]">
-                    Pay at Boarding / Counter Verification
-                  </span>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                    Active
-                  </span>
+                <div className="flex items-center gap-2">
+                  <User className="h-5 w-5 text-[#2c3e50]" />
+                  <h2 className="font-display text-xl font-extrabold text-[#2c3e50]">
+                    Complete Your Booking
+                  </h2>
                 </div>
-                <p className="mt-1 text-xs text-[#737373]">
-                  Your seats are confirmed immediately in our system. Present your booking reference to the conductor before departure.
+                <p className="mt-0.5 text-xs font-medium text-[#34495e]">
+                  {trip.origin} → {trip.destination} · {formatColomboDate(trip.departure_time)} · {formatColomboTime(trip.departure_time)}
                 </p>
               </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
+                    Primary Passenger / Contact Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="e.g. Kasun Perera"
+                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
+                    Mobile Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="e.g. 077 123 4567"
+                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
+                    Email Address (for e-ticket)
+                  </label>
+                  <input
+                    type="email"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Payment Method Selector */}
+              <div className="border-t border-[#bdc3c7]/60 pt-5 space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#34495e]">
+                  Payment Method
+                </h3>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('pay_at_boarding')}
+                    className={`rounded-2xl border p-3.5 text-left transition-all ${
+                      paymentMethod === 'pay_at_boarding'
+                        ? 'border-[#2c3e50] bg-[#2c3e50] text-[#ecf0f1] shadow-sm'
+                        : 'border-white/80 bg-white/50 text-[#2c3e50] hover:bg-white/80'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold">Pay at Boarding</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          paymentMethod === 'pay_at_boarding'
+                            ? 'bg-emerald-400/20 text-emerald-300'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                      >
+                        Active
+                      </span>
+                    </div>
+                    <p
+                      className={`mt-1 text-[11px] ${
+                        paymentMethod === 'pay_at_boarding' ? 'text-[#bdc3c7]' : 'text-[#34495e]'
+                      }`}
+                    >
+                      Pay cash at the counter or conductor before departure.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('online_pending')}
+                    className={`rounded-2xl border p-3.5 text-left transition-all ${
+                      paymentMethod === 'online_pending'
+                        ? 'border-[#2c3e50] bg-[#2c3e50] text-[#ecf0f1] shadow-sm'
+                        : 'border-white/80 bg-white/50 text-[#2c3e50] hover:bg-white/80'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold">Online Payment</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          paymentMethod === 'online_pending'
+                            ? 'bg-[#FDE68A]/20 text-[#FDE68A]'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        Gateway Ready
+                      </span>
+                    </div>
+                    <p
+                      className={`mt-1 text-[11px] ${
+                        paymentMethod === 'online_pending' ? 'text-[#bdc3c7]' : 'text-[#34495e]'
+                      }`}
+                    >
+                      Card / Bank transfer verified via payment webhook.
+                    </p>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Integrated Dark Slate Summary Column */}
+            <div className="flex flex-col justify-between bg-gradient-to-b from-[#2c3e50] to-[#34495e] p-5 sm:p-8 text-[#ecf0f1]">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-white/15 pb-3">
+                  <h3 className="font-display text-base font-bold text-white">Fare Summary</h3>
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE68A]">
+                    {trip.bus_type}
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  {selectedSeats.map((s) => (
+                    <div key={s.seat_number} className="flex items-center justify-between">
+                      <span className="font-medium text-[#ecf0f1]">
+                        Seat #{s.seat_number} ({s.gender === 'female' ? 'Female ♀' : 'Male ♂'})
+                      </span>
+                      <span className="font-bold text-white">{formatLkr(trip.price_lkr)}</span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between text-[#bdc3c7] pt-3 border-t border-white/15">
+                    <span>Service Fee</span>
+                    <span>{formatLkr(serviceFee)}</span>
+                  </div>
+                  <div className="flex justify-between text-lg font-extrabold text-[#FDE68A] pt-2">
+                    <span>Total Payable</span>
+                    <span>{formatLkr(total)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submittingConfirm}
+                className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#ecf0f1] text-sm font-extrabold text-[#2c3e50] shadow-md hover:bg-white disabled:opacity-50"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>
+                  {submittingConfirm
+                    ? 'Processing…'
+                    : paymentMethod === 'online_pending'
+                      ? 'Proceed to Payment'
+                      : 'Confirm Reservation'}
+                </span>
+              </button>
             </div>
           </div>
+        </form>
+      )}
 
-          <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5 space-y-4 h-fit">
-            <h3 className="text-sm font-bold text-[#171717]">Booking Review</h3>
-            <div className="space-y-2 text-xs">
-              {selectedSeats.map((s) => (
-                <div key={s.seat_number} className="flex items-center justify-between">
-                  <span className="font-medium text-[#525252]">
-                    Seat #{s.seat_number} ({s.gender === 'female' ? 'Female ♀' : 'Male ♂'})
-                  </span>
-                  <span className="font-semibold text-[#171717]">{formatLkr(trip.price_lkr)}</span>
-                </div>
-              ))}
-              <div className="flex justify-between text-[#525252] pt-2 border-t border-[#E5E5E5]">
-                <span>Service Fee</span>
-                <span>{formatLkr(serviceFee)}</span>
-              </div>
-              <div className="flex justify-between text-base font-bold text-[#171717] pt-1">
-                <span>Total Payable</span>
-                <span>{formatLkr(total)}</span>
-              </div>
+      {/* Gender Selection Popup Modal when clicking a seat — Translucent Liquid Glass */}
+      {genderModalSeat && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c3e50]/35 backdrop-blur-md p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Select passenger gender for seat ${genderModalSeat}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleCancelGenderModal();
+          }}
+        >
+          <div className="animate-fade-in w-full max-w-sm rounded-3xl border border-white/60 bg-gradient-to-br from-white/25 via-[#ecf0f1]/15 to-white/10 backdrop-blur-3xl p-6 shadow-[0_24px_64px_rgba(15,23,42,0.38),inset_0_1.5px_1px_rgba(255,255,255,0.8),inset_0_-1.5px_1px_rgba(255,255,255,0.35)] text-center space-y-5">
+            <div>
+              <span className="inline-flex h-11 min-w-[48px] items-center justify-center rounded-2xl bg-[#2c3e50]/80 border border-white/40 px-3 font-display text-base font-extrabold text-[#FDE68A] backdrop-blur-md shadow-sm">
+                #{genderModalSeat}
+              </span>
+              <h3 className="mt-3 font-display text-xl font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
+                Select Passenger Gender
+              </h3>
+              <p className="mt-1 text-xs font-semibold text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
+                Choose who will occupy Seat #{genderModalSeat}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleAssignGenderFromModal(genderModalSeat, 'male')}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#60A5FA]/80 bg-[#2563EB]/25 backdrop-blur-xl py-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-[#2563EB]/85 transition-all"
+              >
+                <span className="text-3xl leading-none font-bold drop-shadow">♂</span>
+                <span className="text-sm font-extrabold drop-shadow">Male</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleAssignGenderFromModal(genderModalSeat, 'female')}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#F472B6]/80 bg-[#DB2777]/25 backdrop-blur-xl py-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-[#DB2777]/85 transition-all"
+              >
+                <span className="text-3xl leading-none font-bold drop-shadow">♀</span>
+                <span className="text-sm font-extrabold drop-shadow">Female</span>
+              </button>
             </div>
 
             <button
-              type="submit"
-              disabled={submittingConfirm}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2c3e50] text-sm font-semibold text-[#ecf0f1] shadow-xs hover:bg-[#34495e] disabled:opacity-50"
+              type="button"
+              onClick={handleCancelGenderModal}
+              className="w-full rounded-xl border border-white/50 bg-white/15 backdrop-blur-md py-2.5 text-xs font-bold text-white hover:bg-white/30 transition-colors"
             >
-              <ShieldCheck className="h-4 w-4" />
-              <span>{submittingConfirm ? 'Confirming…' : 'Confirm Reservation'}</span>
+              Cancel Seat #{genderModalSeat}
             </button>
           </div>
-        </form>
+        </div>
       )}
 
       {/* Sticky Mobile Seat Summary Bar */}
@@ -775,6 +1011,7 @@ export default function TripBookingPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

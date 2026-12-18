@@ -196,7 +196,7 @@ export default function HomePage() {
   return (
     <div className="relative">
       {/* FULL-SCREEN SCENIC HERO */}
-      <section className="relative w-full min-h-[540px] sm:min-h-[700px] flex flex-col justify-between overflow-hidden bg-[#2c3e50]">
+      <section className="hero-section-responsive relative w-full flex flex-col justify-between overflow-hidden bg-[#2c3e50]">
         <img
           src="https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/hero/user-highway-bus-hd.jpg"
           onError={(e) => {
@@ -207,17 +207,17 @@ export default function HomePage() {
           height={1707}
           decoding="sync"
           fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover object-center [image-rendering:auto] [transform:translateZ(0)] [backface-visibility:hidden]"
+          className="absolute inset-0 h-full w-full object-cover object-center [image-rendering:auto]"
         />
         {/* Gentle atmospheric vignette so the sunlit highway & white coach stay crisp */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#2c3e50]/55 via-transparent to-[#2c3e50]/70" />
 
         {/* TOP: Clean Floating Editorial Title */}
-        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-8 sm:px-6 sm:pt-10 text-center animate-fade-in">
-          <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-white drop-shadow-[0_1px_6px_rgba(20,30,40,0.85)]">
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-24 sm:px-6 sm:pt-28 text-center animate-fade-in">
+          <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
             Ransilu Express · Sri Lanka
           </p>
-          <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight sm:text-[64px] lg:text-[68px] lg:leading-[1.04] drop-shadow-[0_4px_24px_rgba(20,30,40,0.85)]">
+          <h1 className="hero-title-fluid mt-3 font-display font-extrabold tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.38)]">
             <span className="bg-gradient-to-r from-white via-[#ecf0f1] to-[#bdc3c7] bg-clip-text text-transparent">
               Travel smoothly,{' '}
             </span>
@@ -225,19 +225,19 @@ export default function HomePage() {
               seat by seat.
             </span>
           </h1>
-          <p className="mx-auto mt-3.5 max-w-xl text-base sm:text-lg font-bold text-white/95 drop-shadow-[0_2px_10px_rgba(20,30,40,0.9)]">
-            Pick your exact coach seat in real time with 5-minute atomic holds.
+          <p className="hero-subtitle-fluid mx-auto mt-3 max-w-xl font-bold text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
+            Comfortable intercity journeys between Gampola, Kandy &amp; Colombo.
           </p>
         </div>
 
         {/* MIDDLE: Floating Liquid Glass Search Pill */}
-        <div className="relative z-10 my-auto mx-auto w-full max-w-5xl px-4 sm:px-6">
+        <div className="relative z-10 mt-6 sm:mt-16 lg:mt-28 mb-auto mx-auto w-full max-w-5xl px-3 sm:px-6">
           <form
             onSubmit={handleSubmit}
-            className="relative overflow-hidden rounded-3xl md:rounded-full bg-white/[0.03] backdrop-blur-[6px] border border-white/55 shadow-[0_16px_48px_rgba(15,23,42,0.2),inset_0_1px_1px_rgba(255,255,255,0.65)] p-2.5 sm:p-2"
+            className="hero-search-pill relative overflow-hidden rounded-3xl md:rounded-full bg-white/[0.03] backdrop-blur-[6px] border border-white/55 shadow-[0_16px_48px_rgba(15,23,42,0.2),inset_0_1px_1px_rgba(255,255,255,0.65)] p-2.5 sm:p-2"
           >
             <div className="pointer-events-none absolute inset-x-4 top-0 h-1/2 rounded-full bg-gradient-to-b from-white/12 to-transparent" />
-            <div className="relative z-10 grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto_1fr_0.85fr_auto] md:items-center">
+            <div className="relative z-10 grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,0.85fr)_auto] md:items-center">
               {/* From */}
               <div className="relative flex items-center">
                 <MapPin className="pointer-events-none absolute left-4 h-4 w-4 text-white drop-shadow" />
@@ -250,9 +250,9 @@ export default function HomePage() {
                     setOrigin(val);
                     if (val && val.toLowerCase() === destination.toLowerCase()) setDestination('');
                   }}
-                  className="h-12 w-full rounded-2xl md:rounded-full bg-transparent hover:bg-white/10 pl-10 pr-3 text-sm font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] border border-white/35 focus:bg-[#2c3e50]/55 focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
+                  className="h-13 w-full rounded-2xl md:rounded-full bg-[#2c3e50]/25 hover:bg-[#2c3e50]/40 pl-10 pr-3 text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] border border-white/50 focus:bg-[#2c3e50]/65 focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
                 >
-                  <option value="">From (All)</option>
+                  <option value="">From: Gampola</option>
                   {origins.map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
@@ -265,7 +265,7 @@ export default function HomePage() {
                   type="button"
                   onClick={handleSwap}
                   aria-label="Swap origin and destination"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-transparent text-white drop-shadow hover:bg-white/25 transition-all"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/55 bg-[#2c3e50]/30 text-white hover:bg-[#2c3e50]/55 transition-all"
                 >
                   <ArrowLeftRight className={`h-3.5 w-3.5 transition-transform duration-300 ${swapped ? 'rotate-180' : ''}`} />
                 </button>
@@ -273,15 +273,15 @@ export default function HomePage() {
 
               {/* To */}
               <div className="relative flex items-center">
-                <MapPin className="pointer-events-none absolute left-4 h-4 w-4 text-[#FDE68A] drop-shadow" />
+                <MapPin className="pointer-events-none absolute left-4 h-4 w-4 text-white drop-shadow" />
                 <select
                   id="to-select"
                   aria-label="Destination location"
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
-                  className="h-12 w-full rounded-2xl md:rounded-full bg-transparent hover:bg-white/10 pl-10 pr-3 text-sm font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] border border-white/35 focus:bg-[#2c3e50]/55 focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
+                  className="h-13 w-full rounded-2xl md:rounded-full bg-[#2c3e50]/25 hover:bg-[#2c3e50]/40 pl-10 pr-3 text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] border border-white/50 focus:bg-[#2c3e50]/65 focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
                 >
-                  <option value="">To (All)</option>
+                  <option value="">To: Colombo</option>
                   {destinations.map((d) => (
                     <option key={d} value={d}>{d}</option>
                   ))}
@@ -298,7 +298,7 @@ export default function HomePage() {
                   min={today}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="h-12 w-full rounded-2xl md:rounded-full bg-transparent hover:bg-white/10 pl-10 pr-3 text-sm font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] border border-white/35 [color-scheme:dark] focus:bg-[#2c3e50]/55 focus:outline-none"
+                  className="h-13 w-full rounded-2xl md:rounded-full bg-[#2c3e50]/25 hover:bg-[#2c3e50]/40 pl-10 pr-3 text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] border border-white/50 [color-scheme:dark] focus:bg-[#2c3e50]/65 focus:outline-none"
                 />
               </div>
 
@@ -306,7 +306,7 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex h-12 items-center justify-center gap-2 rounded-2xl md:rounded-full bg-white/25 hover:bg-white/40 backdrop-blur-sm border border-white/70 px-7 text-sm font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] disabled:opacity-60 transition-all"
+                className="flex h-13 items-center justify-center gap-2 rounded-2xl md:rounded-full bg-[#2c3e50]/45 hover:bg-[#2c3e50]/65 backdrop-blur-sm border border-white/70 px-7 text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.8)] disabled:opacity-60 transition-all"
               >
                 <Search className="h-4 w-4" />
                 <span>{loading ? 'Searching…' : 'Search'}</span>
@@ -494,7 +494,7 @@ export default function HomePage() {
       )}
 
       {/* How Booking Works */}
-      <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
+      <section id="help-section" className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 scroll-mt-20">
         <div className="rounded-2xl liquid-glass p-6 sm:p-8">
           <h2 className="font-display text-lg font-bold tracking-tight text-[#2c3e50]">
             How booking works

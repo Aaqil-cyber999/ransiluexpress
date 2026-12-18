@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowRight, Clock, ShieldCheck, Users } from 'lucide-react';
 import { formatColomboDate, formatColomboTime, formatDuration, formatLkr } from '../lib/format';
 import type { TripSearchResult } from '../types/booking';
@@ -10,10 +11,35 @@ interface BusCardProps {
 export function BusCard({ trip, onSelect }: BusCardProps) {
   const soldOut = trip.available_seats <= 0;
   const lowSeats = trip.available_seats > 0 && trip.available_seats <= 6;
+  const [glare, setGlare] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 50,
+    active: false,
+  });
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setGlare({ x, y, active: true });
+  };
 
   return (
-    <article className="group animate-fade-in rounded-2xl bg-gradient-to-br from-white/38 via-[#ecf0f1]/22 to-[#bdc3c7]/14 backdrop-blur-2xl border border-white/80 border-l-4 border-l-[#2c3e50] p-4 sm:p-5 shadow-[0_12px_36px_rgba(44,62,80,0.12),inset_0_1.5px_0_rgba(255,255,255,0.95)] transition-all duration-200 hover:-translate-y-0.5 hover:from-white/55 hover:to-[#ecf0f1]/35 hover:shadow-[0_16px_42px_rgba(44,62,80,0.18),inset_0_1.5px_0_rgba(255,255,255,1)]">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <article
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => setGlare((g) => ({ ...g, active: false }))}
+      className="relative overflow-hidden group animate-fade-in rounded-2xl bg-gradient-to-br from-white/38 via-[#ecf0f1]/22 to-[#bdc3c7]/14 backdrop-blur-2xl border border-white/80 border-l-4 border-l-[#2c3e50] p-4 sm:p-5 shadow-[0_12px_36px_rgba(44,62,80,0.12),inset_0_1.5px_0_rgba(255,255,255,0.95)] transition-all duration-200 hover:-translate-y-0.5 hover:from-white/55 hover:to-[#ecf0f1]/35 hover:shadow-[0_16px_42px_rgba(44,62,80,0.18),inset_0_1.5px_0_rgba(255,255,255,1)]"
+    >
+      {/* Interactive Liquid Glass Spotlight following cursor/drag */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: glare.active ? 1 : 0,
+          background: `radial-gradient(280px circle at ${glare.x}% ${glare.y}%, rgba(255,255,255,0.45), rgba(236,240,241,0.14) 40%, transparent 72%)`,
+        }}
+      />
+      <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         {/* Bus Thumbnail (from Supabase Storage or Hero fallback) */}
         <div className="hidden sm:block h-24 w-36 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F1F5F9]">
           <img
@@ -98,9 +124,8 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
             <div className="mt-1 flex items-center gap-1.5 md:justify-end">
               <Users className="h-3.5 w-3.5 text-[#737373]" />
               <span
-                className={`text-xs font-semibold ${
-                  soldOut ? 'text-red-600' : lowSeats ? 'text-amber-700' : 'text-emerald-700'
-                }`}
+                className={`text-xs font-semibold ${soldOut ? 'text-red-600' : lowSeats ? 'text-amber-700' : 'text-emerald-700'
+                  }`}
               >
                 {soldOut
                   ? 'Sold Out'
@@ -113,11 +138,10 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
             type="button"
             disabled={soldOut}
             onClick={() => onSelect(trip)}
-            className={`min-h-[44px] w-full sm:w-auto rounded-xl px-5 py-2.5 text-sm font-semibold transition-all ${
-              soldOut
-                ? 'cursor-not-allowed bg-[#bdc3c7]/50 text-[#34495e]'
-                : 'bg-[#2c3e50] text-[#ecf0f1] shadow-xs hover:bg-[#34495e] active:scale-95'
-            }`}
+            className={`min-h-[44px] w-full sm:w-auto rounded-xl px-5 py-2.5 text-sm font-semibold transition-all ${soldOut
+              ? 'cursor-not-allowed bg-[#bdc3c7]/50 text-[#34495e]'
+              : 'bg-[#2c3e50] text-[#ecf0f1] shadow-xs hover:bg-[#34495e] active:scale-95'
+              }`}
           >
             {soldOut ? 'Full' : 'Select Seats'}
           </button>
