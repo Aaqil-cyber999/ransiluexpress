@@ -79,7 +79,7 @@ export function PwaInstallPrompt() {
       aria-label="Install Ransilu Express App"
       className="fixed bottom-4 left-3 right-3 z-50 mx-auto max-w-sm animate-fade-in no-print"
     >
-      <div className="rounded-3xl liquid-glass-dark p-4 sm:p-5 text-[#ecf0f1] shadow-[0_24px_60px_rgba(0,0,0,0.5)]">
+      <div className="rounded-3xl bg-[#0f172a] border border-slate-700 p-4 sm:p-5 text-[#ecf0f1] shadow-[0_24px_60px_rgba(0,0,0,0.5)]">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
             {platformView !== 'choose' ? (
