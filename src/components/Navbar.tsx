@@ -1,0 +1,226 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X, Ticket, ShieldCheck, User, LogOut, Bus, Phone, Map, Search, HelpCircle } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { isSupabaseConfigured } from '../lib/supabase';
+
+export function Navbar() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, profile, signOut } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isActive = (path: string) => location.pathname === path;
+  const isAdminOrStaff = profile?.role === 'admin' || profile?.role === 'staff';
+
+  const scrollToSection = (sectionId: string) => {
+    setMobileOpen(false);
+    if (location.pathname !== '/') {
+      navigate('/');
+      window.setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+      return;
+    }
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/15 liquid-glass-dark text-[#ecf0f1] no-print">
+      {!isSupabaseConfigured && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-center text-xs text-amber-900">
+          Environment setup required: add <code className="font-mono font-semibold">VITE_SUPABASE_URL</code> and{' '}
+          <code className="font-mono font-semibold">VITE_SUPABASE_ANON_KEY</code> in <code className="font-mono">.env</code>.
+        </div>
+      )}
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Brand */}
+        <Link to="/" className="flex items-center gap-2.5 group shrink-0" onClick={() => setMobileOpen(false)}>
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#ecf0f1] to-[#bdc3c7] text-[#2c3e50] shadow-sm transition-transform duration-200 group-hover:scale-105">
+            <Bus className="h-5 w-5" />
+          </div>
+          <div className="leading-tight">
+            <span className="block font-display text-base font-extrabold tracking-tight text-white">
+              Ransilu Express
+            </span>
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#bdc3c7]">
+              Intercity Coach Line
+            </span>
+          </div>
+        </Link>
+
+        {/* Center Glass Pill Navigation */}
+        <nav className="hidden md:flex items-center gap-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 p-1">
+          <Link
+            to="/"
+            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+              isActive('/')
+                ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
+                : 'text-white/95 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span>Book Seats</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => scrollToSection('results-section')}
+            className="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-white/95 hover:bg-white/10 hover:text-white transition-all"
+          >
+            <Map className="h-3.5 w-3.5" />
+            <span>Departures</span>
+          </button>
+          <Link
+            to="/my-bookings"
+            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+              isActive('/my-bookings')
+                ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
+                : 'text-white/95 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Ticket className="h-3.5 w-3.5" />
+            <span>My Bookings</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => scrollToSection('results-section')}
+            className="hidden lg:flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-white/95 hover:bg-white/10 hover:text-white transition-all"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            <span>Help</span>
+          </button>
+          {isAdminOrStaff && (
+            <Link
+              to="/admin"
+              className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                isActive('/admin')
+                  ? 'bg-[#FDE68A] text-[#2c3e50]'
+                  : 'text-[#FDE68A] hover:bg-white/10'
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Admin</span>
+            </Link>
+          )}
+        </nav>
+
+        {/* Right: Hotline + Auth */}
+        <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          <a
+            href="tel:+94112345678"
+            className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15 transition-all"
+          >
+            <Phone className="h-3.5 w-3.5 text-[#FDE68A]" />
+            <span>+94 11 234 5678</span>
+          </a>
+
+          {user ? (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/my-bookings"
+                className="flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition-all"
+              >
+                <User className="h-3.5 w-3.5 text-[#FDE68A]" />
+                <span className="max-w-[120px] truncate">{profile?.full_name || user.email}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => signOut()}
+                title="Sign out"
+                className="rounded-full border border-white/20 bg-white/10 p-2 text-[#ecf0f1] hover:bg-white/20 transition-all"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/auth"
+              className="rounded-full bg-[#ecf0f1] px-4 py-1.5 text-xs font-bold text-[#2c3e50] shadow-xs hover:bg-white transition-all"
+            >
+              Sign In
+            </Link>
+          )}
+        </div>
+
+        {/* Mobile menu button */}
+        <button
+          type="button"
+          aria-label="Toggle menu"
+          onClick={() => setMobileOpen((v) => !v)}
+          className="md:hidden rounded-xl border border-white/20 bg-white/10 p-2 text-white hover:bg-white/20"
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="md:hidden border-t border-white/15 liquid-glass-dark px-4 py-3 space-y-1">
+          <Link
+            to="/"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium text-[#ecf0f1] hover:bg-white/10"
+          >
+            <Search className="h-4 w-4 text-[#FDE68A]" />
+            <span>Book Seats</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => scrollToSection('results-section')}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-medium text-[#ecf0f1] hover:bg-white/10"
+          >
+            <Map className="h-4 w-4 text-[#FDE68A]" />
+            <span>Live Departures</span>
+          </button>
+          <Link
+            to="/my-bookings"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium text-[#ecf0f1] hover:bg-white/10"
+          >
+            <Ticket className="h-4 w-4 text-[#FDE68A]" />
+            <span>My Bookings</span>
+          </Link>
+          {isAdminOrStaff && (
+            <Link
+              to="/admin"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold text-[#FDE68A] hover:bg-white/10"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Admin Dashboard</span>
+            </Link>
+          )}
+          <a
+            href="tel:+94112345678"
+            className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium text-[#bdc3c7] hover:bg-white/10"
+          >
+            <Phone className="h-4 w-4 text-[#FDE68A]" />
+            <span>24/7 Support: +94 11 234 5678</span>
+          </a>
+          <div className="pt-2 border-t border-white/15">
+            {user ? (
+              <button
+                type="button"
+                onClick={() => {
+                  signOut();
+                  setMobileOpen(false);
+                }}
+                className="w-full rounded-xl px-3 py-3 text-left text-sm font-medium text-red-300 hover:bg-red-500/15"
+              >
+                Sign Out ({profile?.full_name || user.email})
+              </button>
+            ) : (
+              <Link
+                to="/auth"
+                onClick={() => setMobileOpen(false)}
+                className="block w-full rounded-xl bg-[#ecf0f1] px-4 py-3 text-center text-sm font-bold text-[#2c3e50]"
+              >
+                Sign In / Register
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

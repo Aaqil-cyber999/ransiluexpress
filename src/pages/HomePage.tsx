@@ -1,0 +1,578 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ArrowLeftRight,
+  Calendar,
+  MapPin,
+  Search,
+  ChevronDown,
+  Phone,
+  Armchair,
+  Zap,
+  Wifi,
+  Ticket,
+  HelpCircle,
+} from 'lucide-react';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { loadCache, saveCache } from '../lib/cache';
+import { getColomboTodayIso } from '../lib/format';
+import { BusCard } from '../components/BusCard';
+import { BusLoader } from '../components/BusLoader';
+import type { RouteRecord, TripSearchResult } from '../types/booking';
+
+export default function HomePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const today = useMemo(() => getColomboTodayIso(), []);
+  const [routes, setRoutes] = useState<RouteRecord[]>([]);
+  const [origin, setOrigin] = useState(searchParams.get('from') || '');
+  const [destination, setDestination] = useState(searchParams.get('to') || '');
+  const [date, setDate] = useState(searchParams.get('date') || today);
+
+  const [trips, setTrips] = useState<TripSearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState(12);
+  const [swapped, setSwapped] = useState(false);
+  const [usingCache, setUsingCache] = useState(false);
+
+  // Hydrate routes from mobile cache immediately, then refresh from Supabase
+  useEffect(() => {
+    const cachedRoutes = loadCache<RouteRecord[]>('routes');
+    if (cachedRoutes?.data?.length) {
+      setRoutes(cachedRoutes.data);
+    }
+    if (!isSupabaseConfigured) return;
+    supabase
+      .from('routes')
+      .select('id, origin, destination, distance_km, estimated_duration_mins, is_popular, is_active')
+      .eq('is_active', true)
+      .order('origin')
+      .then(({ data }) => {
+        if (data) {
+          setRoutes(data as RouteRecord[]);
+          saveCache('routes', data);
+        }
+      });
+  }, []);
+
+  const origins = useMemo(
+    () => Array.from(new Set(routes.map((r) => r.origin))).sort(),
+    [routes]
+  );
+
+  const destinations = useMemo(() => {
+    const filtered = origin
+      ? routes.filter((r) => r.origin.toLowerCase() === origin.toLowerCase())
+      : routes;
+    return Array.from(new Set(filtered.map((r) => r.destination))).sort();
+  }, [routes, origin]);
+
+  const popularRoutes = useMemo(() => {
+    const priority = ['gampola->colombo', 'kandy->colombo', 'colombo->kandy', 'colombo->gampola'];
+    return [...routes]
+      .filter((r) => r.is_popular)
+      .sort((a, b) => {
+        const keyA = `${a.origin.toLowerCase()}->${a.destination.toLowerCase()}`;
+        const keyB = `${b.origin.toLowerCase()}->${b.destination.toLowerCase()}`;
+        const idxA = priority.indexOf(keyA);
+        const idxB = priority.indexOf(keyB);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return keyA.localeCompare(keyB);
+      })
+      .slice(0, 6);
+  }, [routes]);
+
+  const runSearch = async (
+    searchOrigin: string,
+    searchDest: string,
+    searchDate: string,
+    searchLimit = 12
+  ) => {
+    if (!isSupabaseConfigured) return;
+    if (searchOrigin && searchDest && searchOrigin.toLowerCase() === searchDest.toLowerCase()) {
+      setError('Origin and destination cannot be the same.');
+      return;
+    }
+
+    const cacheKey = `trips_${searchOrigin.toLowerCase()}_${searchDest.toLowerCase()}_${searchDate || 'any'}`;
+    setError(null);
+    setLoading(true);
+    setSearched(true);
+    setUsingCache(false);
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const cached = loadCache<TripSearchResult[]>(cacheKey) || loadCache<TripSearchResult[]>('trips_latest');
+      setLoading(false);
+      if (cached?.data) {
+        setTrips(cached.data);
+        setUsingCache(true);
+      } else {
+        setError('You are offline and no saved trips are cached yet.');
+      }
+      return;
+    }
+
+    const { data, error: rpcErr } = await supabase.rpc('search_trips', {
+      p_origin: searchOrigin || null,
+      p_destination: searchDest || null,
+      p_date: searchDate || null,
+      p_limit: searchLimit,
+      p_offset: 0,
+    });
+
+    setLoading(false);
+    if (rpcErr) {
+      const cached = loadCache<TripSearchResult[]>(cacheKey) || loadCache<TripSearchResult[]>('trips_latest');
+      if (cached?.data) {
+        setTrips(cached.data);
+        setUsingCache(true);
+      } else {
+        setError(rpcErr.message);
+        setTrips([]);
+      }
+    } else {
+      const list = (data as TripSearchResult[]) || [];
+      setTrips(list);
+      saveCache(cacheKey, list);
+      saveCache('trips_latest', list);
+    }
+  };
+
+  // Preload upcoming departures
+  useEffect(() => {
+    const qFrom = searchParams.get('from') || '';
+    const qTo = searchParams.get('to') || '';
+    const qDate = searchParams.get('date') || today;
+    setOrigin(qFrom);
+    setDestination(qTo);
+    setDate(qDate);
+    runSearch(qFrom, qTo, qDate, limit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const scrollToResults = () => {
+    document.getElementById('results-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (origin && destination && origin.toLowerCase() === destination.toLowerCase()) {
+      setError('Origin and destination cannot be the same.');
+      return;
+    }
+    const params: Record<string, string> = {};
+    if (origin) params.from = origin;
+    if (destination) params.to = destination;
+    if (date) params.date = date;
+    setSearchParams(params);
+    runSearch(origin, destination, date, limit);
+    scrollToResults();
+  };
+
+  const handleSwap = () => {
+    const prevOrigin = origin;
+    setOrigin(destination);
+    setDestination(prevOrigin);
+    setSwapped((s) => !s);
+  };
+
+  const handleQuickRoute = (from: string, to: string) => {
+    setOrigin(from);
+    setDestination(to);
+    if (from && to) {
+      setSearchParams({ from, to, date });
+    } else {
+      setSearchParams(date ? { date } : {});
+    }
+    runSearch(from, to, date, limit);
+    scrollToResults();
+  };
+
+  return (
+    <div className="relative">
+      {/* FULL-SCREEN SCENIC HERO */}
+      <section className="relative w-full min-h-[540px] sm:min-h-[700px] flex flex-col justify-between overflow-hidden bg-[#2c3e50]">
+        <img
+          src="https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/hero/user-highway-bus-hd.jpg"
+          onError={(e) => {
+            e.currentTarget.src = '/images/hero-bus.jpg';
+          }}
+          alt="Ransilu Express coach on a sunlit Sri Lankan highway"
+          width={2560}
+          height={1707}
+          decoding="sync"
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-center [image-rendering:auto] [transform:translateZ(0)] [backface-visibility:hidden]"
+        />
+        {/* Gentle atmospheric vignette so the sunlit highway & white coach stay crisp */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#2c3e50]/55 via-transparent to-[#2c3e50]/70" />
+
+        {/* TOP: Clean Floating Editorial Title */}
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-8 sm:px-6 sm:pt-10 text-center animate-fade-in">
+          <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-white drop-shadow-[0_1px_6px_rgba(20,30,40,0.85)]">
+            Ransilu Express · Sri Lanka
+          </p>
+          <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight sm:text-[64px] lg:text-[68px] lg:leading-[1.04] drop-shadow-[0_4px_24px_rgba(20,30,40,0.85)]">
+            <span className="bg-gradient-to-r from-white via-[#ecf0f1] to-[#bdc3c7] bg-clip-text text-transparent">
+              Travel smoothly,{' '}
+            </span>
+            <span className="font-editorial italic font-bold text-[#FDE68A]">
+              seat by seat.
+            </span>
+          </h1>
+          <p className="mx-auto mt-3.5 max-w-xl text-base sm:text-lg font-bold text-white/95 drop-shadow-[0_2px_10px_rgba(20,30,40,0.9)]">
+            Pick your exact coach seat in real time with 5-minute atomic holds.
+          </p>
+        </div>
+
+        {/* MIDDLE: Floating Liquid Glass Search Pill */}
+        <div className="relative z-10 my-auto mx-auto w-full max-w-5xl px-4 sm:px-6">
+          <form
+            onSubmit={handleSubmit}
+            className="relative overflow-hidden rounded-3xl md:rounded-full bg-white/[0.03] backdrop-blur-[6px] border border-white/55 shadow-[0_16px_48px_rgba(15,23,42,0.2),inset_0_1px_1px_rgba(255,255,255,0.65)] p-2.5 sm:p-2"
+          >
+            <div className="pointer-events-none absolute inset-x-4 top-0 h-1/2 rounded-full bg-gradient-to-b from-white/12 to-transparent" />
+            <div className="relative z-10 grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto_1fr_0.85fr_auto] md:items-center">
+              {/* From */}
+              <div className="relative flex items-center">
+                <MapPin className="pointer-events-none absolute left-4 h-4 w-4 text-white drop-shadow" />
+                <select
+                  id="from-select"
+                  aria-label="Departure location"
+                  value={origin}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setOrigin(val);
+                    if (val && val.toLowerCase() === destination.toLowerCase()) setDestination('');
+                  }}
+                  className="h-12 w-full rounded-2xl md:rounded-full bg-transparent hover:bg-white/10 pl-10 pr-3 text-sm font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] border border-white/35 focus:bg-[#2c3e50]/55 focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
+                >
+                  <option value="">From (All)</option>
+                  {origins.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Swap */}
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleSwap}
+                  aria-label="Swap origin and destination"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-transparent text-white drop-shadow hover:bg-white/25 transition-all"
+                >
+                  <ArrowLeftRight className={`h-3.5 w-3.5 transition-transform duration-300 ${swapped ? 'rotate-180' : ''}`} />
+                </button>
+              </div>
+
+              {/* To */}
+              <div className="relative flex items-center">
+                <MapPin className="pointer-events-none absolute left-4 h-4 w-4 text-[#FDE68A] drop-shadow" />
+                <select
+                  id="to-select"
+                  aria-label="Destination location"
+                  value={destination}
+                  onChange={(e) => setDestination(e.target.value)}
+                  className="h-12 w-full rounded-2xl md:rounded-full bg-transparent hover:bg-white/10 pl-10 pr-3 text-sm font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] border border-white/35 focus:bg-[#2c3e50]/55 focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
+                >
+                  <option value="">To (All)</option>
+                  {destinations.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Date */}
+              <div className="relative flex items-center">
+                <Calendar className="pointer-events-none absolute left-4 h-4 w-4 text-white drop-shadow" />
+                <input
+                  id="journey-date"
+                  type="date"
+                  aria-label="Journey date"
+                  min={today}
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="h-12 w-full rounded-2xl md:rounded-full bg-transparent hover:bg-white/10 pl-10 pr-3 text-sm font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] border border-white/35 [color-scheme:dark] focus:bg-[#2c3e50]/55 focus:outline-none"
+                />
+              </div>
+
+              {/* Search CTA */}
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex h-12 items-center justify-center gap-2 rounded-2xl md:rounded-full bg-white/25 hover:bg-white/40 backdrop-blur-sm border border-white/70 px-7 text-sm font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)] disabled:opacity-60 transition-all"
+              >
+                <Search className="h-4 w-4" />
+                <span>{loading ? 'Searching…' : 'Search'}</span>
+              </button>
+            </div>
+          </form>
+
+          {error && (
+            <p className="mt-3 text-center text-xs font-semibold text-red-200 drop-shadow">{error}</p>
+          )}
+
+          {/* Quick Route Pills right under the middle search pill */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {popularRoutes.slice(0, 4).map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => handleQuickRoute(r.origin, r.destination)}
+                className="rounded-full bg-white/15 hover:bg-white/90 hover:text-[#2c3e50] backdrop-blur-xl border border-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] px-3.5 py-1.5 text-xs font-semibold text-white drop-shadow-xs transition-all"
+              >
+                {r.origin} → {r.destination}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={scrollToResults}
+              className="inline-flex items-center gap-1 rounded-full bg-white/18 hover:bg-white/30 backdrop-blur-xl border border-[#FDE68A]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A] transition-all"
+            >
+              <ChevronDown className="h-3.5 w-3.5" />
+              <span>{searched ? `View Buses (${trips.length})` : 'View Departures'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* BOTTOM: Subtle Dispatch Line */}
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-6 sm:px-6 sm:pb-8">
+          <div className="flex items-center justify-center gap-2 text-[11px] text-[#ecf0f1]/85 drop-shadow">
+            <Phone className="h-3 w-3 text-[#FDE68A]" />
+            <span>24/7 Dispatch: +94 11 234 5678 · Live 2×2 Seat Maps</span>
+          </div>
+        </div>
+      </section>
+
+      {/* INLINE BUS SELECTION SECTION BELOW HERO */}
+      <section id="results-section" className="mx-auto max-w-6xl px-4 py-10 pb-16 sm:px-6 scroll-mt-20">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[#bdc3c7]/70 pb-4">
+          <div>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[#2c3e50]">
+              {origin || destination
+                ? `${origin || 'All Origins'} → ${destination || 'All Destinations'}`
+                : 'Available Departures'}
+            </h2>
+            <p className="text-xs text-[#34495e]">
+              {date || 'Upcoming'} · {searched ? `${trips.length} scheduled coaches` : 'Loading live schedule…'}
+            </p>
+          </div>
+
+          {/* Horizontal Route Filter Chips */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => handleQuickRoute('', '')}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-all ${!origin && !destination
+                ? 'bg-[#2c3e50] text-[#ecf0f1] border-[#2c3e50]'
+                : 'liquid-glass text-[#2c3e50] hover:border-[#2c3e50]'
+                }`}
+            >
+              All Routes
+            </button>
+            {popularRoutes.map((r) => {
+              const active =
+                origin.toLowerCase() === r.origin.toLowerCase() &&
+                destination.toLowerCase() === r.destination.toLowerCase();
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => handleQuickRoute(r.origin, r.destination)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition-all ${active
+                    ? 'bg-[#2c3e50] text-[#ecf0f1] border-[#2c3e50]'
+                    : 'liquid-glass text-[#2c3e50] hover:border-[#2c3e50]'
+                    }`}
+                >
+                  {r.origin} → {r.destination}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-3">
+          {usingCache && (
+            <div className="rounded-xl border border-amber-300/60 bg-amber-50/90 px-4 py-2 text-xs font-medium text-amber-900">
+              Showing saved schedules from mobile cache. Reconnect to view live seat availability.
+            </div>
+          )}
+
+          {loading ? (
+            <BusLoader message="Finding available coaches…" />
+          ) : trips.length === 0 ? (
+            <div className="rounded-2xl liquid-glass p-10 text-center">
+              <p className="text-base font-semibold text-[#2c3e50]">
+                No scheduled buses match this filter
+              </p>
+              <p className="mt-1 text-sm text-[#34495e]">
+                Clear the date or pick another corridor above.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setOrigin('');
+                  setDestination('');
+                  setDate('');
+                  setSearchParams({});
+                  runSearch('', '', '', limit);
+                }}
+                className="mt-4 rounded-xl bg-[#2c3e50] px-5 py-2 text-xs font-semibold text-[#ecf0f1]"
+              >
+                Show All Departures
+              </button>
+            </div>
+          ) : (
+            <>
+              {trips.map((trip) => (
+                <BusCard
+                  key={trip.trip_id}
+                  trip={trip}
+                  onSelect={(t) => navigate(`/trips/${t.trip_id}`)}
+                />
+              ))}
+              {trips.length >= limit && (
+                <div className="pt-2 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = limit + 12;
+                      setLimit(next);
+                      runSearch(origin, destination, date, next);
+                    }}
+                    className="rounded-xl liquid-glass px-5 py-2.5 text-sm font-semibold text-[#2c3e50] hover:border-[#2c3e50]"
+                  >
+                    Load More Departures
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* Popular Sri Lankan Routes */}
+      {popularRoutes.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
+          <h2 className="font-display text-lg font-bold tracking-tight text-[#2c3e50]">
+            Popular Sri Lankan Routes
+          </h2>
+          <p className="mt-0.5 text-xs text-[#34495e]">
+            Quickly view departures on our busiest intercity corridors.
+          </p>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {popularRoutes.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => handleQuickRoute(r.origin, r.destination)}
+                className="flex items-center justify-between rounded-2xl liquid-glass p-4 text-left hover:-translate-y-0.5 hover:border-[#2c3e50] hover:shadow-md transition-all"
+              >
+                <div>
+                  <p className="text-sm font-bold text-[#2c3e50]">
+                    {r.origin} → {r.destination}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#34495e]">
+                    {r.distance_km ? `${r.distance_km} km` : 'Intercity'}{' '}
+                    {r.estimated_duration_mins ? `· ~${Math.round(r.estimated_duration_mins / 60)}h` : ''}
+                  </p>
+                </div>
+                <span className="rounded-lg bg-[#2c3e50] px-2.5 py-1 text-xs font-semibold text-[#ecf0f1]">
+                  View
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* How Booking Works */}
+      <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
+        <div className="rounded-2xl liquid-glass p-6 sm:p-8">
+          <h2 className="font-display text-lg font-bold tracking-tight text-[#2c3e50]">
+            How booking works
+          </h2>
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-3">
+            <div className="space-y-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2c3e50] text-xs font-bold text-[#ecf0f1]">
+                1
+              </span>
+              <h3 className="text-sm font-semibold text-[#2c3e50]">Search &amp; Choose Your Bus</h3>
+              <p className="text-xs leading-relaxed text-[#34495e]">
+                Pick your origin, destination, and date to see live seat counts and departure schedules.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2c3e50] text-xs font-bold text-[#ecf0f1]">
+                2
+              </span>
+              <h3 className="text-sm font-semibold text-[#2c3e50]">Select Seats &amp; Passenger Gender</h3>
+              <p className="text-xs leading-relaxed text-[#34495e]">
+                Tap your exact seats on the bus layout, assign Male (♂) or Female (♀), and lock them for 5 minutes.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2c3e50] text-xs font-bold text-[#ecf0f1]">
+                3
+              </span>
+              <h3 className="text-sm font-semibold text-[#2c3e50]">Confirm &amp; Board</h3>
+              <p className="text-xs leading-relaxed text-[#34495e]">
+                Receive your unique booking reference (<code className="font-mono font-semibold">RE-XXXXXX</code>) and printable e-ticket to show at boarding.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Fleet Standards & Passenger Guidelines */}
+      <section className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="rounded-2xl liquid-glass p-6">
+            <h2 className="font-display text-base font-bold text-[#2c3e50]">Onboard Fleet Standards</h2>
+            <p className="mt-1 text-xs text-[#34495e]">
+              Designed for comfortable long-distance &amp; expressway travel.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+              <div className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/50 p-3">
+                <Armchair className="h-4 w-4 text-[#2c3e50]" />
+                <span className="font-medium text-[#2c3e50]">2×2 Reclining Seats</span>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/50 p-3">
+                <Zap className="h-4 w-4 text-[#2c3e50]" />
+                <span className="font-medium text-[#2c3e50]">USB Charging Ports</span>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/50 p-3">
+                <Wifi className="h-4 w-4 text-[#2c3e50]" />
+                <span className="font-medium text-[#2c3e50]">Onboard Wi-Fi (Select)</span>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/50 p-3">
+                <Ticket className="h-4 w-4 text-[#2c3e50]" />
+                <span className="font-medium text-[#2c3e50]">Verified E-Tickets</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl liquid-glass-dark p-6 text-[#ecf0f1]">
+            <div className="flex items-center gap-2">
+              <HelpCircle className="h-4 w-4 text-[#FDE68A]" />
+              <h2 className="font-display text-base font-bold text-[#ecf0f1]">Passenger Guidelines</h2>
+            </div>
+            <ul className="mt-3 space-y-2 text-xs text-[#ecf0f1]/90">
+              <li>• Arrive at your selected boarding point at least 15 minutes before departure.</li>
+              <li>• Seat holds remain reserved for 5 minutes while you complete passenger details.</li>
+              <li>• Present your <code className="font-mono font-semibold text-[#FDE68A]">RE-XXXXXX</code> booking reference and NIC/ID to the conductor.</li>
+              <li>• Need assistance? Call our 24/7 hotline at <span className="font-semibold text-white">+94 11 234 5678</span>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
