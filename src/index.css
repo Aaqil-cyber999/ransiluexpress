@@ -74,6 +74,79 @@
     inset 0 -1.5px 0 rgba(255, 255, 255, 0.42);
 }
 
+/* =========================================================================
+   DARK MODE THEME — Deep Midnight Liquid Glass
+   ========================================================================= */
+html.dark body {
+  background:
+    radial-gradient(circle at 14% 18%, rgba(30, 64, 175, 0.24) 0%, transparent 45%),
+    radial-gradient(circle at 86% 32%, rgba(217, 119, 6, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(15, 23, 42, 0.9) 0%, transparent 55%),
+    linear-gradient(160deg, #0b1120 0%, #0f172a 50%, #090e1a 100%);
+  color: #e2e8f0;
+}
+
+html.dark .liquid-glass {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.62), rgba(15, 23, 42, 0.48));
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  box-shadow:
+    0 16px 44px rgba(2, 6, 23, 0.48),
+    inset 0 1.5px 0 rgba(226, 232, 240, 0.18),
+    inset 0 -1.5px 0 rgba(148, 163, 184, 0.12);
+  color: #e2e8f0;
+}
+
+html.dark .liquid-glass-dark {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.78), rgba(2, 6, 23, 0.68));
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.55),
+    inset 0 1.5px 0 rgba(226, 232, 240, 0.22),
+    inset 0 -1.5px 0 rgba(226, 232, 240, 0.14);
+}
+
+html.dark .text-\[\#2c3e50\],
+html.dark .text-\[\#171717\],
+html.dark .text-\[\#0F172A\] {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-\[\#34495e\],
+html.dark .text-\[\#525252\],
+html.dark .text-\[\#737373\],
+html.dark .text-\[\#64748B\] {
+  color: #94a3b8 !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70,
+html.dark .bg-white\/65,
+html.dark .bg-white\/60,
+html.dark .bg-white\/55,
+html.dark .bg-white\/50,
+html.dark .bg-white\/45 {
+  background-color: rgba(30, 41, 59, 0.72) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+html.dark article {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.62), rgba(15, 23, 42, 0.52)) !important;
+  border-color: rgba(148, 163, 184, 0.26) !important;
+}
+
+html.dark input,
+html.dark select {
+  color-scheme: dark;
+}
+
+html.dark select option {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -119,11 +192,11 @@
 }
 
 .font-display {
-  font-family: 'Outfit', var(--font-sans);
+  font-family: 'Sora', var(--font-sans);
 }
 
 .font-editorial {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Instrument Serif', Georgia, serif;
 }
 
 @keyframes liquidRipple {
@@ -263,10 +336,14 @@ select {
     padding: 0.5rem;
     border-radius: 1.25rem;
   }
-  .hero-search-pill select,
+  .hero-search-pill .hero-field-shell,
   .hero-search-pill input[type="date"],
   .hero-search-pill button[type="submit"] {
     height: 2.75rem;
+    font-size: 0.875rem;
+  }
+  .hero-search-pill .hero-field-shell select {
+    height: 100%;
     font-size: 0.875rem;
   }
   .brand-subtitle-hide-xs {
@@ -287,10 +364,14 @@ select {
     padding: 0.625rem;
     border-radius: 1.5rem;
   }
-  .hero-search-pill select,
+  .hero-search-pill .hero-field-shell,
   .hero-search-pill input[type="date"],
   .hero-search-pill button[type="submit"] {
     height: 3rem;
+    font-size: 0.9375rem;
+  }
+  .hero-search-pill .hero-field-shell select {
+    height: 100%;
     font-size: 0.9375rem;
   }
 }
@@ -328,9 +409,9 @@ select {
 /* Laptops & wide desktops (1024px+) */
 @media (min-width: 1024px) {
   .hero-section-responsive {
-    aspect-ratio: 3 / 2;
-    max-height: 820px;
-    min-height: 620px;
+    aspect-ratio: 16 / 9;
+    max-height: 880px;
+    min-height: 680px;
   }
   .hero-title-fluid {
     font-size: 4.25rem;

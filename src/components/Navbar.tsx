@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Ticket, ShieldCheck, User, LogOut, Bus, Phone, Map, Search, HelpCircle } from 'lucide-react';
+import { Menu, X, Ticket, ShieldCheck, User, LogOut, Bus, Phone, Map, Search, HelpCircle, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, profile, signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -132,8 +134,18 @@ export function Navbar() {
           )}
         </nav>
 
-        {/* Right: Hotline + Auth */}
-        <div className="hidden md:flex items-center gap-2.5 shrink-0">
+        {/* Right: Theme Toggle + Hotline + Auth */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[#FDE68A] hover:bg-white/20 transition-all"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
           <a
             href="tel:+94112345678"
             className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15 transition-all"
@@ -218,6 +230,17 @@ export function Navbar() {
               <span>Admin Dashboard</span>
             </Link>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              toggleTheme();
+              setMobileOpen(false);
+            }}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-medium text-[#ecf0f1] hover:bg-white/10"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4 text-[#FDE68A]" /> : <Moon className="h-4 w-4 text-[#FDE68A]" />}
+            <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+          </button>
           <a
             href="tel:+94112345678"
             className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium text-[#bdc3c7] hover:bg-white/10"

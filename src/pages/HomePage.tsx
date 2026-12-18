@@ -67,8 +67,12 @@ export default function HomePage() {
     const filtered = origin
       ? routes.filter((r) => r.origin.toLowerCase() === origin.toLowerCase())
       : routes;
-    return Array.from(new Set(filtered.map((r) => r.destination))).sort();
-  }, [routes, origin]);
+    const list = Array.from(new Set(filtered.map((r) => r.destination)));
+    if (destination && !list.some((d) => d.toLowerCase() === destination.toLowerCase())) {
+      list.push(destination);
+    }
+    return list.sort();
+  }, [routes, origin, destination]);
 
   const popularRoutes = useMemo(() => {
     const priority = ['gampola->colombo', 'kandy->colombo', 'colombo->kandy', 'colombo->gampola'];
@@ -175,10 +179,19 @@ export default function HomePage() {
   };
 
   const handleSwap = () => {
-    const prevOrigin = origin;
-    setOrigin(destination);
-    setDestination(prevOrigin);
+    const nextOrigin = !origin && !destination ? 'Colombo' : destination;
+    const nextDest = !origin && !destination ? 'Gampola' : origin;
+    setOrigin(nextOrigin);
+    setDestination(nextDest);
     setSwapped((s) => !s);
+    if (nextOrigin || nextDest) {
+      const params: Record<string, string> = {};
+      if (nextOrigin) params.from = nextOrigin;
+      if (nextDest) params.to = nextDest;
+      if (date) params.date = date;
+      setSearchParams(params);
+      runSearch(nextOrigin, nextDest, date, limit);
+    }
   };
 
   const handleQuickRoute = (from: string, to: string) => {
@@ -207,7 +220,7 @@ export default function HomePage() {
           height={1707}
           decoding="sync"
           fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover object-center [image-rendering:auto]"
+          className="absolute inset-0 h-full w-full min-w-full object-cover object-[12%_center] md:object-center [image-rendering:auto]"
         />
         {/* Gentle atmospheric vignette so the sunlit highway & white coach stay crisp */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#2c3e50]/55 via-transparent to-[#2c3e50]/70" />
@@ -217,12 +230,12 @@ export default function HomePage() {
           <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
             Ransilu Express · Sri Lanka
           </p>
-          <h1 className="hero-title-fluid mt-3 font-display font-extrabold tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.38)]">
-            <span className="bg-gradient-to-r from-white via-[#ecf0f1] to-[#bdc3c7] bg-clip-text text-transparent">
-              Travel smoothly,{' '}
+          <h1 className="hero-title-fluid mt-3 font-display font-extrabold tracking-tight drop-shadow-[0_2px_12px_rgba(15,23,42,0.5)]">
+            <span className="text-white">
+              Your journey,{' '}
             </span>
-            <span className="font-editorial italic font-bold text-[#FDE68A]">
-              seat by seat.
+            <span className="font-editorial italic font-normal bg-gradient-to-r from-[#E0F2FE] via-[#7DD3FC] to-[#38BDF8] bg-clip-text text-transparent">
+              your seat.
             </span>
           </h1>
           <p className="hero-subtitle-fluid mx-auto mt-3 max-w-xl font-bold text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
@@ -231,16 +244,18 @@ export default function HomePage() {
         </div>
 
         {/* MIDDLE: Floating Liquid Glass Search Pill */}
-        <div className="relative z-10 mt-6 sm:mt-16 lg:mt-28 mb-auto mx-auto w-full max-w-5xl px-3 sm:px-6">
+        <div className="relative z-10 mt-16 md:mt-16 lg:mt-28 mb-auto mx-auto w-full max-w-sm md:max-w-5xl px-7 md:px-6">
           <form
             onSubmit={handleSubmit}
-            className="hero-search-pill relative overflow-hidden rounded-3xl md:rounded-full bg-white/[0.03] backdrop-blur-[6px] border border-white/55 shadow-[0_16px_48px_rgba(15,23,42,0.2),inset_0_1px_1px_rgba(255,255,255,0.65)] p-2.5 sm:p-2"
+            className="hero-search-pill relative rounded-3xl md:rounded-full bg-transparent border border-white/30 p-2 md:p-1.5"
           >
-            <div className="pointer-events-none absolute inset-x-4 top-0 h-1/2 rounded-full bg-gradient-to-b from-white/12 to-transparent" />
-            <div className="relative z-10 grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,0.85fr)_auto] md:items-center">
+            <div className="relative z-10 grid grid-cols-1 gap-1.5 md:gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
               {/* From */}
-              <div className="relative flex items-center">
-                <MapPin className="pointer-events-none absolute left-4 h-4 w-4 text-white drop-shadow" />
+              <div className="hero-field-shell relative flex h-10 sm:h-12 w-full items-center rounded-2xl md:rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] pl-3.5 pr-2">
+                <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-white drop-shadow" />
+                <span className="ml-1.5 shrink-0 text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]">
+                  From:
+                </span>
                 <select
                   id="from-select"
                   aria-label="Departure location"
@@ -250,9 +265,9 @@ export default function HomePage() {
                     setOrigin(val);
                     if (val && val.toLowerCase() === destination.toLowerCase()) setDestination('');
                   }}
-                  className="h-13 w-full rounded-2xl md:rounded-full bg-[#2c3e50]/25 hover:bg-[#2c3e50]/40 pl-10 pr-3 text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] border border-white/50 focus:bg-[#2c3e50]/65 focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
+                  className="h-full w-full min-w-0 bg-transparent pl-1.5 pr-1 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
                 >
-                  <option value="">From: Gampola</option>
+                  <option value="">Gampola</option>
                   {origins.map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
@@ -265,23 +280,26 @@ export default function HomePage() {
                   type="button"
                   onClick={handleSwap}
                   aria-label="Swap origin and destination"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/55 bg-[#2c3e50]/30 text-white hover:bg-[#2c3e50]/55 transition-all"
+                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/50 bg-white/15 backdrop-blur-md text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-white/30 transition-all"
                 >
-                  <ArrowLeftRight className={`h-3.5 w-3.5 transition-transform duration-300 ${swapped ? 'rotate-180' : ''}`} />
+                  <ArrowLeftRight className={`h-3 w-3 sm:h-3.5 sm:w-3.5 transition-transform duration-300 ${swapped ? 'rotate-180' : ''}`} />
                 </button>
               </div>
 
               {/* To */}
-              <div className="relative flex items-center">
-                <MapPin className="pointer-events-none absolute left-4 h-4 w-4 text-white drop-shadow" />
+              <div className="hero-field-shell relative flex h-10 sm:h-12 w-full items-center rounded-2xl md:rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] pl-3.5 pr-2">
+                <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-white drop-shadow" />
+                <span className="ml-1.5 shrink-0 text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]">
+                  To:
+                </span>
                 <select
                   id="to-select"
                   aria-label="Destination location"
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
-                  className="h-13 w-full rounded-2xl md:rounded-full bg-[#2c3e50]/25 hover:bg-[#2c3e50]/40 pl-10 pr-3 text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] border border-white/50 focus:bg-[#2c3e50]/65 focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
+                  className="h-full w-full min-w-0 bg-transparent pl-1.5 pr-1 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
                 >
-                  <option value="">To: Colombo</option>
+                  <option value="">Colombo</option>
                   {destinations.map((d) => (
                     <option key={d} value={d}>{d}</option>
                   ))}
@@ -290,7 +308,7 @@ export default function HomePage() {
 
               {/* Date */}
               <div className="relative flex items-center">
-                <Calendar className="pointer-events-none absolute left-4 h-4 w-4 text-white drop-shadow" />
+                <Calendar className="pointer-events-none absolute left-3.5 h-3.5 w-3.5 sm:h-4 sm:w-4 text-white drop-shadow" />
                 <input
                   id="journey-date"
                   type="date"
@@ -298,7 +316,7 @@ export default function HomePage() {
                   min={today}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="h-13 w-full rounded-2xl md:rounded-full bg-[#2c3e50]/25 hover:bg-[#2c3e50]/40 pl-10 pr-3 text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.85)] border border-white/50 [color-scheme:dark] focus:bg-[#2c3e50]/65 focus:outline-none"
+                  className="h-10 sm:h-12 w-full rounded-2xl md:rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md pl-9 pr-3 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] border border-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] [color-scheme:dark] focus:bg-[#2c3e50]/65 focus:outline-none"
                 />
               </div>
 
@@ -306,7 +324,7 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex h-13 items-center justify-center gap-2 rounded-2xl md:rounded-full bg-[#2c3e50]/45 hover:bg-[#2c3e50]/65 backdrop-blur-sm border border-white/70 px-7 text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.8)] disabled:opacity-60 transition-all"
+                className="flex h-10 sm:h-12 w-full md:w-auto items-center justify-center gap-2 rounded-2xl md:rounded-full bg-white/25 hover:bg-white/40 backdrop-blur-md border border-white/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] px-7 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] disabled:opacity-60 transition-all"
               >
                 <Search className="h-4 w-4" />
                 <span>{loading ? 'Searching…' : 'Search'}</span>
@@ -318,19 +336,8 @@ export default function HomePage() {
             <p className="mt-3 text-center text-xs font-semibold text-red-200 drop-shadow">{error}</p>
           )}
 
-          {/* Quick Route Pills right under the middle search pill */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {popularRoutes.slice(0, 4).map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => handleQuickRoute(r.origin, r.destination)}
-                className="rounded-full bg-white/15 hover:bg-white/90 hover:text-[#2c3e50] backdrop-blur-xl border border-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] px-3.5 py-1.5 text-xs font-semibold text-white drop-shadow-xs transition-all"
-              >
-                {r.origin} → {r.destination}
-              </button>
-            ))}
-
+          {/* View Departures Trigger */}
+          <div className="mt-4 flex items-center justify-center">
             <button
               type="button"
               onClick={scrollToResults}
