@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bus, ArrowRight } from 'lucide-react';
+import { Bus } from 'lucide-react';
 
 const PRELOAD_IMAGES = [
   'https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/hero/user-highway-bus-hd.jpg',
@@ -9,7 +9,6 @@ const PRELOAD_IMAGES = [
 
 export function AppSplashLoader() {
   const [progress, setProgress] = useState(8);
-  const [ready, setReady] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [exiting, setExiting] = useState(false);
 
@@ -63,7 +62,6 @@ export function AppSplashLoader() {
       if (cancelled) return;
       window.clearInterval(ticker);
       setProgress(100);
-      setReady(true);
       // Auto-enter smoothly after showing 100% briefly
       window.setTimeout(dismiss, 450);
     });
@@ -138,20 +136,6 @@ export function AppSplashLoader() {
             <span className="font-mono text-[#FDE68A]">{progress}%</span>
           </div>
         </div>
-
-        {/* Interactive Enter / Skip Button */}
-        <button
-          type="button"
-          onClick={dismiss}
-          className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border text-sm font-bold transition-all ${
-            ready
-              ? 'border-white bg-[#ecf0f1] text-[#0f172a] shadow-lg hover:bg-white'
-              : 'border-white/35 bg-white/10 text-white hover:bg-white/20'
-          }`}
-        >
-          <span>{ready ? 'Board Now' : 'Skip Loader'}</span>
-          <ArrowRight className="h-4 w-4" />
-        </button>
       </div>
     </div>
   );
