@@ -8,46 +8,51 @@ const PRELOAD_IMAGES = [
 ];
 
 export function AppSplashLoader() {
-  const [progress, setProgress] = useState(8);
+  const [progress, setProgress] = useState(5);
   const [dismissed, setDismissed] = useState(false);
   const [exiting, setExiting] = useState(false);
-
-  const dismiss = () => {
-    if (exiting) return;
-    setExiting(true);
-    window.setTimeout(() => setDismissed(true), 420);
-  };
 
   useEffect(() => {
     let cancelled = false;
     let completed = 0;
-    const total = PRELOAD_IMAGES.length + 1; // images + fonts
+    const total = PRELOAD_IMAGES.length + 2; // 3 images + fonts + window load
 
     const bump = () => {
       if (cancelled) return;
       completed += 1;
-      const pct = Math.min(98, Math.round((completed / total) * 90) + 8);
+      const pct = Math.min(99, Math.round((completed / total) * 100));
       setProgress((prev) => Math.max(prev, pct));
     };
 
-    // Smooth incremental animation so progress feels alive while fetching
-    const ticker = window.setInterval(() => {
-      setProgress((prev) => (prev < 88 ? prev + 2 : prev));
-    }, 80);
-
+    // Wait for every image to download AND decode into GPU memory
     const imagePromises = PRELOAD_IMAGES.map(
       (src) =>
         new Promise<void>((resolve) => {
           const img = new Image();
-          img.onload = () => {
-            bump();
-            resolve();
-          };
-          img.onerror = () => {
-            bump();
-            resolve();
-          };
+          img.decoding = 'sync';
           img.src = src;
+
+          const finish = () => {
+            if (typeof img.decode === 'function') {
+              img.decode().catch(() => {}).finally(() => {
+                bump();
+                resolve();
+              });
+            } else {
+              bump();
+              resolve();
+            }
+          };
+
+          if (img.complete && img.naturalWidth > 0) {
+            finish();
+          } else {
+            img.onload = finish;
+            img.onerror = () => {
+              bump();
+              resolve();
+            };
+          }
         })
     );
 
@@ -56,85 +61,80 @@ export function AppSplashLoader() {
         ? document.fonts.ready.then(bump).catch(bump)
         : Promise.resolve().then(bump);
 
-    const safetyTimeout = new Promise<void>((resolve) => window.setTimeout(resolve, 3500));
+    const windowLoadPromise = new Promise<void>((resolve) => {
+      if (document.readyState === 'complete') {
+        bump();
+        resolve();
+      } else {
+        window.addEventListener(
+          'load',
+          () => {
+            bump();
+            resolve();
+          },
+          { once: true }
+        );
+      }
+    });
 
-    Promise.race([Promise.all([...imagePromises, fontPromise]), safetyTimeout]).then(() => {
+    // Safety cap only for dead/stalled networks (12s)
+    const safetyTimeout = new Promise<void>((resolve) => window.setTimeout(resolve, 12000));
+
+    Promise.race([
+      Promise.all([...imagePromises, fontPromise, windowLoadPromise]),
+      safetyTimeout,
+    ]).then(() => {
       if (cancelled) return;
-      window.clearInterval(ticker);
       setProgress(100);
-      // Auto-enter smoothly after showing 100% briefly
-      window.setTimeout(dismiss, 450);
+      window.setTimeout(() => {
+        if (cancelled) return;
+        setExiting(true);
+        window.setTimeout(() => {
+          if (!cancelled) setDismissed(true);
+        }, 380);
+      }, 220);
     });
 
     return () => {
       cancelled = true;
-      window.clearInterval(ticker);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (dismissed) return null;
-
-  const statusLabel =
-    progress < 35
-      ? 'Starting engine…'
-      : progress < 70
-        ? 'Loading scenic routes & coaches…'
-        : progress < 100
-          ? 'Preparing live seat maps…'
-          : 'Ready to board!';
 
   return (
     <div
       role="status"
       aria-live="polite"
       aria-label="Loading Ransilu Express"
-      className={`fixed inset-0 z-[100] flex items-center justify-center p-4 transition-all duration-400 ${
-        exiting ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
+      className={`fixed inset-0 z-[100] flex items-center justify-center p-4 transition-all duration-380 ${
+        exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{
         background:
-          'radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.22) 0%, transparent 45%), radial-gradient(circle at 80% 80%, rgba(253, 230, 138, 0.16) 0%, transparent 45%), linear-gradient(155deg, #0b1120 0%, #1e293b 50%, #0f172a 100%)',
+          'radial-gradient(circle at 25% 20%, rgba(56, 189, 248, 0.18) 0%, transparent 45%), radial-gradient(circle at 75% 80%, rgba(253, 230, 138, 0.12) 0%, transparent 45%), linear-gradient(155deg, #0b1120 0%, #1e293b 50%, #0f172a 100%)',
       }}
     >
-      <div className="w-full max-w-sm rounded-3xl border border-white/25 bg-white/10 backdrop-blur-2xl p-7 shadow-[0_24px_70px_rgba(0,0,0,0.5),inset_0_1.5px_0_rgba(255,255,255,0.35),inset_0_-1.5px_0_rgba(255,255,255,0.18)] text-center space-y-6">
-        {/* Brand Emblem */}
-        <div>
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ecf0f1] to-[#bdc3c7] text-[#2c3e50] shadow-lg">
-            <Bus className="h-6 w-6" />
-          </span>
-          <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-white">
-            Ransilu Express
-          </h1>
-          <p className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#7DD3FC]">
-            Sri Lanka Intercity
-          </p>
+      <div className="w-full max-w-[230px] rounded-2xl border border-white/20 bg-white/10 backdrop-blur-2xl px-5 py-5 shadow-[0_18px_50px_rgba(0,0,0,0.45)] flex flex-col items-center text-center gap-3.5">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#ecf0f1] to-[#bdc3c7] text-[#2c3e50] shadow-md">
+          <Bus className="h-5 w-5" />
         </div>
 
-        {/* Driving Coach Progress Track */}
-        <div className="space-y-2.5">
-          <div className="relative h-8 w-full">
-            <div
-              className="absolute bottom-1 -translate-x-1/2 transition-all duration-150 ease-out"
-              style={{ left: `${Math.min(92, Math.max(8, progress))}%` }}
-            >
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDE68A] text-[#0f172a] shadow-[0_0_16px_rgba(253,230,138,0.55)]">
-                <Bus className="h-4 w-4" />
-              </div>
-            </div>
-          </div>
+        <p className="font-display text-sm font-extrabold tracking-tight text-white">
+          Ransilu Express
+        </p>
 
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/15 border border-white/20">
+        {/* Centered Compact Progress Bar */}
+        <div className="w-full space-y-1.5">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#7DD3FC] via-[#ecf0f1] to-[#FDE68A] transition-all duration-150 ease-out"
+              className="h-full rounded-full bg-gradient-to-r from-[#7DD3FC] via-white to-[#FDE68A] transition-all duration-200 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
-
-          <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-[#cbd5e1]">{statusLabel}</span>
-            <span className="font-mono text-[#FDE68A]">{progress}%</span>
-          </div>
+          <p className="font-mono text-[11px] font-bold text-[#FDE68A]">
+            {progress < 100 ? `Loading ${progress}%` : 'Ready'}
+          </p>
         </div>
       </div>
     </div>
