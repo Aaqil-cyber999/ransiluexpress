@@ -52,7 +52,7 @@ export function Navbar() {
           <code className="font-mono font-semibold">VITE_SUPABASE_ANON_KEY</code> in <code className="font-mono">.env</code>.
         </div>
       )}
-      <header className="pointer-events-auto mx-auto max-w-6xl rounded-2xl md:rounded-full liquid-glass text-[#2c3e50] shadow-[0_14px_40px_rgba(44,62,80,0.18)]">
+      <header className="pointer-events-auto mx-auto max-w-6xl rounded-2xl md:rounded-full liquid-glass !border !border-white/35 text-[#2c3e50] !shadow-[0_10px_30px_rgba(44,62,80,0.14)]">
         <div className="flex h-14 sm:h-16 items-center justify-between gap-3 px-3.5 sm:px-5">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group shrink-0" onClick={() => setMobileOpen(false)}>
