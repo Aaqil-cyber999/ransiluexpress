@@ -685,7 +685,7 @@ export default function AdminPage() {
                   <tr key={b.id}>
                     <td className="px-4 py-3">
                       <img
-                        src={b.image_url || '/images/hero-bus.jpg'}
+                        src={b.image_url || `${import.meta.env.BASE_URL}images/hero-bus.jpg`}
                         alt={b.name}
                         className="h-10 w-14 rounded-lg object-cover border border-[#E2E8F0]"
                       />

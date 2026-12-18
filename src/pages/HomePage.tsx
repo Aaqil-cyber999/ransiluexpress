@@ -213,7 +213,7 @@ export default function HomePage() {
         <img
           src="https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/hero/user-highway-bus-hd.jpg"
           onError={(e) => {
-            e.currentTarget.src = '/images/hero-bus.jpg';
+            e.currentTarget.src = `${import.meta.env.BASE_URL}images/hero-bus.jpg`;
           }}
           alt="Ransilu Express coach on a sunlit Sri Lankan highway"
           width={2560}

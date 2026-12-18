@@ -428,7 +428,7 @@ export default function TripBookingPage() {
       {/* Subtle blurred coach backdrop for immersive depth */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <img
-          src={trip.bus_image_url || '/images/hero-bus.jpg'}
+          src={trip.bus_image_url || `${import.meta.env.BASE_URL}images/hero-bus.jpg`}
           alt=""
           aria-hidden="true"
           className="h-full w-full object-cover opacity-20 blur-2xl scale-110"
