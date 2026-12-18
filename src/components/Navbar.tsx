@@ -45,7 +45,7 @@ export function Navbar() {
   };
 
   return (
-    <div className="fixed inset-x-0 top-0 z-40 px-3 pt-2.5 sm:px-6 sm:pt-3 pointer-events-none no-print">
+    <div className="fixed inset-x-0 top-0 z-40 px-3 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-6 sm:pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none no-print">
       {!isSupabaseConfigured && (
         <div className="pointer-events-auto mx-auto mb-2 max-w-6xl rounded-xl bg-amber-50 border border-amber-200 px-4 py-1.5 text-center text-xs text-amber-900">
           Environment setup required: add <code className="font-mono font-semibold">VITE_SUPABASE_URL</code> and{' '}

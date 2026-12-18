@@ -222,11 +222,11 @@ export default function HomePage() {
           fetchPriority="high"
           className="absolute inset-0 h-full w-full min-w-full object-cover object-[12%_center] md:object-center [image-rendering:auto]"
         />
-        {/* Gentle atmospheric vignette so the sunlit highway & white coach stay crisp */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#2c3e50]/55 via-transparent to-[#2c3e50]/70" />
+        {/* Gentle bottom vignette so the sunlit sky & coach reach cleanly to the very top */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#2c3e50]/15 via-transparent to-[#2c3e50]/65" />
 
         {/* TOP: Clean Floating Editorial Title */}
-        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-24 sm:px-6 sm:pt-28 text-center animate-fade-in">
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-[calc(6rem+env(safe-area-inset-top))] sm:px-6 sm:pt-[calc(7rem+env(safe-area-inset-top))] text-center animate-fade-in">
           <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
             Ransilu Express · Sri Lanka
           </p>
