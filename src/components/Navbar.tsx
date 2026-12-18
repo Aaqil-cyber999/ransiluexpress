@@ -52,32 +52,32 @@ export function Navbar() {
           <code className="font-mono font-semibold">VITE_SUPABASE_ANON_KEY</code> in <code className="font-mono">.env</code>.
         </div>
       )}
-      <header className="pointer-events-auto mx-auto max-w-6xl rounded-2xl md:rounded-full liquid-glass-dark text-[#ecf0f1] shadow-[0_14px_40px_rgba(20,30,40,0.3)]">
+      <header className="pointer-events-auto mx-auto max-w-6xl rounded-2xl md:rounded-full liquid-glass text-[#2c3e50] shadow-[0_14px_40px_rgba(44,62,80,0.18)]">
         <div className="flex h-14 sm:h-16 items-center justify-between gap-3 px-3.5 sm:px-5">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group shrink-0" onClick={() => setMobileOpen(false)}>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#ecf0f1] to-[#bdc3c7] text-[#2c3e50] shadow-sm transition-transform duration-200 group-hover:scale-105">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2c3e50] to-[#34495e] text-[#FDE68A] shadow-sm transition-transform duration-200 group-hover:scale-105">
             <Bus className="h-5 w-5" />
           </div>
           <div className="leading-tight">
-            <span className="block font-display text-base font-extrabold tracking-tight text-white">
+            <span className="block font-display text-base font-extrabold tracking-tight text-[#2c3e50]">
               Ransilu Express
             </span>
-            <span className="brand-subtitle-hide-xs block text-[10px] font-bold uppercase tracking-wider text-[#bdc3c7]">
+            <span className="brand-subtitle-hide-xs block text-[10px] font-bold uppercase tracking-wider text-[#34495e]">
               Intercity Coach Line
             </span>
           </div>
         </Link>
 
         {/* Center Glass Pill Navigation */}
-        <nav className="hidden md:flex items-center gap-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 p-1">
+        <nav className="hidden md:flex items-center gap-1 rounded-full bg-[#2c3e50]/10 backdrop-blur-md border border-white/60 p-1">
           <Link
             to="/"
             onClick={handleBookClick}
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
               isActive('/') && homeTab === 'book'
-                ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
-                : 'text-white/95 hover:bg-white/10 hover:text-white'
+                ? 'bg-[#2c3e50] text-white shadow-xs'
+                : 'text-[#2c3e50] hover:bg-white/60'
             }`}
           >
             <Search className="h-3.5 w-3.5" />
@@ -88,8 +88,8 @@ export function Navbar() {
             onClick={() => scrollToSection('results-section', 'departures')}
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
               isActive('/') && homeTab === 'departures'
-                ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
-                : 'text-white/95 hover:bg-white/10 hover:text-white'
+                ? 'bg-[#2c3e50] text-white shadow-xs'
+                : 'text-[#2c3e50] hover:bg-white/60'
             }`}
           >
             <Map className="h-3.5 w-3.5" />
@@ -100,8 +100,8 @@ export function Navbar() {
             onClick={() => setMobileOpen(false)}
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
               isActive('/my-bookings')
-                ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
-                : 'text-white/95 hover:bg-white/10 hover:text-white'
+                ? 'bg-[#2c3e50] text-white shadow-xs'
+                : 'text-[#2c3e50] hover:bg-white/60'
             }`}
           >
             <Ticket className="h-3.5 w-3.5" />
@@ -112,8 +112,8 @@ export function Navbar() {
             onClick={() => scrollToSection('help-section', 'help')}
             className={`hidden lg:flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
               isActive('/') && homeTab === 'help'
-                ? 'bg-[#ecf0f1] text-[#2c3e50] shadow-xs'
-                : 'text-white/95 hover:bg-white/10 hover:text-white'
+                ? 'bg-[#2c3e50] text-white shadow-xs'
+                : 'text-[#2c3e50] hover:bg-white/60'
             }`}
           >
             <HelpCircle className="h-3.5 w-3.5" />
@@ -122,10 +122,10 @@ export function Navbar() {
           {isAdminOrStaff && (
             <Link
               to="/admin"
-              className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                 isActive('/admin')
-                  ? 'bg-[#FDE68A] text-[#2c3e50]'
-                  : 'text-[#FDE68A] hover:bg-white/10'
+                  ? 'bg-[#2c3e50] text-[#FDE68A]'
+                  : 'text-[#B45309] hover:bg-white/60'
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -141,16 +141,16 @@ export function Navbar() {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-[#FDE68A] hover:bg-white/20 transition-all"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#2c3e50]/20 bg-white/55 text-[#2c3e50] hover:bg-white/85 transition-all"
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {theme === 'dark' ? <Sun className="h-4 w-4 text-[#FDE68A]" /> : <Moon className="h-4 w-4" />}
           </button>
 
           <a
             href="tel:+94112345678"
-            className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15 transition-all"
+            className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-[#2c3e50]/20 bg-white/55 px-3 py-1.5 text-xs font-bold text-[#2c3e50] hover:bg-white/85 transition-all"
           >
-            <Phone className="h-3.5 w-3.5 text-[#FDE68A]" />
+            <Phone className="h-3.5 w-3.5 text-[#2c3e50]" />
             <span>+94 11 234 5678</span>
           </a>
 
@@ -158,16 +158,16 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 to="/my-bookings"
-                className="flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition-all"
+                className="flex items-center gap-2 rounded-full border border-[#2c3e50]/20 bg-white/55 px-3 py-1.5 text-xs font-semibold text-[#2c3e50] hover:bg-white/85 transition-all"
               >
-                <User className="h-3.5 w-3.5 text-[#FDE68A]" />
+                <User className="h-3.5 w-3.5" />
                 <span className="max-w-[120px] truncate">{profile?.full_name || user.email}</span>
               </Link>
               <button
                 type="button"
                 onClick={() => signOut()}
                 title="Sign out"
-                className="rounded-full border border-white/20 bg-white/10 p-2 text-[#ecf0f1] hover:bg-white/20 transition-all"
+                className="rounded-full border border-[#2c3e50]/20 bg-white/55 p-2 text-[#2c3e50] hover:bg-white/85 transition-all"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -175,7 +175,7 @@ export function Navbar() {
           ) : (
             <Link
               to="/auth"
-              className="rounded-full bg-[#ecf0f1] px-4 py-1.5 text-xs font-bold text-[#2c3e50] shadow-xs hover:bg-white transition-all"
+              className="rounded-full bg-[#2c3e50] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#34495e] transition-all"
             >
               Sign In
             </Link>
@@ -187,7 +187,7 @@ export function Navbar() {
           type="button"
           aria-label="Toggle menu"
           onClick={() => setMobileOpen((v) => !v)}
-          className="md:hidden rounded-xl border border-white/20 bg-white/10 p-2 text-white hover:bg-white/20"
+          className="md:hidden rounded-xl border border-[#2c3e50]/20 bg-white/55 p-2 text-[#2c3e50] hover:bg-white/85"
         >
           {mobileOpen ? <X className="h-5 w-5" strokeWidth={2.75} /> : <Menu className="h-5 w-5" strokeWidth={2.75} />}
         </button>
@@ -195,36 +195,36 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-white/15 px-4 py-3 space-y-1 rounded-b-2xl">
+        <div className="md:hidden border-t border-white/50 px-4 py-3 space-y-1 rounded-b-2xl">
           <Link
             to="/"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium text-[#ecf0f1] hover:bg-white/10"
+            className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-[#2c3e50] hover:bg-white/60"
           >
-            <Search className="h-4 w-4 text-[#FDE68A]" />
+            <Search className="h-4 w-4" />
             <span>Book Seats</span>
           </Link>
           <button
             type="button"
             onClick={() => scrollToSection('results-section', 'departures')}
-            className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-medium text-[#ecf0f1] hover:bg-white/10"
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-bold text-[#2c3e50] hover:bg-white/60"
           >
-            <Map className="h-4 w-4 text-[#FDE68A]" />
+            <Map className="h-4 w-4" />
             <span>Live Departures</span>
           </button>
           <Link
             to="/my-bookings"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium text-[#ecf0f1] hover:bg-white/10"
+            className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-[#2c3e50] hover:bg-white/60"
           >
-            <Ticket className="h-4 w-4 text-[#FDE68A]" />
+            <Ticket className="h-4 w-4" />
             <span>My Bookings</span>
           </Link>
           {isAdminOrStaff && (
             <Link
               to="/admin"
               onClick={() => setMobileOpen(false)}
-              className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold text-[#FDE68A] hover:bg-white/10"
+              className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-[#B45309] hover:bg-white/60"
             >
               <ShieldCheck className="h-4 w-4" />
               <span>Admin Dashboard</span>
@@ -236,19 +236,19 @@ export function Navbar() {
               toggleTheme();
               setMobileOpen(false);
             }}
-            className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-medium text-[#ecf0f1] hover:bg-white/10"
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-bold text-[#2c3e50] hover:bg-white/60"
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4 text-[#FDE68A]" /> : <Moon className="h-4 w-4 text-[#FDE68A]" />}
+            {theme === 'dark' ? <Sun className="h-4 w-4 text-[#FDE68A]" /> : <Moon className="h-4 w-4" />}
             <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
           </button>
           <a
             href="tel:+94112345678"
-            className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium text-[#bdc3c7] hover:bg-white/10"
+            className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-[#34495e] hover:bg-white/60"
           >
-            <Phone className="h-4 w-4 text-[#FDE68A]" />
+            <Phone className="h-4 w-4" />
             <span>24/7 Support: +94 11 234 5678</span>
           </a>
-          <div className="pt-2 border-t border-white/15">
+          <div className="pt-2 border-t border-white/50">
             {user ? (
               <button
                 type="button"
@@ -256,7 +256,7 @@ export function Navbar() {
                   signOut();
                   setMobileOpen(false);
                 }}
-                className="w-full rounded-xl px-3 py-3 text-left text-sm font-medium text-red-300 hover:bg-red-500/15"
+                className="w-full rounded-xl px-3 py-3 text-left text-sm font-bold text-red-700 hover:bg-red-500/15"
               >
                 Sign Out ({profile?.full_name || user.email})
               </button>
@@ -264,7 +264,7 @@ export function Navbar() {
               <Link
                 to="/auth"
                 onClick={() => setMobileOpen(false)}
-                className="block w-full rounded-xl bg-[#ecf0f1] px-4 py-3 text-center text-sm font-bold text-[#2c3e50]"
+                className="block w-full rounded-xl bg-[#2c3e50] px-4 py-3 text-center text-sm font-bold text-white"
               >
                 Sign In / Register
               </Link>
