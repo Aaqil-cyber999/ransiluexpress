@@ -7,6 +7,7 @@ import { Footer } from './components/Footer';
 import { ClickRipple } from './components/ClickRipple';
 import { BusLoader } from './components/BusLoader';
 import { OfflineBanner } from './components/OfflineBanner';
+import { AppSplashLoader } from './components/AppSplashLoader';
 import HomePage from './pages/HomePage';
 
 const TripBookingPage = lazy(() => import('./pages/TripBookingPage'));
@@ -48,6 +49,7 @@ export default function App() {
     <HashRouter>
       <ThemeProvider>
         <AuthProvider>
+          <AppSplashLoader />
           <ClickRipple />
           <OfflineBanner />
           <AppShell />
