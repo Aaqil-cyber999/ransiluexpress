@@ -8,6 +8,7 @@ import { ClickRipple } from './components/ClickRipple';
 import { BusLoader } from './components/BusLoader';
 import { OfflineBanner } from './components/OfflineBanner';
 import { AppSplashLoader } from './components/AppSplashLoader';
+import { PwaInstallPrompt } from './components/PwaInstallPrompt';
 import HomePage from './pages/HomePage';
 
 const TripBookingPage = lazy(() => import('./pages/TripBookingPage'));
@@ -52,6 +53,7 @@ export default function App() {
           <AppSplashLoader />
           <ClickRipple />
           <OfflineBanner />
+          <PwaInstallPrompt />
           <AppShell />
         </AuthProvider>
       </ThemeProvider>

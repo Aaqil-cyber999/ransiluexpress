@@ -1,0 +1,19 @@
+{
+  "name": "Ransilu Express — Bus Booking",
+  "short_name": "Ransilu Express",
+  "description": "Book intercity luxury & express bus seats across Sri Lanka with Ransilu Express.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1120",
+  "theme_color": "#2c3e50",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
