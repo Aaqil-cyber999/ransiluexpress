@@ -22,17 +22,31 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
 
   // Group seats by row
   const rowsMap = new Map<number, SeatLayoutItem[]>();
+  let maxLeftCols = 1;
+  let maxRightCols = 1;
+  let hasJumpingSeats = false;
   for (const s of layout.seats) {
     const arr = rowsMap.get(s.row) || [];
     arr.push(s);
     rowsMap.set(s.row, arr);
+    if (s.side === 'aisle' || s.type === 'jumping') hasJumpingSeats = true;
   }
   const rowNumbers = Array.from(rowsMap.keys()).sort((a, b) => a - b);
 
-  const renderSeatButton = (seat: SeatLayoutItem) => {
+  for (const rowNum of rowNumbers) {
+    const list = rowsMap.get(rowNum) || [];
+    if (list.some((s) => s.side === 'rear')) continue;
+    const lc = list.filter((s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col < layout.aisleCol).length;
+    const rc = list.filter((s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col > layout.aisleCol).length;
+    if (lc > maxLeftCols) maxLeftCols = lc;
+    if (rc > maxRightCols) maxRightCols = rc;
+  }
+
+  const renderSeatButton = (seat: SeatLayoutItem, compact = false) => {
     const info = statusBySeat.get(seat.number);
     const mineSelected = selectedBySeat.get(seat.number);
     const isSelected = Boolean(mineSelected);
+    const isJumping = seat.side === 'aisle' || seat.type === 'jumping';
 
     const dbStatus = info?.status || 'available';
     const isMineOnServer = Boolean(info?.is_mine);
@@ -42,9 +56,10 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
 
     const isClickable = !disabled && !isBlocked && !isConfirmed && !isHeldByOther;
 
-    let styleClass =
-      'bg-[#F5F5F5] border-[#D4D4D4] text-[#171717] hover:border-[#0F172A] hover:bg-white';
-    let stateLabel = 'Available';
+    let styleClass = isJumping
+      ? 'bg-amber-50/80 border-dashed border-amber-400 text-amber-900 hover:border-amber-600 hover:bg-amber-50'
+      : 'bg-[#F5F5F5] border-[#D4D4D4] text-[#171717] hover:border-[#0F172A] hover:bg-white';
+    let stateLabel = isJumping ? 'Available (Jumping Seat)' : 'Available';
     let badge: React.ReactNode = null;
 
     if (isBlocked) {
@@ -89,9 +104,13 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
         type="button"
         disabled={!isClickable}
         onClick={() => isClickable && onToggleSeat(seat.number)}
-        aria-label={`Seat ${seat.number} — ${stateLabel}`}
-        title={`Seat ${seat.number} (${seat.type}) — ${stateLabel}`}
-        className={`relative flex h-11 w-full min-w-[38px] sm:min-w-[42px] max-w-[56px] flex-col items-center justify-center rounded-xl border text-xs transition-all duration-200 ease-out select-none ${styleClass} ${
+        aria-label={`Seat ${seat.number}${isJumping ? ' (Jumping Seat)' : ''} — ${stateLabel}`}
+        title={`Seat ${seat.number} (${isJumping ? 'jumping aisle seat' : seat.type}) — ${stateLabel}`}
+        className={`relative flex flex-col items-center justify-center border transition-all duration-200 ease-out select-none ${
+          compact
+            ? 'h-9 w-9 rounded-lg text-[10px]'
+            : 'h-11 w-full min-w-[38px] sm:min-w-[42px] max-w-[56px] rounded-xl text-xs'
+        } ${styleClass} ${
           isSelected ? 'animate-seat-pop' : ''
         } ${
           isClickable ? 'hover:-translate-y-0.5 active:scale-90 cursor-pointer' : ''
@@ -103,6 +122,28 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
     );
   };
 
+  const doorBadge = (
+    <div className="flex items-center gap-1.5 rounded-lg bg-[#F5F5F5] px-2.5 py-1 text-[11px] font-semibold text-[#525252]">
+      <span>DOOR</span>
+    </div>
+  );
+
+  const driverBadge = (
+    <div
+      className="flex items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-semibold text-[#171717]"
+      title="Driver Position"
+    >
+      <svg className="h-4 w-4 text-[#0F172A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="2" />
+        <path d="M12 14v7M4.5 9.5l5.5 2M19.5 9.5l-5.5 2" />
+      </svg>
+      <span>Driver</span>
+    </div>
+  );
+
+  const driverOnRight = (layout.driverSide || 'right') === 'right';
+
   return (
     <div className="space-y-4">
       {/* Legend */}
@@ -111,6 +152,12 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
           <span className="h-4 w-4 rounded border border-[#D4D4D4] bg-[#F5F5F5]" />
           <span className="text-[#525252]">Available</span>
         </div>
+        {hasJumpingSeats && (
+          <div className="flex items-center gap-1.5">
+            <span className="h-4 w-4 rounded border border-dashed border-amber-400 bg-amber-50" />
+            <span className="text-[#525252]">Jump Seat</span>
+          </div>
+        )}
         <div className="flex items-center gap-1.5">
           <span className="h-4 w-4 rounded border border-[#2c3e50] bg-[#2c3e50]" />
           <span className="text-[#525252]">Selected</span>
@@ -143,23 +190,11 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
         <div className="mx-auto mb-3 h-2 w-3/4 rounded-full bg-gradient-to-r from-transparent via-[#2c3e50]/25 to-transparent" />
         {/* Front Cockpit */}
         <div className="mb-4 flex items-center justify-between border-b border-dashed border-[#E5E5E5] pb-3">
-          <div className="flex items-center gap-1.5 rounded-lg bg-[#F5F5F5] px-2.5 py-1 text-[11px] font-semibold text-[#525252]">
-            <span>DOOR</span>
-          </div>
+          {driverOnRight ? doorBadge : driverBadge}
           <span className="text-[11px] font-semibold uppercase tracking-widest text-[#A3A3A3]">
             Front
           </span>
-          <div
-            className="flex items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1 text-[11px] font-semibold text-[#171717]"
-            title="Driver Position"
-          >
-            <svg className="h-4 w-4 text-[#0F172A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="9" />
-              <circle cx="12" cy="12" r="2" />
-              <path d="M12 14v7M4.5 9.5l5.5 2M19.5 9.5l-5.5 2" />
-            </svg>
-            <span>Driver</span>
-          </div>
+          {driverOnRight ? driverBadge : doorBadge}
         </div>
 
         {/* Seat Rows */}
@@ -170,26 +205,54 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
 
             if (isRearBench) {
               return (
-                <div key={rowNum} className="pt-1 border-t border-dashed border-[#E5E5E5]">
-                  <div className="grid grid-cols-5 gap-1.5 justify-items-center">
+                <div key={rowNum} className="pt-1.5 border-t border-dashed border-[#E5E5E5]">
+                  <div
+                    className="grid gap-1.5 justify-items-center"
+                    style={{ gridTemplateColumns: `repeat(${Math.max(seatsInRow.length, 1)}, minmax(0, 1fr))` }}
+                  >
                     {seatsInRow.map((seat) => renderSeatButton(seat))}
                   </div>
                 </div>
               );
             }
 
-            const leftSeats = seatsInRow.filter((s) => s.col < layout.aisleCol);
-            const rightSeats = seatsInRow.filter((s) => s.col > layout.aisleCol);
+            const leftSeats = seatsInRow.filter(
+              (s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col < layout.aisleCol
+            );
+            const jumpSeats = seatsInRow.filter((s) => s.side === 'aisle' || s.type === 'jumping');
+            const rightSeats = seatsInRow.filter(
+              (s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col > layout.aisleCol
+            );
+
+            const aisleWidthClass = hasJumpingSeats ? '44px' : '24px';
 
             return (
-              <div key={rowNum} className="grid grid-cols-[1fr_24px_1fr] items-center gap-1.5">
-                <div className="grid grid-cols-2 gap-1.5 justify-items-center">
+              <div
+                key={rowNum}
+                className="grid items-center gap-1.5"
+                style={{
+                  gridTemplateColumns: `${maxLeftCols === 1 ? '0.62fr' : '1fr'} ${aisleWidthClass} ${
+                    maxRightCols === 1 ? '0.62fr' : '1fr'
+                  }`,
+                }}
+              >
+                <div
+                  className="grid gap-1.5 justify-items-center"
+                  style={{ gridTemplateColumns: `repeat(${maxLeftCols}, minmax(0, 1fr))` }}
+                >
                   {leftSeats.map((seat) => renderSeatButton(seat))}
                 </div>
-                <div className="flex items-center justify-center text-[10px] font-medium text-[#D4D4D4]">
-                  {rowNum}
+                <div className="flex items-center justify-center">
+                  {jumpSeats.length > 0 ? (
+                    jumpSeats.map((seat) => renderSeatButton(seat, true))
+                  ) : (
+                    <span className="text-[10px] font-medium text-[#cbd5e1]">{rowNum}</span>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 gap-1.5 justify-items-center">
+                <div
+                  className="grid gap-1.5 justify-items-center"
+                  style={{ gridTemplateColumns: `repeat(${maxRightCols}, minmax(0, 1fr))` }}
+                >
                   {rightSeats.map((seat) => renderSeatButton(seat))}
                 </div>
               </div>

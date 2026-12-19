@@ -10,11 +10,23 @@ import {
   Lock,
   X,
   Upload,
+  LayoutGrid,
 } from 'lucide-react';
 import { invokeEdgeFunction, supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { formatColomboDate, formatColomboTime, formatLkr } from '../lib/format';
 import { BusLoader } from '../components/BusLoader';
+import { SeatMap } from '../components/SeatMap';
+import {
+  BUS_LAYOUT_PRESETS,
+  DEFAULT_ROSA_OPTIONS,
+  buildCustomBusLayout,
+  buildRosa35Layout,
+  buildStandardBusLayout,
+  inferLayoutOptions,
+  type BusLayoutPresetId,
+  type CustomLayoutOptions,
+} from '../lib/busLayouts';
 import type { AdminStats, BusLayoutConfig, RouteRecord } from '../types/booking';
 
 interface AdminTripRow {
@@ -46,6 +58,7 @@ interface AdminBusRow {
   total_seats: number;
   amenities: string[];
   image_url: string | null;
+  layout_config: BusLayoutConfig | null;
   is_active: boolean;
 }
 
@@ -60,33 +73,14 @@ interface ManifestRow {
   booking_status: string;
 }
 
-function buildBusLayout(seatCount: 45 | 49): BusLayoutConfig {
-  const regularRows = seatCount === 45 ? 10 : 11;
-  const seats: BusLayoutConfig['seats'] = [];
-  let num = 1;
-  for (let r = 1; r <= regularRows; r++) {
-    seats.push({ number: String(num++), row: r, col: 1, side: 'left', type: 'window' });
-    seats.push({ number: String(num++), row: r, col: 2, side: 'left', type: 'aisle' });
-    seats.push({ number: String(num++), row: r, col: 4, side: 'right', type: 'aisle' });
-    seats.push({ number: String(num++), row: r, col: 5, side: 'right', type: 'window' });
-  }
-  for (let c = 1; c <= 5; c++) {
-    seats.push({
-      number: String(num++),
-      row: regularRows + 1,
-      col: c,
-      side: 'rear',
-      type: c === 1 || c === 5 ? 'window' : 'middle',
-    });
-  }
-  return {
-    rows: regularRows + 1,
-    cols: 5,
-    aisleCol: 3,
-    driverSide: 'right',
-    doorRow: 1,
-    seats,
-  };
+function buildLayoutFromSelection(
+  preset: BusLayoutPresetId,
+  custom: CustomLayoutOptions
+): BusLayoutConfig {
+  if (preset === 'standard_45') return buildStandardBusLayout(45);
+  if (preset === 'large_49') return buildStandardBusLayout(49);
+  if (preset === 'rosa_35') return buildRosa35Layout();
+  return buildCustomBusLayout(custom, 'custom');
 }
 
 export default function AdminPage() {
@@ -117,7 +111,13 @@ export default function AdminPage() {
   const [busName, setBusName] = useState('');
   const [busReg, setBusReg] = useState('');
   const [busType, setBusType] = useState<'Super Luxury' | 'Luxury' | 'Semi-Luxury' | 'Express'>('Super Luxury');
-  const [busSeats, setBusSeats] = useState<45 | 49>(45);
+  const [busPreset, setBusPreset] = useState<BusLayoutPresetId>('rosa_35');
+  const [busCustomOpts, setBusCustomOpts] = useState<CustomLayoutOptions>(DEFAULT_ROSA_OPTIONS);
+
+  // Edit Existing Bus Layout Modal
+  const [editingBus, setEditingBus] = useState<AdminBusRow | null>(null);
+  const [editPreset, setEditPreset] = useState<BusLayoutPresetId>('standard_45');
+  const [editCustomOpts, setEditCustomOpts] = useState<CustomLayoutOptions>(DEFAULT_ROSA_OPTIONS);
 
   // Manifest & Seat Blocking Modals
   const [manifestTrip, setManifestTrip] = useState<AdminTripRow | null>(null);
@@ -153,7 +153,7 @@ export default function AdminPage() {
         .order('origin'),
       supabase
         .from('buses')
-        .select('id, name, registration_number, bus_type, total_seats, amenities, image_url, is_active')
+        .select('id, name, registration_number, bus_type, total_seats, amenities, image_url, layout_config, is_active')
         .order('name'),
     ]);
 
@@ -218,12 +218,13 @@ export default function AdminPage() {
 
   const handleCreateBus = async (e: React.FormEvent) => {
     e.preventDefault();
+    const layout = buildLayoutFromSelection(busPreset, busCustomOpts);
     const { error: err } = await supabase.from('buses').insert({
       name: busName.trim(),
       registration_number: busReg.trim().toUpperCase(),
       bus_type: busType,
-      total_seats: busSeats,
-      layout_config: buildBusLayout(busSeats),
+      total_seats: layout.seats.length,
+      layout_config: layout,
       amenities: ['AC', 'Reclining Seats', 'USB Charging'],
       is_active: true,
     });
@@ -232,6 +233,31 @@ export default function AdminPage() {
       setShowNewBus(false);
       setBusName('');
       setBusReg('');
+      await loadData();
+    }
+  };
+
+  const openEditBusLayout = (bus: AdminBusRow) => {
+    const inferred = inferLayoutOptions(bus.layout_config);
+    setEditingBus(bus);
+    setEditPreset(inferred.preset);
+    setEditCustomOpts(inferred.options);
+  };
+
+  const handleSaveBusLayout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingBus) return;
+    const layout = buildLayoutFromSelection(editPreset, editCustomOpts);
+    const { error: err } = await supabase
+      .from('buses')
+      .update({
+        total_seats: layout.seats.length,
+        layout_config: layout,
+      })
+      .eq('id', editingBus.id);
+    if (err) setError(err.message);
+    else {
+      setEditingBus(null);
       await loadData();
     }
   };
@@ -650,23 +676,140 @@ export default function AdminPage() {
               <Plus className="h-3.5 w-3.5" /> Add Bus
             </button>
           </div>
-          {showNewBus && (
-            <form onSubmit={handleCreateBus} className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E5E5E5] bg-white p-4 sm:grid-cols-5">
-              <input required placeholder="Bus Name" value={busName} onChange={(e) => setBusName(e.target.value)} className="h-10 rounded-xl border border-[#E5E5E5] px-3 text-xs" />
-              <input required placeholder="Reg No (e.g. NG-1234)" value={busReg} onChange={(e) => setBusReg(e.target.value)} className="h-10 rounded-xl border border-[#E5E5E5] px-3 text-xs" />
-              <select value={busType} onChange={(e) => setBusType(e.target.value as typeof busType)} className="h-10 rounded-xl border border-[#E5E5E5] px-3 text-xs">
-                <option value="Super Luxury">Super Luxury</option>
-                <option value="Luxury">Luxury</option>
-                <option value="Semi-Luxury">Semi-Luxury</option>
-                <option value="Express">Express</option>
-              </select>
-              <select value={busSeats} onChange={(e) => setBusSeats(Number(e.target.value) as 45 | 49)} className="h-10 rounded-xl border border-[#E5E5E5] px-3 text-xs">
-                <option value={45}>45 Seats (2×2 + 5 rear)</option>
-                <option value={49}>49 Seats (2×2 + 5 rear)</option>
-              </select>
-              <button type="submit" className="h-10 rounded-xl bg-[#0F172A] text-xs font-semibold text-white">Save Bus</button>
-            </form>
-          )}
+          {showNewBus && (() => {
+            const previewLayout = buildLayoutFromSelection(busPreset, busCustomOpts);
+            return (
+              <form onSubmit={handleCreateBus} className="space-y-4 rounded-2xl border border-[#E5E5E5] bg-white p-4 sm:p-5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                  <input required placeholder="Bus Name (e.g. Ransilu Rosa Express)" value={busName} onChange={(e) => setBusName(e.target.value)} className="h-10 rounded-xl border border-[#E5E5E5] px-3 text-xs" />
+                  <input required placeholder="Reg No (e.g. NC-1234)" value={busReg} onChange={(e) => setBusReg(e.target.value)} className="h-10 rounded-xl border border-[#E5E5E5] px-3 text-xs" />
+                  <select value={busType} onChange={(e) => setBusType(e.target.value as typeof busType)} className="h-10 rounded-xl border border-[#E5E5E5] px-3 text-xs">
+                    <option value="Super Luxury">Super Luxury</option>
+                    <option value="Luxury">Luxury</option>
+                    <option value="Semi-Luxury">Semi-Luxury</option>
+                    <option value="Express">Express</option>
+                  </select>
+                  <select value={busPreset} onChange={(e) => setBusPreset(e.target.value as BusLayoutPresetId)} className="h-10 rounded-xl border border-[#E5E5E5] px-3 text-xs font-semibold">
+                    {BUS_LAYOUT_PRESETS.map((p) => (
+                      <option key={p.id} value={p.id}>{p.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1fr]">
+                  <div className="space-y-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-[#0F172A]">Seat Layout Configuration</p>
+                      <span className="rounded-full bg-[#0F172A] px-2.5 py-0.5 text-[11px] font-bold text-[#FDE68A]">
+                        Total: {previewLayout.seats.length} seats
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#64748B]">
+                      {BUS_LAYOUT_PRESETS.find((p) => p.id === busPreset)?.description}
+                    </p>
+
+                    {busPreset === 'custom' && (
+                      <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-3">
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-semibold uppercase text-[#64748B]">Left / row</span>
+                          <select
+                            value={busCustomOpts.leftSeatsPerRow}
+                            onChange={(e) => setBusCustomOpts((o) => ({ ...o, leftSeatsPerRow: Number(e.target.value) as 1 | 2 }))}
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                          >
+                            <option value={1}>1 seat (Single)</option>
+                            <option value={2}>2 seats (Double)</option>
+                          </select>
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-semibold uppercase text-[#64748B]">Left rows</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={15}
+                            value={busCustomOpts.leftRows}
+                            onChange={(e) => setBusCustomOpts((o) => ({ ...o, leftRows: Number(e.target.value) }))}
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-semibold uppercase text-[#64748B]">Right / row</span>
+                          <select
+                            value={busCustomOpts.rightSeatsPerRow}
+                            onChange={(e) => setBusCustomOpts((o) => ({ ...o, rightSeatsPerRow: Number(e.target.value) as 1 | 2 }))}
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                          >
+                            <option value={1}>1 seat (Single)</option>
+                            <option value={2}>2 seats (Double)</option>
+                          </select>
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-semibold uppercase text-[#64748B]">Right rows</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={15}
+                            value={busCustomOpts.rightRows}
+                            onChange={(e) => setBusCustomOpts((o) => ({ ...o, rightRows: Number(e.target.value) }))}
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-semibold uppercase text-[#64748B]">Jump seats</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={10}
+                            value={busCustomOpts.jumpingSeats}
+                            onChange={(e) => setBusCustomOpts((o) => ({ ...o, jumpingSeats: Number(e.target.value) }))}
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="text-[10px] font-semibold uppercase text-[#64748B]">Rear row</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={6}
+                            value={busCustomOpts.rearSeats}
+                            onChange={(e) => setBusCustomOpts((o) => ({ ...o, rearSeats: Number(e.target.value) }))}
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                          />
+                        </label>
+                        <label className="space-y-1 col-span-2 sm:col-span-3">
+                          <span className="text-[10px] font-semibold uppercase text-[#64748B]">Driver side</span>
+                          <select
+                            value={busCustomOpts.driverSide}
+                            onChange={(e) => setBusCustomOpts((o) => ({ ...o, driverSide: e.target.value as 'right' | 'left' }))}
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                          >
+                            <option value="right">Right Side (Sri Lanka / RHD)</option>
+                            <option value="left">Left Side (LHD)</option>
+                          </select>
+                        </label>
+                      </div>
+                    )}
+
+                    <div className="pt-2 flex justify-end gap-2">
+                      <button type="button" onClick={() => setShowNewBus(false)} className="h-9 rounded-xl border border-[#CBD5E1] bg-white px-4 text-xs font-semibold text-[#334155]">
+                        Cancel
+                      </button>
+                      <button type="submit" className="h-9 rounded-xl bg-[#0F172A] px-5 text-xs font-semibold text-white">
+                        Save Bus ({previewLayout.seats.length} seats)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="max-h-[420px] overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#EEF4FA] p-3">
+                    <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-widest text-[#64748B]">
+                      Live Seat Map Preview
+                    </p>
+                    <SeatMap layout={previewLayout} seatMap={[]} selectedSeats={[]} onToggleSeat={() => {}} disabled />
+                  </div>
+                </div>
+              </form>
+            );
+          })()}
           <div className="overflow-x-auto rounded-2xl border border-[#E5E5E5] bg-white">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#E5E5E5] bg-[#FAFAFA] text-[#737373]">
@@ -677,7 +820,7 @@ export default function AdminPage() {
                   <th className="px-4 py-3 font-semibold">Type</th>
                   <th className="px-4 py-3 font-semibold">Capacity</th>
                   <th className="px-4 py-3 font-semibold">Amenities</th>
-                  <th className="px-4 py-3 font-semibold text-right">Upload Image</th>
+                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E5E5]">
@@ -693,12 +836,27 @@ export default function AdminPage() {
                     <td className="px-4 py-3 font-semibold text-[#171717]">{b.name}</td>
                     <td className="px-4 py-3 font-mono text-[#525252]">{b.registration_number}</td>
                     <td className="px-4 py-3 text-[#525252]">{b.bus_type}</td>
-                    <td className="px-4 py-3 text-[#525252]">{b.total_seats} seats</td>
+                    <td className="px-4 py-3 text-[#525252]">
+                      <span className="font-semibold text-[#0F172A]">{b.total_seats} seats</span>
+                      {b.layout_config?.preset === 'rosa_35' && (
+                        <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                          Rosa
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-[#737373]">{b.amenities?.join(', ')}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openEditBusLayout(b)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-xs font-medium text-[#0B1F3A] hover:bg-[#F8FAFC]"
+                      >
+                        <LayoutGrid className="h-3 w-3" />
+                        <span>Layout</span>
+                      </button>
                       <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-xs font-medium text-[#0B1F3A] hover:bg-[#F8FAFC]">
                         <Upload className="h-3 w-3" />
-                        <span>Upload</span>
+                        <span>Photo</span>
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp,image/avif"
@@ -798,6 +956,153 @@ export default function AdminPage() {
           </form>
         </div>
       )}
+
+      {/* Edit Bus Seat Layout Modal */}
+      {editingBus && (() => {
+        const editPreview = buildLayoutFromSelection(editPreset, editCustomOpts);
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+            <form onSubmit={handleSaveBusLayout} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E5E5E5] pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-[#171717]">
+                    Configure Seat Layout — {editingBus.name}
+                  </h3>
+                  <p className="text-xs text-[#737373]">
+                    {editingBus.registration_number} · Current capacity: {editingBus.total_seats} seats
+                  </p>
+                </div>
+                <button type="button" onClick={() => setEditingBus(null)} className="rounded-lg p-1.5 hover:bg-[#F5F5F5]">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1fr]">
+                <div className="space-y-3 text-xs">
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Bus Layout Preset</span>
+                    <select
+                      value={editPreset}
+                      onChange={(e) => setEditPreset(e.target.value as BusLayoutPresetId)}
+                      className="h-10 w-full rounded-xl border border-[#E5E5E5] px-3 text-xs font-semibold"
+                    >
+                      {BUS_LAYOUT_PRESETS.map((p) => (
+                        <option key={p.id} value={p.id}>{p.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-2.5 text-[11px] text-[#475569]">
+                    {BUS_LAYOUT_PRESETS.find((p) => p.id === editPreset)?.description}
+                  </p>
+
+                  {editPreset === 'custom' && (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="space-y-1">
+                        <span className="text-[10px] font-semibold uppercase text-[#64748B]">Left / row</span>
+                        <select
+                          value={editCustomOpts.leftSeatsPerRow}
+                          onChange={(e) => setEditCustomOpts((o) => ({ ...o, leftSeatsPerRow: Number(e.target.value) as 1 | 2 }))}
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        >
+                          <option value={1}>1 seat (Single)</option>
+                          <option value={2}>2 seats (Double)</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[10px] font-semibold uppercase text-[#64748B]">Left rows</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={15}
+                          value={editCustomOpts.leftRows}
+                          onChange={(e) => setEditCustomOpts((o) => ({ ...o, leftRows: Number(e.target.value) }))}
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[10px] font-semibold uppercase text-[#64748B]">Right / row</span>
+                        <select
+                          value={editCustomOpts.rightSeatsPerRow}
+                          onChange={(e) => setEditCustomOpts((o) => ({ ...o, rightSeatsPerRow: Number(e.target.value) as 1 | 2 }))}
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        >
+                          <option value={1}>1 seat (Single)</option>
+                          <option value={2}>2 seats (Double)</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[10px] font-semibold uppercase text-[#64748B]">Right rows</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={15}
+                          value={editCustomOpts.rightRows}
+                          onChange={(e) => setEditCustomOpts((o) => ({ ...o, rightRows: Number(e.target.value) }))}
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[10px] font-semibold uppercase text-[#64748B]">Jump seats</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={10}
+                          value={editCustomOpts.jumpingSeats}
+                          onChange={(e) => setEditCustomOpts((o) => ({ ...o, jumpingSeats: Number(e.target.value) }))}
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="text-[10px] font-semibold uppercase text-[#64748B]">Rear row</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={6}
+                          value={editCustomOpts.rearSeats}
+                          onChange={(e) => setEditCustomOpts((o) => ({ ...o, rearSeats: Number(e.target.value) }))}
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        />
+                      </label>
+                      <label className="space-y-1 col-span-2">
+                        <span className="text-[10px] font-semibold uppercase text-[#64748B]">Driver side</span>
+                        <select
+                          value={editCustomOpts.driverSide}
+                          onChange={(e) => setEditCustomOpts((o) => ({ ...o, driverSide: e.target.value as 'right' | 'left' }))}
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs"
+                        >
+                          <option value="right">Right Side (Sri Lanka / RHD)</option>
+                          <option value="left">Left Side (LHD)</option>
+                        </select>
+                      </label>
+                    </div>
+                  )}
+
+                  <div className="rounded-xl bg-[#0F172A] px-3.5 py-2.5 flex items-center justify-between text-white">
+                    <span className="text-[11px] font-semibold text-slate-300">New Total Capacity</span>
+                    <span className="font-display text-lg font-extrabold text-[#FDE68A]">{editPreview.seats.length} seats</span>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={() => setEditingBus(null)} className="rounded-xl border border-[#E5E5E5] px-4 py-2 text-xs font-medium">
+                      Cancel
+                    </button>
+                    <button type="submit" className="rounded-xl bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white">
+                      Save Layout
+                    </button>
+                  </div>
+                </div>
+
+                <div className="max-h-[420px] overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#EEF4FA] p-3">
+                  <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-widest text-[#64748B]">
+                    Live Seat Map Preview
+                  </p>
+                  <SeatMap layout={editPreview} seatMap={[]} selectedSeats={[]} onToggleSeat={() => {}} disabled />
+                </div>
+              </div>
+            </form>
+          </div>
+        );
+      })()}
     </div>
   );
 }

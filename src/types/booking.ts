@@ -4,8 +4,8 @@ export interface SeatLayoutItem {
   number: string;
   row: number;
   col: number;
-  side: 'left' | 'right' | 'rear';
-  type: 'window' | 'aisle' | 'middle';
+  side: 'left' | 'right' | 'rear' | 'aisle';
+  type: 'window' | 'aisle' | 'middle' | 'jumping';
 }
 
 export interface BusLayoutConfig {
@@ -14,6 +14,7 @@ export interface BusLayoutConfig {
   aisleCol: number;
   driverSide: 'left' | 'right';
   doorRow: number;
+  preset?: 'standard_45' | 'large_49' | 'rosa_35' | 'custom';
   seats: SeatLayoutItem[];
 }
 
