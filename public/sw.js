@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ransilu-express-v1';
+const CACHE_NAME = 'ransilu-express-v2';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -27,20 +27,55 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static assets & images, network-first for HTML documents
+  // Network-first for HTML documents so deploys always pick up latest chunk hashes
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('./index.html'))
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
     );
     return;
   }
 
+  const isCodeAsset =
+    req.destination === 'script' ||
+    req.destination === 'style' ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css');
+
+  // Network-first for JS/CSS bundles to prevent stale-chunk blank screens after redeploys
+  if (isCodeAsset && url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Cache-first for images, icons, and fonts
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
       return fetch(req)
         .then((res) => {
-          if (res && res.status === 200 && (url.origin === self.location.origin || url.pathname.includes('/storage/v1/'))) {
+          if (
+            res &&
+            res.status === 200 &&
+            (url.origin === self.location.origin || url.pathname.includes('/storage/v1/'))
+          ) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
           }

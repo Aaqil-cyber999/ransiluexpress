@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -21,6 +21,58 @@ function PageLoader() {
   return <BusLoader message="Loading page…" fullScreen />;
 }
 
+interface ErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class RouteErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, message: error?.message || 'Unexpected error while loading page.' };
+  }
+
+  componentDidCatch(error: Error) {
+    // If a stale chunk failed after a new deploy, reload once automatically
+    const msg = error?.message || '';
+    if (/Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(msg)) {
+      try {
+        const key = 'ransilu_chunk_reload_once';
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, '1');
+          window.location.reload();
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mx-auto max-w-md px-4 py-20 text-center">
+          <div className="rounded-3xl liquid-glass p-6 space-y-3">
+            <h2 className="font-display text-lg font-extrabold text-[#2c3e50]">Page update available</h2>
+            <p className="text-xs font-medium text-[#34495e]">
+              {this.state.message || 'Please reload to load the latest version.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-xl bg-[#2c3e50] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#34495e]"
+            >
+              Reload Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function AppShell() {
   const location = useLocation();
   const isHome = location.pathname === '/';
@@ -29,16 +81,18 @@ function AppShell() {
     <div className="flex min-h-screen flex-col text-[#2c3e50]">
       <Navbar />
       <main className={`flex-1 ${isHome ? '' : 'pt-20 sm:pt-24'}`}>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/trips/:tripId" element={<TripBookingPage />} />
-            <Route path="/ticket/:bookingId" element={<TicketPage />} />
-            <Route path="/auth" element={<AuthPage />} />
-            <Route path="/my-bookings" element={<MyBookingsPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-          </Routes>
-        </Suspense>
+        <RouteErrorBoundary>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/trips/:tripId" element={<TripBookingPage />} />
+              <Route path="/ticket/:bookingId" element={<TicketPage />} />
+              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/my-bookings" element={<MyBookingsPage />} />
+              <Route path="/admin" element={<AdminPage />} />
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
       <Footer />
     </div>
