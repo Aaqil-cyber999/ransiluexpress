@@ -22,6 +22,7 @@ import {
   DEFAULT_ROSA_OPTIONS,
   buildCustomBusLayout,
   buildRosa35Layout,
+  buildShort25Layout,
   buildStandardBusLayout,
   inferLayoutOptions,
   type BusLayoutPresetId,
@@ -80,6 +81,7 @@ function buildLayoutFromSelection(
   if (preset === 'standard_45') return buildStandardBusLayout(45);
   if (preset === 'large_49') return buildStandardBusLayout(49);
   if (preset === 'rosa_35') return buildRosa35Layout();
+  if (preset === 'short_25') return buildShort25Layout();
   return buildCustomBusLayout(custom, 'custom');
 }
 
@@ -841,6 +843,11 @@ export default function AdminPage() {
                       {b.layout_config?.preset === 'rosa_35' && (
                         <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
                           Rosa
+                        </span>
+                      )}
+                      {b.layout_config?.preset === 'short_25' && (
+                        <span className="ml-1.5 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-800">
+                          Short 25
                         </span>
                       )}
                     </td>

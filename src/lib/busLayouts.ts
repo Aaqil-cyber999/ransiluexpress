@@ -1,6 +1,6 @@
 import type { BusLayoutConfig, SeatLayoutItem } from '../types/booking';
 
-export type BusLayoutPresetId = 'standard_45' | 'large_49' | 'rosa_35' | 'custom';
+export type BusLayoutPresetId = 'standard_45' | 'large_49' | 'rosa_35' | 'short_25' | 'custom';
 
 export interface CustomLayoutOptions {
   leftSeatsPerRow: 1 | 2;
@@ -33,6 +33,11 @@ export const BUS_LAYOUT_PRESETS: Array<{
     description: '1 left (9 rows) + 2 right (9 rows) + 3 middle jumping seats + 5 rear bench',
   },
   {
+    id: 'short_25',
+    label: 'Short Body (25-Seat + 6 Jumper)',
+    description: 'Front-left single + 2 right (6 rows) + 2 left (4 rows) + 6 middle jumping seats + 4 rear bench',
+  },
+  {
     id: 'custom',
     label: 'Custom Bus Layout',
     description: 'Configure left/right seats, rows, middle jumping seats, and rear row',
@@ -46,6 +51,16 @@ export const DEFAULT_ROSA_OPTIONS: CustomLayoutOptions = {
   rightRows: 9,
   jumpingSeats: 3,
   rearSeats: 5,
+  driverSide: 'right',
+};
+
+export const DEFAULT_SHORT_25_OPTIONS: CustomLayoutOptions = {
+  leftSeatsPerRow: 2,
+  rightSeatsPerRow: 2,
+  leftRows: 5,
+  rightRows: 6,
+  jumpingSeats: 6,
+  rearSeats: 4,
   driverSide: 'right',
 };
 
@@ -154,6 +169,57 @@ export function buildRosa35Layout(): BusLayoutConfig {
   return buildCustomBusLayout(DEFAULT_ROSA_OPTIONS, 'rosa_35');
 }
 
+export function buildShort25Layout(): BusLayoutConfig {
+  const regularRows = 6;
+  const rearCount = 4;
+  const seats: SeatLayoutItem[] = [];
+  let num = 1;
+
+  for (let r = 1; r <= regularRows; r++) {
+    // Left: single window seat on the front row, pairs on rows 2-5, none on row 6 (rear corner)
+    if (r <= 5) {
+      seats.push({ number: String(num++), row: r, col: 1, side: 'left', type: 'window' });
+      if (r >= 2) {
+        seats.push({ number: String(num++), row: r, col: 2, side: 'left', type: 'aisle' });
+      }
+    }
+    // Right (driver side): pairs on all 6 rows
+    seats.push({ number: String(num++), row: r, col: 4, side: 'right', type: 'aisle' });
+    seats.push({ number: String(num++), row: r, col: 5, side: 'right', type: 'window' });
+  }
+
+  for (let i = 0; i < regularRows; i++) {
+    seats.push({
+      number: `J${i + 1}`,
+      row: i + 1,
+      col: 3,
+      side: 'aisle',
+      type: 'jumping',
+    });
+  }
+
+  const rearRow = regularRows + 1;
+  for (let c = 1; c <= rearCount; c++) {
+    seats.push({
+      number: String(num++),
+      row: rearRow,
+      col: c,
+      side: 'rear',
+      type: c === 1 || c === rearCount ? 'window' : 'middle',
+    });
+  }
+
+  return {
+    rows: rearRow,
+    cols: 5,
+    aisleCol: 3,
+    driverSide: 'right',
+    doorRow: 1,
+    preset: 'short_25',
+    seats,
+  };
+}
+
 export function inferLayoutOptions(layout?: BusLayoutConfig | null): {
   preset: BusLayoutPresetId;
   options: CustomLayoutOptions;
@@ -163,6 +229,9 @@ export function inferLayoutOptions(layout?: BusLayoutConfig | null): {
   }
   if (layout.preset === 'rosa_35') {
     return { preset: 'rosa_35', options: DEFAULT_ROSA_OPTIONS };
+  }
+  if (layout.preset === 'short_25') {
+    return { preset: 'short_25', options: DEFAULT_SHORT_25_OPTIONS };
   }
   if (layout.preset === 'standard_45') {
     return {
