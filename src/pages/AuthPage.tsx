@@ -46,7 +46,7 @@ export default function AuthPage() {
           return;
         }
         setLoading(false);
-        if (prof?.role === 'admin' || prof?.role === 'staff') {
+        if (prof?.role === 'super_admin' || prof?.role === 'admin' || prof?.role === 'staff') {
           navigate('/admin');
         } else {
           navigate('/my-bookings');

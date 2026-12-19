@@ -108,7 +108,7 @@ export interface AdminProfile {
   full_name: string;
   email: string;
   phone: string;
-  role: 'customer' | 'staff' | 'admin';
+  role: 'customer' | 'staff' | 'admin' | 'super_admin';
   is_blocked: boolean;
   blocked_reason: string;
   blocked_at: string | null;
@@ -256,7 +256,7 @@ export function buildPermissionsObject(keys: string[]): Record<string, boolean> 
 
 export function canAccess(profile: UserProfile | null | undefined, perm: string): boolean {
   if (!profile) return false;
-  if (profile.role === 'admin') return true;
+  if (profile.role === 'super_admin' || profile.role === 'admin') return true;
   if (profile.role !== 'staff') return false;
   if (profile.is_blocked) return false;
   return profile.permissions?.[perm] === true;

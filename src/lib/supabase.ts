@@ -104,7 +104,7 @@ async function fallbackRpcCall<T>(
         .select('role')
         .eq('id', userId)
         .single();
-      isAdmin = profile?.role === 'admin' || profile?.role === 'staff';
+      isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin' || profile?.role === 'staff';
     }
     const { data, error } = await supabase.rpc('cancel_booking', {
       p_booking_id: body.bookingId,

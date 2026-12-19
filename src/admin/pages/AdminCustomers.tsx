@@ -53,7 +53,7 @@ export function AdminCustomers({ profile }: { profile: UserProfile }) {
   const [blockReason, setBlockReason] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const canWrite = profile.role === 'admin' || profile.role === 'staff';
+  const canWrite = profile.role === 'super_admin' || profile.role === 'admin' || profile.role === 'staff';
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -248,7 +248,7 @@ export function AdminCustomers({ profile }: { profile: UserProfile }) {
                               onClick={() => { setError(null); setBlockReason(''); setBlockTarget(c); }}
                               className={`${btnIcon} hover:border-red-200 hover:bg-red-50 hover:text-red-600`}
                               title="Block account for abuse"
-                              disabled={c.role !== 'customer' && profile.role !== 'admin'}
+                              disabled={c.role !== 'customer' && profile.role !== 'super_admin' && profile.role !== 'admin'}
                             >
                               <Ban className="h-3.5 w-3.5" />
                             </button>

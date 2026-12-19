@@ -13,7 +13,7 @@ export function Navbar() {
   const navigate = useNavigate();
 
   const isActive = (path: string) => location.pathname === path;
-  const isAdminOrStaff = profile?.role === 'admin' || profile?.role === 'staff';
+  const isAdminOrStaff = profile?.role === 'admin' || profile?.role === 'super_admin' || profile?.role === 'staff';
   const [homeTab, setHomeTab] = useState<'book' | 'departures' | 'help'>('book');
 
   useEffect(() => {

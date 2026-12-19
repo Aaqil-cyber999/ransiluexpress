@@ -70,7 +70,7 @@ export function AdminTrips({ profile }: { profile: UserProfile }) {
   const [blockingTrip, setBlockingTrip] = useState<AdminTrip | null>(null);
   const [blockedText, setBlockedText] = useState('');
 
-  const canWrite = profile.role === 'admin' || profile.role === 'staff';
+  const canWrite = profile.role === 'super_admin' || profile.role === 'admin' || profile.role === 'staff';
 
   const load = useCallback(async () => {
     setLoading(true);

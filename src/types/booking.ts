@@ -133,7 +133,7 @@ export interface UserProfile {
   full_name: string;
   phone: string;
   email: string;
-  role: 'customer' | 'staff' | 'admin';
+  role: 'customer' | 'staff' | 'admin' | 'super_admin';
   is_blocked?: boolean;
   blocked_reason?: string;
   permissions?: Record<string, boolean>;

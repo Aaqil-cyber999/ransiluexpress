@@ -134,7 +134,7 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
   const [manualRef, setManualRef] = useState('');
   const [manualBusy, setManualBusy] = useState(false);
 
-  const canWrite = profile.role === 'admin' || profile.role === 'staff';
+  const canWrite = profile.role === 'super_admin' || profile.role === 'admin' || profile.role === 'staff';
 
   const load = useCallback(async () => {
     setLoading(true);

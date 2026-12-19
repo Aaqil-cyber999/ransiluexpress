@@ -86,7 +86,7 @@ export function AdminBuses({ profile }: { profile: UserProfile }) {
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const isAdmin = profile.role === 'admin';
+  const isAdmin = profile.role === 'super_admin' || profile.role === 'admin';
 
   const load = useCallback(async () => {
     setLoading(true);

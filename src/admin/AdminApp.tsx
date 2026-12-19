@@ -19,6 +19,7 @@ import { AdminReports } from './pages/AdminReports';
 import { AdminNotifications } from './pages/AdminNotifications';
 import { AdminStaff } from './pages/AdminStaff';
 import { AdminSettings } from './pages/AdminSettings';
+import { MobileAdminApp } from '../mobile-admin/MobileAdminApp';
 
 type Phase = 'checking' | 'login' | 'unauth' | 'ready';
 
@@ -157,7 +158,7 @@ export default function AdminApp() {
       }
       return;
     }
-    if (p.role !== 'admin' && p.role !== 'staff') {
+    if (p.role !== 'admin' && p.role !== 'super_admin' && p.role !== 'staff') {
       setProfile(null);
       if (fromLogin) {
         await supabase.auth.signOut();
@@ -243,6 +244,10 @@ export default function AdminApp() {
         </div>
       </div>
     );
+  }
+
+  if (profile.role === 'admin') {
+    return <MobileAdminApp profile={profile} onSignOut={handleSignOut} />;
   }
 
   return (

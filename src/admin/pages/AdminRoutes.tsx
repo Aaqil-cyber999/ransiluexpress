@@ -47,7 +47,7 @@ export function AdminRoutes({ profile }: { profile: UserProfile }) {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
 
-  const isAdmin = profile.role === 'admin';
+  const isAdmin = profile.role === 'super_admin' || profile.role === 'admin';
 
   const load = useCallback(async () => {
     setLoading(true);

@@ -41,7 +41,7 @@ interface StaffForm {
   full_name: string;
   email: string;
   phone: string;
-  role: 'staff' | 'admin';
+  role: 'staff' | 'admin' | 'super_admin';
   password: string;
   is_blocked: boolean;
   perms: string[];
@@ -85,7 +85,7 @@ function summarizeMetadata(meta: Record<string, unknown> | null): string {
 }
 
 export function AdminStaff({ profile }: { profile: UserProfile }) {
-  const isAdmin = profile.role === 'admin';
+  const isAdmin = profile.role === 'super_admin';
   const [profiles, setProfiles] = useState<AdminProfile[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -128,12 +128,12 @@ export function AdminStaff({ profile }: { profile: UserProfile }) {
   const list = useMemo(() => {
     const q = search.trim().toLowerCase();
     return profiles
-      .filter((p) => (roleFilter === 'staff' ? p.role === 'staff' || p.role === 'admin' : true))
+      .filter((p) => (roleFilter === 'staff' ? p.role === 'staff' || p.role === 'admin' || p.role === 'super_admin' : true))
       .filter((p) => !q || `${p.full_name} ${p.email} ${p.phone}`.toLowerCase().includes(q));
   }, [profiles, search, roleFilter]);
 
   const staffCount = profiles.filter((p) => p.role === 'staff').length;
-  const adminCount = profiles.filter((p) => p.role === 'admin').length;
+  const adminCount = profiles.filter((p) => p.role === 'admin' || p.role === 'super_admin').length;
   const activeCount = profiles.filter((p) => p.role !== 'customer' && !p.is_blocked).length;
 
   const profileById = useMemo(() => new Map(profiles.map((p) => [p.id, p])), [profiles]);
@@ -151,7 +151,7 @@ export function AdminStaff({ profile }: { profile: UserProfile }) {
       full_name: p.full_name || '',
       email: p.email || '',
       phone: p.phone || '',
-      role: p.role === 'admin' ? 'admin' : 'staff',
+      role: p.role === 'admin' || p.role === 'super_admin' ? p.role : 'staff',
       password: '',
       is_blocked: Boolean(p.is_blocked),
       perms: enabled,
@@ -184,7 +184,7 @@ export function AdminStaff({ profile }: { profile: UserProfile }) {
     }
     setSaving(true);
     const permsObj =
-      form.role === 'admin'
+      form.role === 'admin' || form.role === 'super_admin'
         ? buildPermissionsObject(PERMISSIONS.map((p) => p.key))
         : buildPermissionsObject(form.perms);
     const { error: rpcError } = await supabase.rpc('admin_save_staff', {
@@ -332,9 +332,9 @@ export function AdminStaff({ profile }: { profile: UserProfile }) {
                       </td>
                       <td className="px-3 py-3">
                         <Pill
-                          label={p.role}
+                          label={p.role === 'super_admin' ? 'Super Admin' : p.role === 'admin' ? 'Admin' : p.role}
                           cls={
-                            p.role === 'admin'
+                            p.role === 'super_admin' || p.role === 'admin'
                               ? 'border-purple-200 bg-purple-50 text-purple-700'
                               : p.role === 'staff'
                                 ? 'border-blue-200 bg-blue-50 text-blue-700'
@@ -343,7 +343,13 @@ export function AdminStaff({ profile }: { profile: UserProfile }) {
                         />
                       </td>
                       <td className="px-3 py-3 text-slate-600">
-                        {p.role === 'admin' ? 'Full access' : p.role === 'staff' ? `${permCount} of ${PERMISSIONS.length}` : '—'}
+                        {p.role === 'super_admin'
+                          ? 'Full access'
+                          : p.role === 'admin'
+                            ? 'Mobile console'
+                            : p.role === 'staff'
+                              ? `${permCount} of ${PERMISSIONS.length}`
+                              : '—'}
                       </td>
                       <td className="px-3 py-3">
                         {p.is_blocked ? (
@@ -455,10 +461,11 @@ export function AdminStaff({ profile }: { profile: UserProfile }) {
               <select
                 className={`${selectCls} h-10`}
                 value={form.role}
-                onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as 'staff' | 'admin' }))}
+                onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as StaffForm['role'] }))}
               >
-                <option value="staff">Staff (custom permissions)</option>
-                <option value="admin">Administrator (full access)</option>
+                <option value="staff">Staff (custom permissions, desktop console)</option>
+                <option value="admin">Admin (mobile app — bottom nav)</option>
+                <option value="super_admin">Super Admin (full desktop console)</option>
               </select>
             </Field>
             <Field label={form.id ? 'Reset password (optional)' : 'Password'} hint={form.id ? 'Leave blank to keep the current password.' : 'Minimum 6 characters.'}>
@@ -485,9 +492,11 @@ export function AdminStaff({ profile }: { profile: UserProfile }) {
             </Field>
           </div>
 
-          {form.role === 'admin' ? (
+          {form.role !== 'staff' ? (
             <div className="rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-xs font-medium text-purple-800">
-              Administrators have full access to every section — including finance, staff management and settings.
+              {form.role === 'super_admin'
+                ? 'Super Admins get the full desktop console — including buses, finance, staff management and settings.'
+                : 'Admins get the mobile admin app with bottom navigation: Bookings, Trips, Payments, Statistics and More (seat management, customers, notifications).'}
             </div>
           ) : (
             <div className="rounded-xl border border-slate-200">

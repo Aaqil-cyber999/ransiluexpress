@@ -47,7 +47,7 @@ export function AdminSeats({ profile }: { profile: UserProfile }) {
   const [selectedSeat, setSelectedSeat] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const canWrite = profile.role === 'admin' || profile.role === 'staff';
+  const canWrite = profile.role === 'super_admin' || profile.role === 'admin' || profile.role === 'staff';
 
   const loadTrips = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
