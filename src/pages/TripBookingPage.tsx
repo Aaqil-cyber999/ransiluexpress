@@ -465,25 +465,38 @@ export default function TripBookingPage() {
 
       {/* Trip Header Summary — shown only on Seat Selection (merged into Checkout sheet on step 2) */}
       {step === 'seats' && (
-        <div className="mt-3 rounded-2xl liquid-glass-dark p-4 sm:p-6 text-[#ecf0f1]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-[#ecf0f1] px-2.5 py-0.5 text-[11px] font-bold text-[#2c3e50]">
-                  {trip.bus_type}
-                </span>
-                <span className="text-xs font-semibold text-[#bdc3c7]">{trip.bus_name}</span>
+        <div className="relative mt-3 overflow-hidden rounded-3xl border border-white/25 bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] p-4 sm:p-6 text-white shadow-[0_20px_50px_rgba(15,23,42,0.28)]">
+          {/* Subtle ambient sky & gold accents */}
+          <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#38bdf8]/20 blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-12 left-10 h-36 w-36 rounded-full bg-[#fde68a]/15 blur-3xl" />
+
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="hidden sm:block h-16 w-24 shrink-0 overflow-hidden rounded-2xl border border-white/25 bg-white/10 shadow-md">
+                <img
+                  src={trip.bus_image_url || `${import.meta.env.BASE_URL}images/hero-bus.jpg`}
+                  alt={trip.bus_name}
+                  className="h-full w-full object-cover"
+                />
               </div>
-              <h1 className="mt-2 font-display text-xl font-extrabold text-white sm:text-2xl">
-                {trip.origin} → {trip.destination}
-              </h1>
-              <p className="mt-0.5 text-xs font-medium text-[#bdc3c7]">
-                {formatColomboDate(trip.departure_time)} · Departs {formatColomboTime(trip.departure_time)} ·{' '}
-                {formatDuration(trip.estimated_duration_mins)}
-              </p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-sky-400/20 border border-sky-300/35 px-2.5 py-0.5 text-[11px] font-bold text-sky-100">
+                    {trip.bus_type}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-300 truncate">{trip.bus_name}</span>
+                </div>
+                <h1 className="mt-1.5 font-display text-xl font-extrabold text-white sm:text-2xl">
+                  {trip.origin} → {trip.destination}
+                </h1>
+                <p className="mt-0.5 text-xs font-medium text-slate-300">
+                  {formatColomboDate(trip.departure_time)} · Departs {formatColomboTime(trip.departure_time)} ·{' '}
+                  {formatDuration(trip.estimated_duration_mins)}
+                </p>
+              </div>
             </div>
-            <div className="rounded-2xl border border-white/20 bg-white/10 px-4 py-2.5 text-right backdrop-blur-md">
-              <p className="text-[11px] font-medium text-[#bdc3c7]">Fare per seat</p>
+            <div className="rounded-2xl border border-amber-300/30 bg-white/10 px-4 py-2.5 text-right backdrop-blur-md">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-200/90">Fare per seat</p>
               <p className="font-display text-xl font-extrabold text-[#FDE68A]">{formatLkr(trip.price_lkr)}</p>
             </div>
           </div>
@@ -531,8 +544,8 @@ export default function TripBookingPage() {
           {/* Right: Perforated Digital Boarding Pass Workspace */}
           <div className="space-y-4 lg:sticky lg:top-24">
             <div className="relative rounded-3xl liquid-glass shadow-[0_20px_50px_rgba(44,62,80,0.16),inset_0_1.5px_0_rgba(255,255,255,0.95)] overflow-hidden">
-              {/* Top Dark Boarding Pass Stub */}
-              <div className="bg-gradient-to-br from-[#2c3e50] to-[#34495e] px-5 py-4 text-[#ecf0f1]">
+              {/* Top Midnight Sapphire Boarding Pass Stub */}
+              <div className="bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] px-5 py-4 text-white">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#bdc3c7]">
                     Ransilu Express · Digital Pass
