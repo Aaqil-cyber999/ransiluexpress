@@ -13,8 +13,7 @@ import {
   Bell,
   ShieldCheck,
   Settings,
-  LogOut,
-  Menu,
+  MoreHorizontal,
   X,
   ExternalLink,
   type LucideIcon,
@@ -30,29 +29,27 @@ interface NavItem {
   end?: boolean;
 }
 
-const NAV_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
+const PRIMARY_NAV: NavItem[] = [
+  { to: '/admin', label: 'Home', icon: LayoutDashboard, perm: 'dashboard', end: true },
+  { to: '/admin/bookings', label: 'Bookings', icon: Ticket, perm: 'manage_bookings' },
+  { to: '/admin/trips', label: 'Trips', icon: CalendarClock, perm: 'manage_trips' },
+  { to: '/admin/payments', label: 'Payments', icon: Wallet, perm: 'view_payments' },
+  { to: '/admin/reports', label: 'Stats', icon: BarChart3, perm: 'view_reports' },
+];
+
+const SECONDARY_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
   {
-    heading: 'Main',
+    heading: 'Fleet',
     items: [
-      { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, perm: 'dashboard', end: true },
       { to: '/admin/buses', label: 'Buses', icon: Bus, perm: 'manage_buses' },
       { to: '/admin/routes', label: 'Routes', icon: RouteIcon, perm: 'manage_routes' },
-      { to: '/admin/trips', label: 'Schedules & Trips', icon: CalendarClock, perm: 'manage_trips' },
     ],
   },
   {
     heading: 'Operations',
     items: [
-      { to: '/admin/bookings', label: 'Bookings', icon: Ticket, perm: 'manage_bookings' },
       { to: '/admin/seats', label: 'Seat Management', icon: Armchair, perm: 'seat_management' },
       { to: '/admin/customers', label: 'Customers', icon: Users, perm: 'manage_customers' },
-    ],
-  },
-  {
-    heading: 'Finance',
-    items: [
-      { to: '/admin/payments', label: 'Payments', icon: Wallet, perm: 'view_payments' },
-      { to: '/admin/reports', label: 'Reports & Analytics', icon: BarChart3, perm: 'view_reports' },
     ],
   },
   {
@@ -67,150 +64,166 @@ const NAV_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
 
 export function AdminLayout({ profile, onSignOut, children }: { profile: UserProfile; onSignOut: () => void; children: ReactNode }) {
   const location = useLocation();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
-    setDrawerOpen(false);
+    setMoreOpen(false);
   }, [location.pathname]);
 
-  const allItems = NAV_GROUPS.flatMap((g) => g.items);
-  const current =
-    allItems.find((i) => (i.end ? location.pathname === i.to : location.pathname.startsWith(i.to))) || allItems[0];
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen]);
 
-  const visibleGroups = NAV_GROUPS.map((g) => ({
+  const visiblePrimary = PRIMARY_NAV.filter((i) => canAccess(profile, i.perm));
+  const visibleSecondaryGroups = SECONDARY_GROUPS.map((g) => ({
     ...g,
     items: g.items.filter((i) => canAccess(profile, i.perm)),
   })).filter((g) => g.items.length > 0);
+  const secondaryItems = visibleSecondaryGroups.flatMap((g) => g.items);
+  const allItems = [...PRIMARY_NAV, ...SECONDARY_GROUPS.flatMap((g) => g.items)];
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#0B1F3A] text-slate-300">
-      <div className="flex items-center justify-between gap-2 px-5 pb-5 pt-5">
-        <Link to="/admin" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FBBF24] text-[#0B1F3A]">
-            <Bus className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm font-extrabold leading-tight tracking-tight text-white">Ransilu Express</p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#FBBF24]">Admin Console</p>
-          </div>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(false)}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
-          aria-label="Close menu"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
+  const current =
+    allItems.find((i) => (i.end ? location.pathname === i.to : location.pathname.startsWith(i.to))) || allItems[0];
+  const isMoreActive = secondaryItems.some((i) => location.pathname.startsWith(i.to));
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
-        {visibleGroups.map((group) => (
-          <div key={group.heading}>
-            <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">{group.heading}</p>
-            <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      `group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-all duration-150 ${
-                        isActive
-                          ? 'bg-white/12 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]'
-                          : 'text-slate-400 hover:bg-white/6 hover:text-white'
-                      }`
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#FBBF24]' : 'text-slate-500 group-hover:text-slate-300'}`} />
-                        <span className="truncate">{item.label}</span>
-                      </>
-                    )}
-                  </NavLink>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-        {visibleGroups.length === 0 && (
-          <p className="px-3 text-xs text-slate-400">No sections are assigned to your account yet. Contact an administrator.</p>
-        )}
-      </nav>
-
-      <div className="border-t border-white/10 p-3">
-        <div className="mb-2 flex items-center gap-2.5 rounded-xl bg-white/5 px-3 py-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FBBF24] text-xs font-extrabold text-[#0B1F3A]">
-            {(profile.full_name || profile.email || 'A').slice(0, 1).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-white">{profile.full_name || 'Admin'}</p>
-            <p className="truncate text-[10px] uppercase tracking-wide text-slate-400">{profile.role}</p>
-          </div>
-        </div>
-        <Link
-          to="/"
-          className="mb-1 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-white/5 hover:text-white"
-        >
-          <ExternalLink className="h-3.5 w-3.5" /> View website
-        </Link>
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-400 transition hover:bg-red-500/10 hover:text-red-300"
-        >
-          <LogOut className="h-3.5 w-3.5" /> Sign out
-        </button>
-      </div>
-    </div>
-  );
+  const pillBase = 'relative flex flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[9px] font-bold transition-all duration-200 active:scale-90 sm:min-w-[68px] sm:px-3.5 sm:text-[10px]';
+  const pillActive = 'bg-[#FBBF24] text-[#0B1F3A] shadow-[0_4px_14px_rgba(251,191,36,0.35)]';
+  const pillIdle = 'text-slate-300 hover:bg-white/10 hover:text-white';
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800">
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">{sidebarContent}</aside>
-
-      {/* Mobile drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]" onClick={() => setDrawerOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-2xl">{sidebarContent}</aside>
-        </div>
-      )}
-
-      <div className="flex min-h-screen flex-col lg:pl-64">
+      <div className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/85 px-4 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 lg:hidden"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Ransilu Express Admin</p>
-              <h1 className="text-base font-extrabold tracking-tight text-slate-900">{current?.label || 'Admin'}</h1>
-            </div>
+          <div className="flex min-w-0 items-center gap-3">
+            <Link to="/admin" className="flex shrink-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B1F3A] text-[#FBBF24]">
+                <Bus className="h-5 w-5" />
+              </span>
+              <span className="hidden leading-tight sm:block">
+                <span className="block text-sm font-extrabold tracking-tight text-slate-900">Ransilu Express</span>
+                <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-amber-600">Admin Console</span>
+              </span>
+            </Link>
+            <span className="hidden h-8 w-px bg-slate-200 sm:block" />
+            <h1 className="truncate text-base font-extrabold tracking-tight text-slate-900">{current?.label || 'Admin'}</h1>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 sm:inline-flex">
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 md:inline-flex">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
               {profile.full_name || profile.email}
             </span>
-            <button type="button" onClick={onSignOut} className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-95">
+            <Link
+              to="/"
+              className="hidden items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-95 sm:inline-flex"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> View website
+            </Link>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-95"
+            >
               Sign out
             </button>
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6">
+        <main className="flex-1 px-4 pb-36 pt-5 sm:px-6 sm:pb-32 sm:pt-6">
           <div className="mx-auto w-full max-w-[1400px] animate-fade-in">{children}</div>
         </main>
+      </div>
+
+      {moreOpen && <div className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />}
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="pointer-events-auto relative">
+          {moreOpen && (
+            <div className="animate-fade-in absolute bottom-full left-1/2 mb-3 w-[min(92vw,34rem)] -translate-x-1/2 rounded-3xl border border-slate-200 bg-white p-4 shadow-[0_24px_60px_rgba(2,6,23,0.28)]">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-sm font-extrabold tracking-tight text-slate-900">All sections</p>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(false)}
+                  aria-label="Close menu"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 active:scale-90"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="max-h-[60vh] space-y-3 overflow-y-auto">
+                {visibleSecondaryGroups.map((group) => (
+                  <div key={group.heading}>
+                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{group.heading}</p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <NavLink
+                            key={item.to}
+                            to={item.to}
+                            className={({ isActive }) =>
+                              `flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left text-xs font-bold transition active:scale-[0.97] ${
+                                isActive
+                                  ? 'border-[#0B1F3A] bg-[#0B1F3A] text-white'
+                                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                              }`
+                            }
+                          >
+                            {({ isActive }) => (
+                              <>
+                                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#FBBF24]' : 'text-slate-400'}`} />
+                                <span className="truncate">{item.label}</span>
+                              </>
+                            )}
+                          </NavLink>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+                {visibleSecondaryGroups.length === 0 && (
+                  <p className="text-xs text-slate-500">No additional sections are assigned to your account.</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <nav
+            aria-label="Admin sections"
+            className="flex items-center gap-0.5 rounded-full border border-white/10 bg-[#0B1F3A]/95 p-1.5 text-slate-300 shadow-[0_18px_50px_rgba(2,6,23,0.38),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl"
+          >
+            {visiblePrimary.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `${pillBase} ${isActive ? pillActive : pillIdle}`}>
+                  {({ isActive }) => (
+                    <>
+                      <Icon className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" strokeWidth={isActive ? 2.5 : 2} />
+                      <span>{item.label}</span>
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+
+            {secondaryItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                aria-expanded={moreOpen}
+                className={`${pillBase} ${moreOpen || isMoreActive ? pillActive : pillIdle}`}
+              >
+                {moreOpen ? <X className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" strokeWidth={2.5} /> : <MoreHorizontal className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" strokeWidth={isMoreActive ? 2.5 : 2} />}
+                <span>More</span>
+              </button>
+            )}
+          </nav>
+        </div>
       </div>
     </div>
   );
