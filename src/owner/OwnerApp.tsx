@@ -1,21 +1,19 @@
 import { useState } from 'react';
-import { BarChart3, Bus, CalendarClock, CreditCard, Home, MoreHorizontal, Ticket } from 'lucide-react';
+import { BarChart3, Bus, CalendarClock, Home, MoreHorizontal, Ticket } from 'lucide-react';
 import type { UserProfile } from '../types/booking';
 import { OwnerHome } from './OwnerHome';
 import { OwnerBookings } from './OwnerBookings';
 import { OwnerTrips } from './OwnerTrips';
-import { OwnerPayments } from './OwnerPayments';
 import { OwnerStats } from './OwnerStats';
 import { OwnerMore } from './OwnerMore';
 import { OwnerBuses } from './OwnerBuses';
 
-type TabId = 'home' | 'bookings' | 'trips' | 'payments' | 'stats' | 'more' | 'buses';
+type TabId = 'home' | 'bookings' | 'trips' | 'stats' | 'more' | 'buses';
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof Ticket }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'bookings', label: 'Bookings', icon: Ticket },
   { id: 'trips', label: 'Trips', icon: CalendarClock },
-  { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'stats', label: 'Stats', icon: BarChart3 },
   { id: 'more', label: 'More', icon: MoreHorizontal },
 ];
@@ -62,7 +60,6 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
           {tab === 'home' && <OwnerHome onOpenTab={(t) => setTab(t)} />}
           {tab === 'bookings' && <OwnerBookings profile={profile} />}
           {tab === 'trips' && <OwnerTrips profile={profile} />}
-          {tab === 'payments' && <OwnerPayments profile={profile} />}
           {tab === 'stats' && <OwnerStats />}
           {tab === 'more' && <OwnerMore profile={profile} onSignOut={onSignOut} onOpenTab={(t) => setTab(t)} />}
           {tab === 'buses' && <OwnerBuses profile={profile} onBack={() => setTab('more')} />}

@@ -34,7 +34,7 @@ import {
 } from './OwnerUi';
 
 type MoreSheet = 'seats' | 'customers' | 'notifications' | null;
-type MoreTab = 'bookings' | 'trips' | 'payments' | 'stats' | 'more' | 'buses';
+type MoreTab = 'bookings' | 'trips' | 'stats' | 'more' | 'buses';
 
 interface Props {
   profile: UserProfile;

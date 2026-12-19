@@ -14,7 +14,7 @@ import { supabase } from '../lib/supabase';
 import { formatColomboDate, formatColomboTime, formatLkr } from '../lib/format';
 import { MEmpty, MError, MRefresh, MSkeleton, mCard } from './OwnerUi';
 
-type OwnerTab = 'home' | 'bookings' | 'trips' | 'payments' | 'stats' | 'more' | 'buses';
+type OwnerTab = 'home' | 'bookings' | 'trips' | 'stats' | 'more' | 'buses';
 
 interface HomeTrip {
   id: string;
@@ -246,9 +246,7 @@ export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void })
           </span>
           <p className="mt-2 text-xl font-extrabold tracking-tight text-slate-900">{formatLkr(data.unpaidAmount)}</p>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Still to be paid</p>
-          <button type="button" onClick={() => onOpenTab('payments')} className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold text-[#0B1F3A] hover:underline">
-            {data.unpaidCount} unpaid booking{data.unpaidCount === 1 ? '' : 's'} <ArrowRight className="h-3 w-3" />
-          </button>
+          <p className="mt-0.5 text-[10px] text-slate-400">{data.unpaidCount} unpaid booking{data.unpaidCount === 1 ? '' : 's'}</p>
         </div>
         <div className={mCard}>
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
