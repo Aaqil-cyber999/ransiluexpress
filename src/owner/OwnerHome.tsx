@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Bus,
   CalendarClock,
+  CalendarDays,
   Clock,
   Ticket,
   TrendingUp,
@@ -13,7 +14,7 @@ import { supabase } from '../lib/supabase';
 import { formatColomboDate, formatColomboTime, formatLkr } from '../lib/format';
 import { MEmpty, MError, MRefresh, MSkeleton, mCard } from './OwnerUi';
 
-type OwnerTab = 'home' | 'bookings' | 'trips' | 'payments' | 'stats' | 'more';
+type OwnerTab = 'home' | 'bookings' | 'trips' | 'payments' | 'stats' | 'more' | 'buses';
 
 interface HomeTrip {
   id: string;
@@ -206,7 +207,16 @@ export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void })
           <h2 className="text-base font-extrabold tracking-tight text-slate-900">Today at a glance</h2>
           <p className="text-[11px] text-slate-500">{formatColomboDate(new Date().toISOString())}</p>
         </div>
-        <MRefresh onClick={() => load(true)} busy={refreshing} />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenTab('buses')}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 transition hover:bg-slate-50 active:scale-95"
+          >
+            <CalendarDays className="h-3.5 w-3.5 text-indigo-600" /> Buses on/off
+          </button>
+          <MRefresh onClick={() => load(true)} busy={refreshing} />
+        </div>
       </div>
 
       <MError message={error} />

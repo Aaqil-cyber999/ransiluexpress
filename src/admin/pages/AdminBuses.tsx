@@ -14,6 +14,7 @@ import {
   type CustomLayoutOptions,
 } from '../../lib/busLayouts';
 import { AdminSeatMap } from '../AdminSeatMap';
+import { ALL_DAYS, WEEKDAYS, daySummary, normalizeDays, toggleDay, type DayKey } from '../../lib/operatingDays';
 import {
   BUS_TYPES,
   FACILITY_OPTIONS,
@@ -58,6 +59,7 @@ interface BusFormState {
   amenities: string[];
   image_url: string | null;
   is_active: boolean;
+  operating_days: DayKey[];
   preset: BusLayoutPresetId;
   custom: CustomLayoutOptions;
 }
@@ -71,6 +73,7 @@ const EMPTY_FORM: BusFormState = {
   amenities: ['AC', 'USB Charging', 'Reclining Seats'],
   image_url: null,
   is_active: true,
+  operating_days: [...ALL_DAYS],
   preset: 'standard_45',
   custom: DEFAULT_ROSA_OPTIONS,
 };
@@ -127,6 +130,7 @@ export function AdminBuses({ profile }: { profile: UserProfile }) {
       amenities: bus.amenities || [],
       image_url: bus.image_url,
       is_active: bus.is_active,
+      operating_days: normalizeDays(bus.operating_days),
       preset: inferred.preset,
       custom: inferred.options,
     });
@@ -204,6 +208,7 @@ export function AdminBuses({ profile }: { profile: UserProfile }) {
       layout_config: layout,
       amenities: form.amenities,
       is_active: form.is_active,
+      operating_days: form.operating_days,
     };
 
     if (form.id) {
@@ -234,6 +239,19 @@ export function AdminBuses({ profile }: { profile: UserProfile }) {
     if (err) setError(err.message);
     else {
       setNotice(`${bus.name} ${bus.is_active ? 'deactivated' : 'activated'}.`);
+      load();
+    }
+  };
+
+  const toggleBusDay = async (bus: AdminBus, day: DayKey) => {
+    setError(null);
+    setNotice(null);
+    const days = toggleDay(normalizeDays(bus.operating_days), day);
+    const { error: err } = await supabase.from('buses').update({ operating_days: days }).eq('id', bus.id);
+    if (err) setError(err.message);
+    else {
+      const label = WEEKDAYS.find((d) => d.key === day)?.short || day;
+      setNotice(`${bus.name} is now ${days.includes(day) ? 'on' : 'off'} for ${label}.`);
       load();
     }
   };
@@ -291,7 +309,9 @@ export function AdminBuses({ profile }: { profile: UserProfile }) {
         <Card padding="p-5"><EmptyState icon={<Bus className="h-7 w-7" />} title="No buses in fleet" text="Add your first bus to start scheduling trips." /></Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {buses.map((bus) => (
+          {buses.map((bus) => {
+            const days = normalizeDays(bus.operating_days);
+            return (
             <div key={bus.id} className={`overflow-hidden rounded-2xl border bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${bus.is_active ? 'border-slate-200' : 'border-slate-200 opacity-80'}`}>
               <div className="flex gap-4 p-4">
                 <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
@@ -322,6 +342,34 @@ export function AdminBuses({ profile }: { profile: UserProfile }) {
                       <span key={a} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">{a}</span>
                     ))}
                   </div>
+                  <div className="mt-2.5 border-t border-slate-100 pt-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Operating days</p>
+                      <p className="text-[10px] font-semibold text-slate-500">{daySummary(days)}</p>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {WEEKDAYS.map((d) => {
+                        const on = days.includes(d.key);
+                        return (
+                          <button
+                            key={d.key}
+                            type="button"
+                            disabled={!isAdmin}
+                            onClick={() => toggleBusDay(bus, d.key)}
+                            title={`${d.long}: ${on ? 'on' : 'off'}`}
+                            aria-pressed={on}
+                            className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition active:scale-95 disabled:cursor-default ${
+                              on
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                : 'border-slate-200 bg-slate-50 text-slate-400 line-through'
+                            }`}
+                          >
+                            {d.short}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
               {isAdmin && (
@@ -338,7 +386,8 @@ export function AdminBuses({ profile }: { profile: UserProfile }) {
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -490,6 +539,42 @@ export function AdminBuses({ profile }: { profile: UserProfile }) {
                     </Field>
                   </div>
                 )}
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className={labelCls}>Operating days · on / off</p>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, operating_days: [...ALL_DAYS] })}
+                    className="text-[11px] font-semibold text-[#0B1F3A] hover:underline"
+                  >
+                    Turn all on
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {WEEKDAYS.map((d) => {
+                    const on = form.operating_days.includes(d.key);
+                    return (
+                      <button
+                        key={d.key}
+                        type="button"
+                        onClick={() => setForm({ ...form, operating_days: toggleDay(form.operating_days, d.key) })}
+                        aria-pressed={on}
+                        className={`min-w-[3.25rem] rounded-xl border px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
+                          on
+                            ? 'border-[#0B1F3A] bg-[#0B1F3A] text-white'
+                            : 'border-slate-200 bg-white text-slate-400 hover:bg-slate-50'
+                        }`}
+                      >
+                        {d.short}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  {daySummary(form.operating_days)} · trips on off days are hidden from booking.
+                </p>
               </div>
 
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">

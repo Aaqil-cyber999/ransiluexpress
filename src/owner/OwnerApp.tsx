@@ -7,8 +7,9 @@ import { OwnerTrips } from './OwnerTrips';
 import { OwnerPayments } from './OwnerPayments';
 import { OwnerStats } from './OwnerStats';
 import { OwnerMore } from './OwnerMore';
+import { OwnerBuses } from './OwnerBuses';
 
-type TabId = 'home' | 'bookings' | 'trips' | 'payments' | 'stats' | 'more';
+type TabId = 'home' | 'bookings' | 'trips' | 'payments' | 'stats' | 'more' | 'buses';
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof Ticket }> = [
   { id: 'home', label: 'Home', icon: Home },
@@ -22,6 +23,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof Ticket }> = [
 export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignOut: () => Promise<void> | void }) {
   const [tab, setTab] = useState<TabId>('home');
   const current = TABS.find((t) => t.id === tab) || TABS[0];
+  const headerLabel = tab === 'buses' ? 'Buses' : current.label;
   const initial = (profile.full_name || profile.email || 'A').trim().slice(0, 1).toUpperCase();
 
   const pillBase = 'relative flex flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[9px] font-bold transition-all duration-200 active:scale-90 sm:min-w-[68px] sm:px-3.5 sm:text-[10px]';
@@ -37,7 +39,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
               </span>
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Ransilu Express · Owner</p>
-                <h1 className="truncate text-[17px] font-extrabold leading-tight tracking-tight text-slate-900">{current.label}</h1>
+                <h1 className="truncate text-[17px] font-extrabold leading-tight tracking-tight text-slate-900">{headerLabel}</h1>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -63,6 +65,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
           {tab === 'payments' && <OwnerPayments profile={profile} />}
           {tab === 'stats' && <OwnerStats />}
           {tab === 'more' && <OwnerMore profile={profile} onSignOut={onSignOut} onOpenTab={(t) => setTab(t)} />}
+          {tab === 'buses' && <OwnerBuses profile={profile} onBack={() => setTab('more')} />}
         </main>
 
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -72,7 +75,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
           >
             {TABS.map((t) => {
               const Icon = t.icon;
-              const active = tab === t.id;
+              const active = tab === t.id || (t.id === 'more' && tab === 'buses');
               return (
                 <button
                   key={t.id}

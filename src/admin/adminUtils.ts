@@ -11,6 +11,7 @@ export interface AdminBus {
   image_url: string | null;
   layout_config: BusLayoutConfig | null;
   is_active: boolean;
+  operating_days?: string[] | null;
 }
 
 export interface AdminRoute {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   Bus,
+  CalendarDays,
   ChevronRight,
   LogOut,
   Search,
@@ -33,7 +34,7 @@ import {
 } from './OwnerUi';
 
 type MoreSheet = 'seats' | 'customers' | 'notifications' | null;
-type MoreTab = 'bookings' | 'trips' | 'payments' | 'stats' | 'more';
+type MoreTab = 'bookings' | 'trips' | 'payments' | 'stats' | 'more' | 'buses';
 
 interface Props {
   profile: UserProfile;
@@ -98,6 +99,21 @@ export function OwnerMore({ profile, onSignOut, onOpenTab }: Props) {
       </div>
 
       <div className="space-y-2">
+        <button
+          type="button"
+          onClick={() => onOpenTab('buses')}
+          className={`${mCard} flex w-full items-center gap-3 text-left transition active:scale-[0.99]`}
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <CalendarDays className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-slate-800">Buses · On / Off Days</span>
+            <span className="block text-[11px] text-slate-500">Switch each bus on or off for Monday to Sunday</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
+        </button>
+
         <button
           type="button"
           onClick={() => setSheet('seats')}
