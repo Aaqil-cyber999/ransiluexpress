@@ -6,6 +6,7 @@ import { BusLoader } from '../components/BusLoader';
 import type { UserProfile } from '../types/booking';
 import { canAccess } from './adminUtils';
 import { AdminLayout } from './AdminLayout';
+import { OwnerApp } from '../owner/OwnerApp';
 import { btnPrimary } from './adminUi';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { AdminBuses } from './pages/AdminBuses';
@@ -243,6 +244,10 @@ export default function AdminApp() {
         </div>
       </div>
     );
+  }
+
+  if (profile.role === 'admin') {
+    return <OwnerApp profile={profile} onSignOut={handleSignOut} />;
   }
 
   return (
