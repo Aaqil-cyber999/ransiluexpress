@@ -14,7 +14,7 @@ import { supabase } from '../lib/supabase';
 import { formatColomboDate, formatColomboTime, formatLkr } from '../lib/format';
 import { MEmpty, MError, MRefresh, MSkeleton, mCard } from './OwnerUi';
 
-type OwnerTab = 'home' | 'bookings' | 'trips' | 'stats' | 'more' | 'buses';
+type OwnerTab = 'home' | 'bookings' | 'trips' | 'more' | 'buses';
 
 interface HomeTrip {
   id: string;

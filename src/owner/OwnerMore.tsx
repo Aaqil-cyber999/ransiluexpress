@@ -34,7 +34,7 @@ import {
 } from './OwnerUi';
 
 type MoreSheet = 'seats' | 'customers' | 'notifications' | null;
-type MoreTab = 'bookings' | 'trips' | 'stats' | 'more' | 'buses';
+type MoreTab = 'bookings' | 'trips' | 'more' | 'buses';
 
 interface Props {
   profile: UserProfile;
@@ -162,12 +162,9 @@ export function OwnerMore({ profile, onSignOut, onOpenTab }: Props) {
 
       <div className={mCard}>
         <p className="mb-2 text-[13px] font-bold text-slate-800">Go to</p>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <button type="button" onClick={() => onOpenTab('trips')} className={mBtnGhost}>
             Trips
-          </button>
-          <button type="button" onClick={() => onOpenTab('stats')} className={mBtnGhost}>
-            Statistics
           </button>
         </div>
       </div>
