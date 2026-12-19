@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const fetchProfile = useCallback(async (uid: string) => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, phone, email, role')
+      .select('id, full_name, phone, email, role, is_blocked, blocked_reason, permissions')
       .eq('id', uid)
       .single();
 

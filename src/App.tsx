@@ -15,7 +15,7 @@ const TripBookingPage = lazy(() => import('./pages/TripBookingPage'));
 const TicketPage = lazy(() => import('./pages/TicketPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const MyBookingsPage = lazy(() => import('./pages/MyBookingsPage'));
-const AdminPage = lazy(() => import('./pages/AdminPage'));
+const AdminPage = lazy(() => import('./admin/AdminApp'));
 
 function PageLoader() {
   return <BusLoader message="Loading page…" fullScreen />;
@@ -76,6 +76,19 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundar
 function AppShell() {
   const location = useLocation();
   const isHome = location.pathname === '/';
+  const isAdmin = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+
+  if (isAdmin) {
+    return (
+      <RouteErrorBoundary>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/admin/*" element={<AdminPage />} />
+          </Routes>
+        </Suspense>
+      </RouteErrorBoundary>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col text-[#2c3e50]">
@@ -89,7 +102,6 @@ function AppShell() {
               <Route path="/ticket/:bookingId" element={<TicketPage />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/my-bookings" element={<MyBookingsPage />} />
-              <Route path="/admin" element={<AdminPage />} />
             </Routes>
           </Suspense>
         </RouteErrorBoundary>

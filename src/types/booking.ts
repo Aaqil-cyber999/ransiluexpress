@@ -134,6 +134,9 @@ export interface UserProfile {
   phone: string;
   email: string;
   role: 'customer' | 'staff' | 'admin';
+  is_blocked?: boolean;
+  blocked_reason?: string;
+  permissions?: Record<string, boolean>;
 }
 
 export interface AdminStats {

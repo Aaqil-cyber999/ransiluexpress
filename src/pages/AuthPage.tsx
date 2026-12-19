@@ -22,13 +22,39 @@ export default function AuthPage() {
     setLoading(true);
 
     if (mode === 'signin') {
-      const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-      setLoading(false);
+      const { data: authData, error: err } = await supabase.auth.signInWithPassword({ email, password });
       if (err) {
+        setLoading(false);
         setError(err.message);
-      } else {
-        navigate('/my-bookings');
+        return;
       }
+      const uid = authData.user?.id;
+      if (uid) {
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('role, is_blocked, blocked_reason')
+          .eq('id', uid)
+          .single();
+        if (prof?.is_blocked) {
+          await supabase.auth.signOut();
+          setLoading(false);
+          setError(
+            prof.blocked_reason
+              ? `This account has been blocked. Reason: ${prof.blocked_reason}`
+              : 'This account has been blocked. Please contact support.'
+          );
+          return;
+        }
+        setLoading(false);
+        if (prof?.role === 'admin' || prof?.role === 'staff') {
+          navigate('/admin');
+        } else {
+          navigate('/my-bookings');
+        }
+        return;
+      }
+      setLoading(false);
+      navigate('/my-bookings');
     } else {
       const { error: err } = await supabase.auth.signUp({
         email,
