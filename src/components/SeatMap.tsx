@@ -106,18 +106,32 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
         onClick={() => isClickable && onToggleSeat(seat.number)}
         aria-label={`Seat ${seat.number}${isJumping ? ' (Jumping Seat)' : ''} — ${stateLabel}`}
         title={`Seat ${seat.number} (${isJumping ? 'jumping aisle seat' : seat.type}) — ${stateLabel}`}
-        className={`relative flex flex-col items-center justify-center border transition-all duration-200 ease-out select-none ${
+        className={`relative flex flex-col items-center justify-center overflow-hidden border border-b-[3px] shadow-[0_2px_6px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.65)] transition-all duration-200 ease-out select-none ${
           compact
-            ? 'h-9 w-9 rounded-lg text-[10px]'
-            : 'h-11 w-full min-w-[38px] sm:min-w-[42px] max-w-[56px] rounded-xl text-xs'
+            ? 'h-9 w-9 rounded-t-lg rounded-b-md text-[10px]'
+            : 'h-11 w-full min-w-[38px] sm:min-w-[42px] max-w-[56px] rounded-t-xl rounded-b-lg text-xs'
         } ${styleClass} ${
           isSelected ? 'animate-seat-pop' : ''
         } ${
-          isClickable ? 'hover:-translate-y-0.5 active:scale-90 cursor-pointer' : ''
+          isClickable ? 'hover:-translate-y-0.5 hover:shadow-[0_5px_12px_rgba(15,23,42,0.16)] active:scale-90 cursor-pointer' : ''
         }`}
       >
-        <span className="font-semibold leading-none">{seat.number}</span>
-        {badge && <span className="mt-0.5 flex items-center justify-center">{badge}</span>}
+        {/* Coach seat headrest contour */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-[2px] left-1/2 -translate-x-1/2 rounded-full bg-current opacity-15 ${
+            compact ? 'h-[3px] w-4' : 'h-[4px] w-6'
+          }`}
+        />
+        {/* Subtle side armrest accents (regular coach seats) */}
+        {!compact && !isJumping && (
+          <>
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-[2px] h-4 w-[2.5px] rounded-full bg-current opacity-15" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-[2px] h-4 w-[2.5px] rounded-full bg-current opacity-15" />
+          </>
+        )}
+        <span className="relative z-10 mt-0.5 font-bold leading-none">{seat.number}</span>
+        {badge && <span className="relative z-10 mt-0.5 flex items-center justify-center">{badge}</span>}
       </button>
     );
   };
