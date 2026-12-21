@@ -11,18 +11,34 @@ import {
   Wallet,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { formatColomboDate, formatColomboTime, formatLkr } from '../lib/format';
-import { MEmpty, MError, MRefresh, MSkeleton, mCard } from './OwnerUi';
+import { formatColomboDate, formatColomboTime, formatDuration, formatLkr } from '../lib/format';
+import { tripStatusMeta } from '../admin/adminUtils';
+import { MBadge, MEmpty, MError, MRefresh, MSkeleton, Sheet, mCard } from './OwnerUi';
 
 type OwnerTab = 'home' | 'bookings' | 'trips' | 'more' | 'buses';
 
 interface HomeTrip {
   id: string;
   departure_time: string;
+  arrival_time: string | null;
+  price_lkr: number;
+  service_fee_lkr: number;
+  hold_duration_seconds: number | null;
   status: string;
   blocked_seats: string[] | null;
-  routes: { origin: string; destination: string } | null;
-  buses: { name: string; registration_number: string; total_seats: number; bus_type: string | null } | null;
+  routes: {
+    origin: string;
+    destination: string;
+    distance_km: number | null;
+    estimated_duration_mins: number | null;
+  } | null;
+  buses: {
+    name: string;
+    registration_number: string;
+    total_seats: number;
+    bus_type: string | null;
+    amenities: string[] | null;
+  } | null;
 }
 
 interface HomeBooking {
@@ -66,6 +82,22 @@ function colomboDay(iso: string | null | undefined): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 }
 
+function TripInfo({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
+      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="mt-0.5 truncate text-sm font-extrabold text-slate-900" title={value}>
+        {value}
+      </p>
+      {sub && (
+        <p className="truncate text-[10px] font-medium text-slate-500" title={sub}>
+          {sub}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void }) {
   const [trips, setTrips] = useState<HomeTrip[]>([]);
   const [bookings, setBookings] = useState<HomeBooking[]>([]);
@@ -74,6 +106,7 @@ export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void })
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
 
   const load = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true);
@@ -82,7 +115,9 @@ export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void })
     const [tripRes, bookRes, payRes] = await Promise.all([
       supabase
         .from('trips')
-        .select('id, departure_time, status, blocked_seats, routes(origin, destination), buses(name, registration_number, total_seats, bus_type)')
+        .select(
+          'id, departure_time, arrival_time, price_lkr, service_fee_lkr, hold_duration_seconds, status, blocked_seats, routes(origin, destination, distance_km, estimated_duration_mins), buses(name, registration_number, total_seats, bus_type, amenities)'
+        )
         .gte('departure_time', new Date(Date.now() - 3 * 3600 * 1000).toISOString())
         .neq('status', 'cancelled')
         .order('departure_time', { ascending: true })
@@ -196,6 +231,38 @@ export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void })
     };
   }, [trips, bookings, payments, seatRes]);
 
+  const selectedTrip = useMemo(
+    () => trips.find((t) => t.id === selectedTripId) || null,
+    [trips, selectedTripId]
+  );
+
+  const tripSeatInfo = useMemo(() => {
+    if (!selectedTrip) return null;
+    const capacity = selectedTrip.buses?.total_seats || 0;
+    const blocked = (selectedTrip.blocked_seats || []).length;
+    const rows = seatRes.filter((r) => r.trip_id === selectedTrip.id);
+    const now = Date.now();
+    const confirmed = rows.filter((r) => r.status === 'confirmed').length;
+    const held = rows.filter(
+      (r) => r.status === 'held' && r.expires_at && new Date(r.expires_at).getTime() > now
+    ).length;
+    return {
+      capacity,
+      blocked,
+      confirmed,
+      held,
+      remaining: Math.max(0, capacity - blocked - confirmed - held),
+    };
+  }, [selectedTrip, seatRes]);
+
+  const tripBookings = useMemo(
+    () =>
+      selectedTrip
+        ? bookings.filter((b) => b.trip_id === selectedTrip.id && b.status !== 'cancelled')
+        : [],
+    [bookings, selectedTrip]
+  );
+
   if (loading) return <MSkeleton />;
 
   const tripsToShow = (data.todayTrips.length > 0 ? data.todayTrips : data.upcoming).slice(0, 6);
@@ -291,7 +358,12 @@ export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void })
                       : 'border-emerald-200 bg-emerald-50 text-emerald-700';
                 const barCls = tone === 'red' ? 'bg-red-500' : tone === 'amber' ? 'bg-amber-500' : 'bg-emerald-500';
                 return (
-                  <div key={t.id} className={mCard}>
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setSelectedTripId(t.id)}
+                    className={`${mCard} block w-full text-left transition active:scale-[0.99]`}
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-extrabold text-slate-900">
@@ -319,7 +391,7 @@ export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void })
                         <div className={`h-full rounded-full ${barCls}`} style={{ width: `${Math.min(100, pct)}%` }} />
                       </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -370,6 +442,142 @@ export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void })
           )}
         </section>
       </div>
+
+      <Sheet
+        open={Boolean(selectedTrip)}
+        onClose={() => setSelectedTripId(null)}
+        title={selectedTrip?.routes ? `${selectedTrip.routes.origin} → ${selectedTrip.routes.destination}` : 'Trip'}
+        subtitle={
+          selectedTrip
+            ? `${formatColomboDate(selectedTrip.departure_time)} · ${formatColomboTime(selectedTrip.departure_time)}`
+            : undefined
+        }
+      >
+        {selectedTrip && tripSeatInfo && (
+          <div className="space-y-3.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tripStatusMeta(selectedTrip.status).cls}`}
+              >
+                {tripStatusMeta(selectedTrip.status).label}
+              </span>
+              <MBadge tone="slate">{selectedTrip.buses?.bus_type || 'Bus'}</MBadge>
+              <MBadge
+                tone={
+                  tripSeatInfo.remaining <= 0 ? 'red' : tripSeatInfo.remaining <= 5 ? 'amber' : 'green'
+                }
+              >
+                {tripSeatInfo.remaining <= 0 ? 'Full' : `${tripSeatInfo.remaining} seats left`}
+              </MBadge>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <TripInfo
+                label="Departs"
+                value={formatColomboTime(selectedTrip.departure_time)}
+                sub={`${selectedTrip.routes?.origin || '—'} · ${formatColomboDate(selectedTrip.departure_time)}`}
+              />
+              <TripInfo
+                label="Arrives"
+                value={selectedTrip.arrival_time ? formatColomboTime(selectedTrip.arrival_time) : '—'}
+                sub={
+                  selectedTrip.arrival_time
+                    ? `${selectedTrip.routes?.destination || '—'} · ${formatColomboDate(selectedTrip.arrival_time)}`
+                    : 'Scheduled'
+                }
+              />
+              <TripInfo
+                label="Journey"
+                value={
+                  selectedTrip.routes?.estimated_duration_mins
+                    ? formatDuration(selectedTrip.routes.estimated_duration_mins)
+                    : '—'
+                }
+                sub={selectedTrip.routes?.distance_km ? `${selectedTrip.routes.distance_km} km` : 'Intercity'}
+              />
+              <TripInfo
+                label="Fare per seat"
+                value={formatLkr(selectedTrip.price_lkr)}
+                sub={`+ ${formatLkr(selectedTrip.service_fee_lkr)} service fee`}
+              />
+              <TripInfo
+                label="Bus"
+                value={selectedTrip.buses?.registration_number || '—'}
+                sub={`${selectedTrip.buses?.name || 'Bus'}${selectedTrip.buses?.bus_type ? ` · ${selectedTrip.buses.bus_type}` : ''}`}
+              />
+              <TripInfo
+                label="Seats"
+                value={`${tripSeatInfo.remaining} of ${tripSeatInfo.capacity} left`}
+                sub={`${tripSeatInfo.confirmed} booked · ${tripSeatInfo.held} held · ${tripSeatInfo.blocked} blocked`}
+              />
+            </div>
+
+            {selectedTrip.buses?.amenities && selectedTrip.buses.amenities.length > 0 && (
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Onboard</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {selectedTrip.buses.amenities.map((a) => (
+                    <span
+                      key={a}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600"
+                    >
+                      {a}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                Passengers on this trip ({tripBookings.length} booking{tripBookings.length === 1 ? '' : 's'})
+              </p>
+              {tripBookings.length === 0 ? (
+                <div className="mt-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+                  No bookings for this trip yet.
+                </div>
+              ) : (
+                <div className="mt-1.5 space-y-1.5">
+                  {tripBookings.map((b) => {
+                    const seats = (b.seat_reservations || [])
+                      .filter((s) => s.status === 'confirmed' || s.status === 'held')
+                      .map((s) => s.seat_number);
+                    const paid = (b.payments || []).some((p) => p.status === 'verified');
+                    return (
+                      <div
+                        key={b.id}
+                        className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-slate-800">{b.customer_name || 'Passenger'}</p>
+                          <p className="truncate text-[11px] text-slate-500">
+                            {b.customer_phone || '—'} · {b.booking_ref}
+                          </p>
+                          {seats.length > 0 && (
+                            <p className="mt-0.5 text-[11px] text-slate-400">Seats {seats.join(', ')}</p>
+                          )}
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span className="font-extrabold text-slate-900">{formatLkr(b.total_amount_lkr)}</span>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${
+                              paid
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                : 'border-amber-200 bg-amber-50 text-amber-800'
+                            }`}
+                          >
+                            {paid ? 'Paid' : 'Not paid'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 }
