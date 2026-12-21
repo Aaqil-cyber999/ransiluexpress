@@ -118,50 +118,91 @@ export function AdminSeatMap({ layout, seats, selected = [], onSeatClick, showLe
         </div>
       )}
 
-      <div className="mx-auto w-full max-w-[400px] rounded-[2rem] border border-slate-200 bg-gradient-to-b from-slate-50 to-slate-100 px-3 py-4 shadow-inner sm:p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-dashed border-slate-300 pb-2.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-          <span>{driverOnRight ? 'Door' : 'Driver'}</span>
-          <span>Front</span>
-          <span>{driverOnRight ? 'Driver' : 'Door'}</span>
-        </div>
-
-        <div className="space-y-2">
-          {rowNumbers.map((rowNum) => {
-            const seatsInRow = (rowsMap.get(rowNum) || []).sort((a, b) => a.col - b.col);
-            if (seatsInRow.some((s) => s.side === 'rear')) {
-              return (
-                <div key={rowNum} className="border-t border-dashed border-slate-300 pt-2">
-                  <div className="grid items-center justify-items-center gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(seatsInRow.length, 1)}, minmax(0, 1fr))` }}>
-                    {seatsInRow.map((s) => renderSeat(s))}
+      <div className="mx-auto w-full max-w-[400px] rounded-[2rem] border border-[#BFDBF7] bg-gradient-to-b from-white to-[#E1E5F2]/70 px-3 py-4 shadow-inner sm:p-5">
+        {layout.cols === 4 ? (
+          <>
+            <div className="mb-3 text-center text-[10px] font-semibold uppercase tracking-widest text-[#1F7A8C]">
+              Front
+            </div>
+            <div className="space-y-2">
+              {rowNumbers.map((rowNum) => {
+                const seatsInRow = rowsMap.get(rowNum) || [];
+                const seatAtCol = (col: number) => seatsInRow.find((s) => s.col === col);
+                const isRearBench = seatsInRow.some((s) => s.side === 'rear');
+                return (
+                  <div
+                    key={rowNum}
+                    className={`grid grid-cols-4 items-center justify-items-center gap-2 ${
+                      isRearBench ? 'border-t border-dashed border-[#BFDBF7] pt-2' : ''
+                    }`}
+                  >
+                    {[1, 2, 3, 4].map((col) => {
+                      const seat = seatAtCol(col);
+                      if (seat) return renderSeat(seat);
+                      if (rowNum === 1 && col === (driverOnRight ? 4 : 1)) {
+                        return (
+                          <div
+                            key={`driver-${rowNum}-${col}`}
+                            className="flex h-11 w-full max-w-[56px] flex-col items-center justify-center rounded-xl border border-[#BFDBF7] bg-white text-[10px] font-bold text-[#022B3A]"
+                          >
+                            <span>Driver</span>
+                          </div>
+                        );
+                      }
+                      return <div key={`empty-${rowNum}-${col}`} className="h-11 w-full max-w-[56px]" aria-hidden="true" />;
+                    })}
                   </div>
-                </div>
-              );
-            }
-            const leftSeats = seatsInRow.filter((s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col < layout.aisleCol);
-            const jumpSeats = seatsInRow.filter((s) => s.side === 'aisle' || s.type === 'jumping');
-            const rightSeats = seatsInRow.filter((s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col > layout.aisleCol);
-            const aisleWidth = hasJumpingSeats ? '44px' : '24px';
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mb-3 flex items-center justify-between border-b border-dashed border-slate-300 pb-2.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+              <span>{driverOnRight ? 'Door' : 'Driver'}</span>
+              <span>Front</span>
+              <span>{driverOnRight ? 'Driver' : 'Door'}</span>
+            </div>
 
-            return (
-              <div
-                key={rowNum}
-                className="grid items-center gap-1.5"
-                style={{ gridTemplateColumns: `${maxLeftCols === 1 ? '0.62fr' : '1fr'} ${aisleWidth} ${maxRightCols === 1 ? '0.62fr' : '1fr'}` }}
-              >
-                <div className="grid items-center justify-items-center gap-1.5" style={{ gridTemplateColumns: `repeat(${maxLeftCols}, minmax(0, 1fr))` }}>
-                  {leftSeats.map((s) => renderSeat(s))}
-                </div>
-                <div className="flex items-center justify-center">
-                  {jumpSeats.length > 0 ? jumpSeats.map((s) => renderSeat(s, true)) : <span className="text-[10px] font-medium text-slate-400">{rowNum}</span>}
-                </div>
-                <div className="grid items-center justify-items-center gap-1.5" style={{ gridTemplateColumns: `repeat(${maxRightCols}, minmax(0, 1fr))` }}>
-                  {rightSeats.map((s) => renderSeat(s))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-4 border-t border-dashed border-slate-300 pt-2 text-center text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+            <div className="space-y-2">
+              {rowNumbers.map((rowNum) => {
+                const seatsInRow = (rowsMap.get(rowNum) || []).sort((a, b) => a.col - b.col);
+                if (seatsInRow.some((s) => s.side === 'rear')) {
+                  return (
+                    <div key={rowNum} className="border-t border-dashed border-slate-300 pt-2">
+                      <div className="grid items-center justify-items-center gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.max(seatsInRow.length, 1)}, minmax(0, 1fr))` }}>
+                        {seatsInRow.map((s) => renderSeat(s))}
+                      </div>
+                    </div>
+                  );
+                }
+                const leftSeats = seatsInRow.filter((s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col < layout.aisleCol);
+                const jumpSeats = seatsInRow.filter((s) => s.side === 'aisle' || s.type === 'jumping');
+                const rightSeats = seatsInRow.filter((s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col > layout.aisleCol);
+                const aisleWidth = hasJumpingSeats ? '44px' : '24px';
+
+                return (
+                  <div
+                    key={rowNum}
+                    className="grid items-center gap-1.5"
+                    style={{ gridTemplateColumns: `${maxLeftCols === 1 ? '0.62fr' : '1fr'} ${aisleWidth} ${maxRightCols === 1 ? '0.62fr' : '1fr'}` }}
+                  >
+                    <div className="grid items-center justify-items-center gap-1.5" style={{ gridTemplateColumns: `repeat(${maxLeftCols}, minmax(0, 1fr))` }}>
+                      {leftSeats.map((s) => renderSeat(s))}
+                    </div>
+                    <div className="flex items-center justify-center">
+                      {jumpSeats.length > 0 ? jumpSeats.map((s) => renderSeat(s, true)) : <span className="text-[10px] font-medium text-slate-400">{rowNum}</span>}
+                    </div>
+                    <div className="grid items-center justify-items-center gap-1.5" style={{ gridTemplateColumns: `repeat(${maxRightCols}, minmax(0, 1fr))` }}>
+                      {rightSeats.map((s) => renderSeat(s))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+        <div className="mt-4 border-t border-dashed border-[#BFDBF7] pt-2 text-center text-[10px] font-semibold uppercase tracking-widest text-[#1F7A8C]">
           Rear of Bus
         </div>
       </div>

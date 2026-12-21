@@ -436,16 +436,38 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
                     <span className="text-sm font-extrabold text-slate-900">{formatLkr(t.price_lkr)}</span>
                   </div>
                 </div>
-                <div className="mt-2.5 border-t border-slate-100 pt-2.5">
+                <div className="mt-2.5 border-t border-[#E1E5F2] pt-2.5">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold text-slate-600">{booked} of {total} seats booked</span>
+                    <span className="font-semibold text-[#022B3A]">{booked} of {total} seats booked</span>
                     <MBadge tone={remainingTone(rem)}>{rem <= 0 ? 'Full' : `${rem} left`}</MBadge>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#E1E5F2]">
                     <div
-                      className={`h-full rounded-full ${rem <= 0 ? 'bg-red-500' : rem <= 5 ? 'bg-amber-400' : 'bg-emerald-500'}`}
+                      className={`h-full rounded-full ${rem <= 0 ? 'bg-red-500' : rem <= 5 ? 'bg-amber-400' : 'bg-[#1F7A8C]'}`}
                       style={{ width: `${total > 0 ? Math.min(100, Math.round((booked / total) * 100)) : 0}%` }}
                     />
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openTrip(t);
+                        void openSeats(t);
+                      }}
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] text-[11px] font-bold text-white"
+                    >
+                      <Users className="h-3.5 w-3.5 text-[#BFDBF7]" /> Seat Map
+                    </span>
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openTrip(t);
+                        void openManifest(t);
+                      }}
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#BFDBF7] bg-[#E1E5F2]/60 text-[11px] font-bold text-[#022B3A]"
+                    >
+                      <ClipboardList className="h-3.5 w-3.5 text-[#1F7A8C]" /> Manifest
+                    </span>
                   </div>
                 </div>
               </button>
