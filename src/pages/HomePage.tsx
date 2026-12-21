@@ -18,6 +18,7 @@ import { loadCache, saveCache } from '../lib/cache';
 import { getColomboTodayIso } from '../lib/format';
 import { BusCard } from '../components/BusCard';
 import { BusLoader } from '../components/BusLoader';
+import { EmergencyBanner } from '../components/EmergencyBanner';
 import type { RouteRecord, TripSearchResult } from '../types/booking';
 
 export default function HomePage() {
@@ -231,6 +232,7 @@ export default function HomePage() {
 
         {/* TOP: Clean Floating Editorial Title */}
         <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-[calc(6rem+env(safe-area-inset-top))] sm:px-6 sm:pt-[calc(7rem+env(safe-area-inset-top))] text-center animate-fade-in">
+          <EmergencyBanner />
           <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
             Ransilu Express · Sri Lanka
           </p>

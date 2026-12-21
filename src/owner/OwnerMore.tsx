@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Bell,
   Bus,
   CalendarDays,
@@ -33,7 +34,7 @@ import {
   mTextarea,
 } from './OwnerUi';
 
-type MoreSheet = 'seats' | 'customers' | 'notifications' | null;
+type MoreSheet = 'emergency' | 'seats' | 'customers' | 'notifications' | null;
 type MoreTab = 'bookings' | 'trips' | 'more' | 'buses';
 
 interface Props {
@@ -99,6 +100,21 @@ export function OwnerMore({ profile, onSignOut, onOpenTab }: Props) {
       </div>
 
       <div className="space-y-2">
+        <button
+          type="button"
+          onClick={() => setSheet('emergency')}
+          className={`${mCard} flex w-full items-center gap-3 text-left transition hover:border-red-300 active:scale-[0.99]`}
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 border border-red-200">
+            <AlertTriangle className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-[#022B3A]">Emergency Message</span>
+            <span className="block text-[11px] text-[#1F7A8C]">Show a live alert banner on the front page of the website</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[#1F7A8C]/60" />
+        </button>
+
         <button
           type="button"
           onClick={() => onOpenTab('buses')}
@@ -175,10 +191,165 @@ export function OwnerMore({ profile, onSignOut, onOpenTab }: Props) {
 
       <p className="pb-1 text-center text-[10px] text-slate-400">Ransilu Express · Owner dashboard</p>
 
+      <EmergencySheet open={sheet === 'emergency'} onClose={() => setSheet(null)} profile={profile} />
       <SeatsSheet open={sheet === 'seats'} onClose={() => setSheet(null)} />
       <CustomersSheet open={sheet === 'customers'} onClose={() => setSheet(null)} />
       <NotificationsSheet open={sheet === 'notifications'} onClose={() => setSheet(null)} />
     </div>
+  );
+}
+
+function EmergencySheet({
+  open,
+  onClose,
+  profile,
+}: {
+  open: boolean;
+  onClose: () => void;
+  profile: UserProfile;
+}) {
+  const [message, setMessage] = useState('');
+  const [isActive, setIsActive] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadCurrent = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const { data, error: err } = await supabase
+      .from('emergency_notices')
+      .select('message, is_active')
+      .eq('id', 1)
+      .maybeSingle();
+    setLoading(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    setMessage(data?.message || '');
+    setIsActive(Boolean(data?.is_active));
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      setNotice(null);
+      void loadCurrent();
+    }
+  }, [open, loadCurrent]);
+
+  const saveNotice = async (nextActive: boolean, nextMessage: string) => {
+    setError(null);
+    setNotice(null);
+    const trimmed = nextMessage.trim();
+    if (nextActive && !trimmed) {
+      setError('Please type an emergency message before publishing.');
+      return;
+    }
+    setSaving(true);
+    const { error: err } = await supabase
+      .from('emergency_notices')
+      .upsert(
+        {
+          id: 1,
+          message: trimmed,
+          is_active: nextActive,
+          updated_at: new Date().toISOString(),
+          updated_by: profile.id,
+        },
+        { onConflict: 'id' }
+      );
+    setSaving(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    setMessage(trimmed);
+    setIsActive(nextActive);
+    setNotice(
+      nextActive
+        ? 'Emergency message is now LIVE on the front page!'
+        : 'Emergency message hidden from the front page.'
+    );
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Emergency Message"
+      subtitle="Published messages show immediately on the website front page"
+    >
+      {loading ? (
+        <div className="py-6 text-center text-xs font-semibold text-[#1F7A8C]">Loading current notice…</div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between rounded-xl border border-[#BFDBF7] bg-[#E1E5F2]/50 px-3.5 py-2.5">
+            <span className="text-xs font-bold text-[#022B3A]">Current Status</span>
+            <MBadge tone={isActive && message.trim() ? 'red' : 'slate'}>
+              {isActive && message.trim() ? 'LIVE ON FRONT PAGE' : 'HIDDEN'}
+            </MBadge>
+          </div>
+
+          <div>
+            <label className={mLabel}>Emergency Alert Text</label>
+            <textarea
+              rows={3}
+              maxLength={280}
+              value={message}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                setError(null);
+              }}
+              placeholder="e.g. Heavy rain at Kadugannawa — Gampola → Colombo bus delayed by 30 minutes. Call 077 123 4567."
+              className={mTextarea}
+            />
+            <p className="mt-1 text-right text-[10px] font-medium text-[#1F7A8C]">
+              {message.length}/280 characters
+            </p>
+          </div>
+
+          {message.trim() && (
+            <div>
+              <p className={mLabel}>Front Page Preview</p>
+              <div className="flex items-start gap-2 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-[#7f1d1d] via-[#991b1b] to-[#b45309] px-3.5 py-2.5 text-white shadow-sm">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
+                <div className="min-w-0">
+                  <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-200">
+                    Important Notice
+                  </p>
+                  <p className="mt-0.5 text-xs font-bold leading-snug break-words">{message.trim()}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <MError message={error} />
+          <MNotice message={notice} />
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void saveNotice(false, message)}
+              className={mBtnGhost}
+            >
+              Hide from Front Page
+            </button>
+            <button
+              type="button"
+              disabled={saving || !message.trim()}
+              onClick={() => void saveNotice(true, message)}
+              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#991b1b] to-[#b45309] px-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[0.97] disabled:opacity-50"
+            >
+              <AlertTriangle className="h-4 w-4" />
+              <span>{saving ? 'Publishing…' : 'Publish Live'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </Sheet>
   );
 }
 
