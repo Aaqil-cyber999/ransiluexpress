@@ -611,6 +611,50 @@ export default function TripBookingPage() {
           </Link>
       </div>
 
+      {/* Boarding & Dropping Point Selector — placed above Choose Your Seats */}
+      {stops.length > 0 && (
+        <div className="mt-4 grid grid-cols-1 gap-3 rounded-2xl border border-white/80 bg-white/70 p-4 backdrop-blur-md shadow-xs sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
+              Boarding Point
+            </label>
+            <select
+              value={boardingStop}
+              onChange={(e) => {
+                setBoardingStop(e.target.value);
+                stopsRef.current.boardingStop = e.target.value;
+              }}
+              className="h-10 w-full rounded-xl border border-[#cbd5e1]/80 bg-white/90 px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+            >
+              {stops.filter((s) => s.is_boarding).map((s) => (
+                <option key={s.id} value={s.stop_name}>
+                  {s.stop_name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
+              Dropping Point
+            </label>
+            <select
+              value={droppingStop}
+              onChange={(e) => {
+                setDroppingStop(e.target.value);
+                stopsRef.current.droppingStop = e.target.value;
+              }}
+              className="h-10 w-full rounded-xl border border-[#cbd5e1]/80 bg-white/90 px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+            >
+              {stops.filter((s) => s.is_dropping).map((s) => (
+                <option key={s.id} value={s.stop_name}>
+                  {s.stop_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -639,49 +683,6 @@ export default function TripBookingPage() {
                 <span>Refresh</span>
               </button>
             </div>
-
-            {stops.length > 0 && (
-              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
-                    Boarding Point
-                  </label>
-                  <select
-                    value={boardingStop}
-                    onChange={(e) => {
-                      setBoardingStop(e.target.value);
-                      stopsRef.current.boardingStop = e.target.value;
-                    }}
-                    className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-                  >
-                    {stops.filter((s) => s.is_boarding).map((s) => (
-                      <option key={s.id} value={s.stop_name}>
-                        {s.stop_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
-                    Dropping Point
-                  </label>
-                  <select
-                    value={droppingStop}
-                    onChange={(e) => {
-                      setDroppingStop(e.target.value);
-                      stopsRef.current.droppingStop = e.target.value;
-                    }}
-                    className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-                  >
-                    {stops.filter((s) => s.is_dropping).map((s) => (
-                      <option key={s.id} value={s.stop_name}>
-                        {s.stop_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
 
             <SeatMap
               layout={trip.layout_config}
