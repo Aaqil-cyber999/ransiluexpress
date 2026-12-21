@@ -1,0 +1,491 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, Clock, ShieldCheck, User } from 'lucide-react';
+import { getBookingSessionToken, invokeEdgeFunction, supabase } from '../lib/supabase';
+import { formatColomboDate, formatColomboTime, formatCountdown, formatLkr } from '../lib/format';
+import { BookingStepper } from '../components/BookingStepper';
+import { BusLoader } from '../components/BusLoader';
+import { useAuth } from '../context/AuthContext';
+import type { BookingDetails } from '../types/booking';
+
+const ACTIVE_STATUSES = ['held', 'passenger_pending', 'awaiting_payment'];
+
+export default function CheckoutPage() {
+  const { bookingId } = useParams<{ bookingId: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user, profile } = useAuth();
+  const sessionToken = useMemo(() => getBookingSessionToken(), []);
+
+  const [booking, setBooking] = useState<BookingDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
+  const [holdExpiresAt, setHoldExpiresAt] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'pay_at_boarding' | 'online_pending'>('pay_at_boarding');
+  const [submittingConfirm, setSubmittingConfirm] = useState(false);
+
+  const seatQuery = useMemo(() => {
+    const p = new URLSearchParams();
+    const from = searchParams.get('from');
+    const to = searchParams.get('to');
+    const date = searchParams.get('date');
+    if (from) p.set('from', from);
+    if (to) p.set('to', to);
+    if (date) p.set('date', date);
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!bookingId) return;
+    let mounted = true;
+
+    async function load() {
+      setLoading(true);
+      const { data, error: rpcErr } = await supabase.rpc('get_booking_details', {
+        p_booking_id: bookingId,
+        p_session_token: sessionToken,
+      });
+      if (!mounted) return;
+      setLoading(false);
+      if (rpcErr) {
+        setError(rpcErr.message);
+        return;
+      }
+      if (!data) {
+        setError('Booking not found.');
+        return;
+      }
+      const details = data as BookingDetails;
+      if (details.status === 'confirmed') {
+        navigate(`/ticket/${details.id}`, { replace: true });
+        return;
+      }
+      setBooking(details);
+      if (!ACTIVE_STATUSES.includes(details.status)) {
+        setExpired(true);
+        setError(
+          details.status === 'cancelled'
+            ? 'This seat hold was replaced or cancelled. Please choose your seats again.'
+            : 'Your seat hold has expired. Please choose your seats again.'
+        );
+        return;
+      }
+      if (
+        !details.hold_expires_at ||
+        new Date(details.hold_expires_at).getTime() <= Date.now()
+      ) {
+        setExpired(true);
+        setError('Your seat hold has expired. Please choose your seats again.');
+        return;
+      }
+      setHoldExpiresAt(details.hold_expires_at);
+      setCustomerName(details.customer_name || '');
+      setCustomerPhone(details.customer_phone || '');
+      setCustomerEmail(details.customer_email || '');
+    }
+
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, [bookingId, sessionToken, navigate]);
+
+  useEffect(() => {
+    if (!profile && !user) return;
+    setCustomerName((prev) => prev || profile?.full_name || '');
+    setCustomerPhone((prev) => prev || profile?.phone || '');
+    setCustomerEmail((prev) => prev || profile?.email || user?.email || '');
+  }, [profile, user]);
+
+  useEffect(() => {
+    if (!holdExpiresAt) {
+      setSecondsLeft(0);
+      return;
+    }
+    const updateTimer = () => {
+      const diff = Math.floor((new Date(holdExpiresAt).getTime() - Date.now()) / 1000);
+      if (diff <= 0) {
+        setSecondsLeft(0);
+        setHoldExpiresAt(null);
+        setExpired(true);
+        setError('Your seat hold expired. Please select your seats again.');
+      } else {
+        setSecondsLeft(diff);
+      }
+    };
+    updateTimer();
+    const t = window.setInterval(updateTimer, 1000);
+    return () => window.clearInterval(t);
+  }, [holdExpiresAt]);
+
+  const handleConfirmBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!booking || submittingConfirm || !holdExpiresAt) return;
+
+    if (customerName.trim().length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (customerPhone.trim().length < 7) {
+      setError('Please enter a valid Sri Lankan or international phone number.');
+      return;
+    }
+
+    setError(null);
+    setSubmittingConfirm(true);
+
+    const res = await invokeEdgeFunction<{
+      success: boolean;
+      booking: { booking_id: string; status: string };
+    }>('confirm-booking', {
+      bookingId: booking.id,
+      sessionToken,
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      customerEmail: customerEmail.trim(),
+      passengers: booking.seats.map((s) => ({
+        seat_number: s.seat_number,
+        name: (s.passenger_name || '').trim() || customerName.trim(),
+        gender: s.passenger_gender || '',
+      })),
+      paymentMode: paymentMethod,
+    });
+
+    setSubmittingConfirm(false);
+
+    if (res.error || !res.data?.booking) {
+      setError(res.error || 'Failed to confirm booking.');
+      if (res.code === 'HOLD_EXPIRED') {
+        setHoldExpiresAt(null);
+        setExpired(true);
+      }
+      return;
+    }
+
+    try {
+      sessionStorage.removeItem(`ransilu_hold_${booking.trip_id}`);
+    } catch {
+      // ignore storage error
+    }
+    navigate(`/ticket/${res.data.booking.booking_id}`);
+  };
+
+  if (loading) {
+    return <BusLoader message="Loading your seat hold…" fullScreen />;
+  }
+
+  if (!booking) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-14 text-center">
+        <p className="text-base font-semibold text-[#171717]">{error || 'Unable to load seat hold'}</p>
+        <Link
+          to="/"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-5 py-2.5 text-sm font-medium text-white"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Search
+        </Link>
+      </div>
+    );
+  }
+
+  const seatsLink = `/trips/${booking.trip_id}${seatQuery}`;
+  const subtotal = booking.subtotal_lkr;
+  const serviceFee = booking.service_fee_lkr;
+  const total = booking.total_amount_lkr;
+
+  if (expired) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-14 text-center">
+        <div className="rounded-3xl liquid-glass p-6 space-y-3">
+          <AlertCircle className="mx-auto h-8 w-8 text-red-600" />
+          <h1 className="font-display text-lg font-extrabold text-[#2c3e50]">Seat Hold Expired</h1>
+          <p className="text-xs font-medium text-[#34495e]">
+            {error || 'Your seat hold has expired. Please select your seats again.'}
+          </p>
+          <Link
+            to={seatsLink}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-[#2c3e50] px-5 py-2.5 text-xs font-bold text-[#ecf0f1] transition hover:bg-[#34495e] active:scale-95"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Choose Seats Again
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative min-h-[calc(100vh-5rem)]">
+      <div className="mx-auto max-w-6xl px-4 py-5 pb-16 sm:px-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            to={seatsLink}
+            className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-3.5 py-1.5 text-xs font-bold text-[#2c3e50] transition-all hover:bg-white/60"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Modify Seats</span>
+          </Link>
+
+          {holdExpiresAt && secondsLeft > 0 && (
+            <div
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold backdrop-blur-md ${
+                secondsLeft <= 60
+                  ? 'border-red-300 bg-red-50/90 text-red-700'
+                  : 'border-amber-300 bg-amber-50/90 text-amber-800'
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5" />
+              <span>Seat Hold: {formatCountdown(secondsLeft)}</span>
+            </div>
+          )}
+        </div>
+
+        <BookingStepper currentStep={6} />
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2c3e50]/10 bg-white/70 px-4 py-3 backdrop-blur-md shadow-sm sm:px-5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#34495e]">
+              Booking Ref {booking.booking_ref}
+            </p>
+            <p className="mt-0.5 text-base font-extrabold text-[#2c3e50] sm:text-lg">
+              {booking.trip.origin} → {booking.trip.destination}
+            </p>
+            <p className="mt-0.5 text-[11px] font-medium text-[#34495e]/85">
+              {formatColomboDate(booking.trip.departure_time)} · Departs{' '}
+              {formatColomboTime(booking.trip.departure_time)} · {booking.trip.bus_name} (
+              {booking.trip.bus_type}) · {booking.trip.registration_number}
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#2c3e50] px-4 py-2 text-right text-[#ecf0f1]">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#bdc3c7]">
+              Total Payable
+            </p>
+            <p className="font-display text-lg font-extrabold text-[#FDE68A]">{formatLkr(total)}</p>
+          </div>
+        </div>
+
+        {(booking.boarding_stop || booking.dropping_stop) && (
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {booking.boarding_stop && (
+              <div className="rounded-xl border border-white/70 bg-white/60 px-4 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#34495e]">
+                  Boarding Point
+                </p>
+                <p className="text-xs font-bold text-[#2c3e50]">{booking.boarding_stop}</p>
+              </div>
+            )}
+            {booking.dropping_stop && (
+              <div className="rounded-xl border border-white/70 bg-white/60 px-4 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#34495e]">
+                  Dropping Point
+                </p>
+                <p className="text-xs font-bold text-[#2c3e50]">{booking.dropping_stop}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Unified Single Liquid Glass Checkout Sheet */}
+        <form
+          onSubmit={handleConfirmBooking}
+          className="mt-5 overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.16)] animate-fade-in"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.75fr]">
+            {/* Left: Contact Details + Payment Method */}
+            <div className="p-5 sm:p-8 space-y-6">
+              <div>
+                <div className="flex items-center gap-2">
+                  <User className="h-5 w-5 text-[#2c3e50]" />
+                  <h2 className="font-display text-xl font-extrabold text-[#2c3e50]">
+                    Complete Your Booking
+                  </h2>
+                </div>
+                <p className="mt-0.5 text-xs font-medium text-[#34495e]">
+                  {booking.trip.origin} → {booking.trip.destination} ·{' '}
+                  {formatColomboDate(booking.trip.departure_time)} ·{' '}
+                  {formatColomboTime(booking.trip.departure_time)}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
+                    Primary Passenger / Contact Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="e.g. Kasun Perera"
+                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
+                    Mobile Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="e.g. 077 123 4567"
+                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
+                    Email Address (for e-ticket)
+                  </label>
+                  <input
+                    type="email"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Payment Method Selector */}
+              <div className="border-t border-[#bdc3c7]/60 pt-5 space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#34495e]">
+                  Payment Method
+                </h3>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('pay_at_boarding')}
+                    className={`rounded-2xl border p-3.5 text-left transition-all ${
+                      paymentMethod === 'pay_at_boarding'
+                        ? 'border-[#2c3e50] bg-[#2c3e50] text-[#ecf0f1] shadow-sm'
+                        : 'border-white/80 bg-white/50 text-[#2c3e50] hover:bg-white/80'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold">Pay at Boarding</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          paymentMethod === 'pay_at_boarding'
+                            ? 'bg-emerald-400/20 text-emerald-300'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                      >
+                        Active
+                      </span>
+                    </div>
+                    <p
+                      className={`mt-1 text-[11px] ${
+                        paymentMethod === 'pay_at_boarding' ? 'text-[#bdc3c7]' : 'text-[#34495e]'
+                      }`}
+                    >
+                      Pay cash at the counter or conductor before departure.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('online_pending')}
+                    className={`rounded-2xl border p-3.5 text-left transition-all ${
+                      paymentMethod === 'online_pending'
+                        ? 'border-[#2c3e50] bg-[#2c3e50] text-[#ecf0f1] shadow-sm'
+                        : 'border-white/80 bg-white/50 text-[#2c3e50] hover:bg-white/80'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold">Online Payment</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          paymentMethod === 'online_pending'
+                            ? 'bg-[#FDE68A]/20 text-[#FDE68A]'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        Gateway Ready
+                      </span>
+                    </div>
+                    <p
+                      className={`mt-1 text-[11px] ${
+                        paymentMethod === 'online_pending' ? 'text-[#bdc3c7]' : 'text-[#34495e]'
+                      }`}
+                    >
+                      Card / Bank transfer verified via payment webhook.
+                    </p>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Integrated Dark Slate Summary Column */}
+            <div className="flex flex-col justify-between bg-gradient-to-b from-[#2c3e50] to-[#34495e] p-5 sm:p-8 text-[#ecf0f1]">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-white/15 pb-3">
+                  <h3 className="font-display text-base font-bold text-white">Fare Summary</h3>
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE68A]">
+                    {booking.trip.bus_type}
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  {booking.seats.map((s) => (
+                    <div key={s.seat_number} className="flex items-center justify-between">
+                      <span className="font-medium text-[#ecf0f1]">
+                        Seat #{s.seat_number} ({s.passenger_gender === 'female' ? 'Female ♀' : 'Male ♂'})
+                      </span>
+                      <span className="font-bold text-white">{formatLkr(s.price_lkr)}</span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between text-[#bdc3c7] pt-3 border-t border-white/15">
+                    <span>Subtotal</span>
+                    <span>{formatLkr(subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between text-[#bdc3c7]">
+                    <span>Service Fee</span>
+                    <span>{formatLkr(serviceFee)}</span>
+                  </div>
+                  <div className="flex justify-between text-lg font-extrabold text-[#FDE68A] pt-2">
+                    <span>Total Payable</span>
+                    <span>{formatLkr(total)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submittingConfirm || !holdExpiresAt || secondsLeft <= 0}
+                className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#ecf0f1] text-sm font-extrabold text-[#2c3e50] shadow-md hover:bg-white disabled:opacity-50"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>
+                  {submittingConfirm
+                    ? 'Processing…'
+                    : paymentMethod === 'online_pending'
+                      ? 'Proceed to Payment'
+                      : 'Confirm Reservation'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

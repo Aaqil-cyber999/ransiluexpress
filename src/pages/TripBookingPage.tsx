@@ -1,15 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-  AlertCircle,
-  ArrowLeft,
-  CalendarDays,
-  Clock,
-  Lock,
-  RefreshCw,
-  ShieldCheck,
-  User,
-} from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarDays, Clock, Lock, RefreshCw } from 'lucide-react';
 import {
   getBookingSessionToken,
   invokeEdgeFunction,
@@ -26,7 +17,6 @@ import {
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { SeatMap } from '../components/SeatMap';
-import { useAuth } from '../context/AuthContext';
 import type {
   BookingDetails,
   PassengerInput,
@@ -39,7 +29,6 @@ export default function TripBookingPage() {
   const { tripId } = useParams<{ tripId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
   const sessionToken = useMemo(() => getBookingSessionToken(), []);
 
   const [trip, setTrip] = useState<TripSearchResult | null>(null);
@@ -64,25 +53,21 @@ export default function TripBookingPage() {
   });
   const [holdExpiresAt, setHoldExpiresAt] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
-  const [step, setStep] = useState<'seats' | 'checkout'>('seats');
-
-  // Customer Contact Form
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'pay_at_boarding' | 'online_pending'>('pay_at_boarding');
   const [submittingHold, setSubmittingHold] = useState(false);
-  const [submittingConfirm, setSubmittingConfirm] = useState(false);
 
   const isFetchingRef = useRef(false);
 
-  useEffect(() => {
-    if (profile) {
-      setCustomerName((prev) => prev || profile.full_name || '');
-      setCustomerPhone((prev) => prev || profile.phone || '');
-      setCustomerEmail((prev) => prev || profile.email || user?.email || '');
-    }
-  }, [profile, user]);
+  const searchContextQuery = useMemo(() => {
+    const p = new URLSearchParams();
+    const f = searchParams.get('from');
+    const t = searchParams.get('to');
+    const d = searchParams.get('date');
+    if (f) p.set('from', f);
+    if (t) p.set('to', t);
+    if (d) p.set('date', d);
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  }, [searchParams]);
 
   const fetchSeatMap = useCallback(async () => {
     if (!tripId || isFetchingRef.current) return;
@@ -176,7 +161,6 @@ export default function TripBookingPage() {
                 gender: s.passenger_gender || '',
               }))
             );
-            setStep('checkout');
           } else {
             sessionStorage.removeItem(`ransilu_hold_${tripId}`);
             setActiveBookingId(null);
@@ -242,7 +226,6 @@ export default function TripBookingPage() {
         setHoldExpiresAt(null);
         setActiveBookingId(null);
         if (tripId) sessionStorage.removeItem(`ransilu_hold_${tripId}`);
-        setStep('seats');
         setError('Your 5-minute seat hold expired. Please select your seats again.');
         fetchSeatMap();
       } else {
@@ -347,59 +330,7 @@ export default function TripBookingPage() {
       // ignore storage error
     }
     await fetchSeatMap();
-    setStep('checkout');
-  };
-
-  const handleConfirmBooking = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeBookingId || !trip) return;
-    if (submittingConfirm) return;
-
-    if (customerName.trim().length < 2) {
-      setError('Please enter your full name.');
-      return;
-    }
-    if (customerPhone.trim().length < 7) {
-      setError('Please enter a valid Sri Lankan or international phone number.');
-      return;
-    }
-
-    setError(null);
-    setSubmittingConfirm(true);
-
-    const res = await invokeEdgeFunction<{
-      success: boolean;
-      booking: { booking_id: string; status: string };
-    }>('confirm-booking', {
-      bookingId: activeBookingId,
-      sessionToken,
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      customerEmail: customerEmail.trim(),
-      passengers: selectedSeats.map((s) => ({
-        seat_number: s.seat_number,
-        name: s.name.trim() || customerName.trim(),
-        gender: s.gender,
-      })),
-      paymentMode: paymentMethod,
-    });
-
-    setSubmittingConfirm(false);
-
-    if (res.error || !res.data?.booking) {
-      setError(res.error || 'Failed to confirm booking.');
-      if (res.code === 'HOLD_EXPIRED') {
-        setStep('seats');
-        setHoldExpiresAt(null);
-        setActiveBookingId(null);
-        sessionStorage.removeItem(`ransilu_hold_${trip.trip_id}`);
-        await fetchSeatMap();
-      }
-      return;
-    }
-
-    sessionStorage.removeItem(`ransilu_hold_${trip.trip_id}`);
-    navigate(`/ticket/${res.data.booking.booking_id}`);
+    navigate(`/checkout/${booking_id}${searchContextQuery}`);
   };
 
   if (loading) {
@@ -424,7 +355,6 @@ export default function TripBookingPage() {
   const subtotal = trip.price_lkr * selectedSeats.length;
   const serviceFee = trip.service_fee_lkr * selectedSeats.length;
   const total = subtotal + serviceFee;
-  const stepperStep = step === 'seats' ? (allGendersAssigned ? 4 : 3) : 6;
 
   const searchedFrom = searchParams.get('from') || '';
   const searchedTo = searchParams.get('to') || '';
@@ -459,11 +389,11 @@ export default function TripBookingPage() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => (step === 'checkout' ? setStep('seats') : navigate('/'))}
+          onClick={() => navigate('/')}
           className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-3.5 py-1.5 text-xs font-bold text-[#2c3e50] hover:bg-white/60 transition-all"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>{step === 'checkout' ? 'Modify Seats' : 'Back to Buses'}</span>
+          <span>Back to Buses</span>
         </button>
 
         {holdExpiresAt && secondsLeft > 0 && (
@@ -480,11 +410,10 @@ export default function TripBookingPage() {
         )}
       </div>
 
-      <BookingStepper currentStep={stepperStep} />
+      <BookingStepper currentStep={allGendersAssigned ? 4 : 3} />
 
-      {/* Trip Header Summary — shown only on Seat Selection (merged into Checkout sheet on step 2) */}
-      {step === 'seats' && (
-        <div className="relative mt-3 overflow-hidden rounded-3xl border border-white/25 bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] p-4 sm:p-6 text-white shadow-[0_20px_50px_rgba(15,23,42,0.28)]">
+      {/* Trip Header Summary */}
+      <div className="relative mt-3 overflow-hidden rounded-3xl border border-white/25 bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] p-4 sm:p-6 text-white shadow-[0_20px_50px_rgba(15,23,42,0.28)]">
           {/* Subtle ambient sky & gold accents */}
           <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#38bdf8]/20 blur-3xl" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-12 left-10 h-36 w-36 rounded-full bg-[#fde68a]/15 blur-3xl" />
@@ -519,12 +448,10 @@ export default function TripBookingPage() {
               <p className="font-display text-xl font-extrabold text-[#FDE68A]">{formatLkr(trip.price_lkr)}</p>
             </div>
           </div>
-        </div>
-      )}
+      </div>
 
       {/* Confirm searched details before picking seats */}
-      {step === 'seats' && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-[#2c3e50]/25 bg-white/75 px-4 py-3.5 shadow-sm backdrop-blur-md sm:px-5">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-[#2c3e50]/25 bg-white/75 px-4 py-3.5 shadow-sm backdrop-blur-md sm:px-5">
           <div className="flex min-w-0 items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2c3e50] text-[#FDE68A]">
               <CalendarDays className="h-5 w-5" />
@@ -551,8 +478,7 @@ export default function TripBookingPage() {
             <CalendarDays className="h-3.5 w-3.5" />
             <span>Change Date</span>
           </Link>
-        </div>
-      )}
+      </div>
 
       {error && (
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
@@ -561,8 +487,7 @@ export default function TripBookingPage() {
         </div>
       )}
 
-      {step === 'seats' ? (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start animate-fade-in">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start animate-fade-in">
           {/* Left: Interactive Seat Map Deck */}
           <div className="rounded-3xl liquid-glass p-4 sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -805,7 +730,7 @@ export default function TripBookingPage() {
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#2c3e50] text-sm font-bold text-[#ecf0f1] shadow-md hover:bg-[#34495e] disabled:cursor-not-allowed disabled:opacity-45 transition-all"
               >
                 <Lock className="h-4 w-4" />
-                <span>{submittingHold ? 'Locking Seats…' : 'Hold Seats & Continue'}</span>
+                <span>{submittingHold ? 'Reserving seats…' : 'Details and Pay'}</span>
               </button>
               {selectedSeats.length > 0 && !allGendersAssigned && (
                 <p className="text-center text-[11px] font-bold text-amber-800">
@@ -816,187 +741,6 @@ export default function TripBookingPage() {
             </div>
           </div>
         </div>
-      ) : (
-        /* Unified Single Liquid Glass Checkout Sheet (no 3 stacked cards) */
-        <form
-          onSubmit={handleConfirmBooking}
-          className="mt-5 overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.16)] animate-fade-in"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.75fr]">
-            {/* Left: Contact Details + Payment Method */}
-            <div className="p-5 sm:p-8 space-y-6">
-              <div>
-                <div className="flex items-center gap-2">
-                  <User className="h-5 w-5 text-[#2c3e50]" />
-                  <h2 className="font-display text-xl font-extrabold text-[#2c3e50]">
-                    Complete Your Booking
-                  </h2>
-                </div>
-                <p className="mt-0.5 text-xs font-medium text-[#34495e]">
-                  {trip.origin} → {trip.destination} · {formatColomboDate(trip.departure_time)} · {formatColomboTime(trip.departure_time)}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
-                    Primary Passenger / Contact Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="e.g. Kasun Perera"
-                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
-                    Mobile Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="e.g. 077 123 4567"
-                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
-                    Email Address (for e-ticket)
-                  </label>
-                  <input
-                    type="email"
-                    value={customerEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Payment Method Selector */}
-              <div className="border-t border-[#bdc3c7]/60 pt-5 space-y-2.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#34495e]">
-                  Payment Method
-                </h3>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('pay_at_boarding')}
-                    className={`rounded-2xl border p-3.5 text-left transition-all ${
-                      paymentMethod === 'pay_at_boarding'
-                        ? 'border-[#2c3e50] bg-[#2c3e50] text-[#ecf0f1] shadow-sm'
-                        : 'border-white/80 bg-white/50 text-[#2c3e50] hover:bg-white/80'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold">Pay at Boarding</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          paymentMethod === 'pay_at_boarding'
-                            ? 'bg-emerald-400/20 text-emerald-300'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}
-                      >
-                        Active
-                      </span>
-                    </div>
-                    <p
-                      className={`mt-1 text-[11px] ${
-                        paymentMethod === 'pay_at_boarding' ? 'text-[#bdc3c7]' : 'text-[#34495e]'
-                      }`}
-                    >
-                      Pay cash at the counter or conductor before departure.
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('online_pending')}
-                    className={`rounded-2xl border p-3.5 text-left transition-all ${
-                      paymentMethod === 'online_pending'
-                        ? 'border-[#2c3e50] bg-[#2c3e50] text-[#ecf0f1] shadow-sm'
-                        : 'border-white/80 bg-white/50 text-[#2c3e50] hover:bg-white/80'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold">Online Payment</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          paymentMethod === 'online_pending'
-                            ? 'bg-[#FDE68A]/20 text-[#FDE68A]'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        Gateway Ready
-                      </span>
-                    </div>
-                    <p
-                      className={`mt-1 text-[11px] ${
-                        paymentMethod === 'online_pending' ? 'text-[#bdc3c7]' : 'text-[#34495e]'
-                      }`}
-                    >
-                      Card / Bank transfer verified via payment webhook.
-                    </p>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Right: Integrated Dark Slate Summary Column */}
-            <div className="flex flex-col justify-between bg-gradient-to-b from-[#2c3e50] to-[#34495e] p-5 sm:p-8 text-[#ecf0f1]">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-white/15 pb-3">
-                  <h3 className="font-display text-base font-bold text-white">Fare Summary</h3>
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE68A]">
-                    {trip.bus_type}
-                  </span>
-                </div>
-
-                <div className="space-y-2 text-xs">
-                  {selectedSeats.map((s) => (
-                    <div key={s.seat_number} className="flex items-center justify-between">
-                      <span className="font-medium text-[#ecf0f1]">
-                        Seat #{s.seat_number} ({s.gender === 'female' ? 'Female ♀' : 'Male ♂'})
-                      </span>
-                      <span className="font-bold text-white">{formatLkr(trip.price_lkr)}</span>
-                    </div>
-                  ))}
-                  <div className="flex justify-between text-[#bdc3c7] pt-3 border-t border-white/15">
-                    <span>Service Fee</span>
-                    <span>{formatLkr(serviceFee)}</span>
-                  </div>
-                  <div className="flex justify-between text-lg font-extrabold text-[#FDE68A] pt-2">
-                    <span>Total Payable</span>
-                    <span>{formatLkr(total)}</span>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={submittingConfirm}
-                className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#ecf0f1] text-sm font-extrabold text-[#2c3e50] shadow-md hover:bg-white disabled:opacity-50"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                <span>
-                  {submittingConfirm
-                    ? 'Processing…'
-                    : paymentMethod === 'online_pending'
-                      ? 'Proceed to Payment'
-                      : 'Confirm Reservation'}
-                </span>
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
 
       {/* Gender Selection Popup Modal when clicking a seat — Translucent Liquid Glass */}
       {genderModalSeat && (
@@ -1054,7 +798,7 @@ export default function TripBookingPage() {
       )}
 
       {/* Sticky Mobile Seat Summary Bar */}
-      {step === 'seats' && selectedSeats.length > 0 && (
+      {selectedSeats.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/60 liquid-glass px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden no-print">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="min-w-0">
@@ -1070,7 +814,7 @@ export default function TripBookingPage() {
               className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#2c3e50] px-5 text-sm font-semibold text-[#ecf0f1] disabled:opacity-50"
             >
               <Lock className="h-3.5 w-3.5" />
-              <span>{submittingHold ? 'Locking…' : allGendersAssigned ? 'Continue' : 'Pick Gender'}</span>
+              <span>{submittingHold ? 'Please wait…' : allGendersAssigned ? 'Details & Pay' : 'Pick Gender'}</span>
             </button>
           </div>
         </div>
