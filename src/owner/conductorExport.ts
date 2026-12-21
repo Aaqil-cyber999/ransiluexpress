@@ -77,9 +77,9 @@ export function printConductorSheet(sheet: ConductorTripSheet): void {
 
   const html = `
   <div style="font-family:Inter,Segoe UI,Arial,sans-serif;max-width:780px;margin:0 auto;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;">
-    <div style="background:linear-gradient(135deg,#8B3A52,#C2727E);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;">
+    <div style="background:linear-gradient(135deg,#022B3A,#1F7A8C);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;">
       <div>
-        <div style="font-size:11px;letter-spacing:2px;font-weight:800;color:#FDE3D5;text-transform:uppercase;">Ransilu Express</div>
+        <div style="font-size:11px;letter-spacing:2px;font-weight:800;color:#BFDBF7;text-transform:uppercase;">Ransilu Express</div>
         <div style="font-size:20px;font-weight:800;margin-top:2px;">Conductor Passenger Manifest</div>
         <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">Bus: ${escapeHtml(sheet.bus)}</div>
       </div>
@@ -161,9 +161,9 @@ export function exportOwnerBookingsPdf(
 
   const html = `
   <div style="font-family:Inter,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;">
-    <div style="background:linear-gradient(135deg,#8B3A52,#C2727E);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;">
+    <div style="background:linear-gradient(135deg,#022B3A,#1F7A8C);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;">
       <div>
-        <div style="font-size:11px;letter-spacing:2px;font-weight:800;color:#FDE3D5;text-transform:uppercase;">Ransilu Express · Owner Report</div>
+        <div style="font-size:11px;letter-spacing:2px;font-weight:800;color:#BFDBF7;text-transform:uppercase;">Ransilu Express · Owner Report</div>
         <div style="font-size:21px;font-weight:800;margin-top:2px;">${escapeHtml(title)}</div>
         <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">${escapeHtml(subtitle)}</div>
       </div>

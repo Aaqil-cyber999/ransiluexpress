@@ -1,23 +1,23 @@
 import type { ReactNode } from 'react';
 import { RefreshCw, X } from 'lucide-react';
 
-export const mCard = 'rounded-2xl border border-[#ECC8CF]/75 bg-white/78 p-4 backdrop-blur-xl shadow-[0_6px_22px_rgba(139,58,82,0.08)]';
+export const mCard = 'rounded-2xl border border-[#BFDBF7] bg-white/95 p-4 shadow-[0_6px_22px_rgba(2,43,58,0.08)]';
 export const mInput =
-  'h-11 w-full rounded-xl border border-[#E8C5CC] bg-white/90 px-3.5 text-sm text-[#4A1F2D] placeholder:text-[#A37683] focus:border-[#8B3A52] focus:outline-none focus:ring-2 focus:ring-[#8B3A52]/15';
+  'h-11 w-full rounded-xl border border-[#BFDBF7] bg-white px-3.5 text-sm text-[#022B3A] placeholder:text-[#1F7A8C]/55 focus:border-[#1F7A8C] focus:outline-none focus:ring-2 focus:ring-[#1F7A8C]/15';
 export const mSelect = mInput + ' pr-8';
 export const mTextarea =
-  'w-full rounded-xl border border-[#E8C5CC] bg-white/90 px-3.5 py-2.5 text-sm text-[#4A1F2D] placeholder:text-[#A37683] focus:border-[#8B3A52] focus:outline-none focus:ring-2 focus:ring-[#8B3A52]/15';
-export const mLabel = 'mb-1 block text-[10px] font-bold uppercase tracking-wide text-[#8B5A68]';
+  'w-full rounded-xl border border-[#BFDBF7] bg-white px-3.5 py-2.5 text-sm text-[#022B3A] placeholder:text-[#1F7A8C]/55 focus:border-[#1F7A8C] focus:outline-none focus:ring-2 focus:ring-[#1F7A8C]/15';
+export const mLabel = 'mb-1 block text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]';
 export const mBtn =
-  'inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#8B3A52] to-[#B05A72] px-4 text-sm font-semibold text-white transition hover:brightness-105 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] px-4 text-sm font-semibold text-white transition hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
 export const mBtnGhost =
-  'inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#E8C5CC] bg-[#FFF5F0] px-4 text-sm font-semibold text-[#6E2D41] transition hover:bg-[#FCE8DF] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#BFDBF7] bg-[#E1E5F2]/60 px-4 text-sm font-semibold text-[#022B3A] transition hover:bg-[#BFDBF7]/50 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
 export const mBtnDanger =
-  'inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5A9B5] bg-[#FCE8EC] px-4 text-sm font-semibold text-[#8B243D] transition hover:bg-[#F9D5DD] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
 export const mBtnSmall =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#8B3A52] px-3 text-xs font-semibold text-white transition hover:bg-[#9E4660] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#1F7A8C] px-3 text-xs font-semibold text-white transition hover:bg-[#022B3A] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
 export const mBtnSmallGhost =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E8C5CC] bg-[#FFF5F0] px-3 text-xs font-semibold text-[#6E2D41] transition hover:bg-[#FCE8DF] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#BFDBF7] bg-[#E1E5F2]/60 px-3 text-xs font-semibold text-[#022B3A] transition hover:bg-[#BFDBF7]/50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50';
 
 export function MSectionTitle({ title, action }: { title: string; action?: ReactNode }) {
   return (
@@ -43,8 +43,8 @@ export function MChip({
       onClick={onClick}
       className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 ${
         active
-          ? 'bg-gradient-to-r from-[#8B3A52] to-[#B05A72] text-white shadow-sm'
-          : 'border border-[#E8C5CC] bg-white/80 text-[#6E2D41] hover:bg-[#FCEEE7]'
+          ? 'bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] text-white shadow-sm'
+          : 'border border-[#BFDBF7] bg-white text-[#022B3A] hover:bg-[#BFDBF7]/40'
       }`}
     >
       {children}

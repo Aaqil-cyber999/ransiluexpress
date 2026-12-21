@@ -298,64 +298,64 @@ export function OwnerHome({
       <MError message={error} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl bg-gradient-to-br from-[#9C445D] to-[#C26A7E] p-4 text-white shadow-[0_10px_24px_rgba(156,68,93,0.22)]">
+        <div className="rounded-2xl bg-gradient-to-br from-[#022B3A] to-[#1F7A8C] p-4 text-white shadow-[0_10px_24px_rgba(2,43,58,0.2)]">
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-              <TrendingUp className="h-4 w-4 text-white" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
+              <TrendingUp className="h-4 w-4 text-[#BFDBF7]" />
             </span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">Today</span>
+            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#E1E5F2]">Today</span>
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.todayMoney)}</p>
-          <p className="text-[11px] font-semibold text-[#FFEFE7]">Money received</p>
-          <p className="mt-0.5 text-[10px] text-[#FFE2D6]">{formatLkr(data.monthMoney)} this month</p>
+          <p className="text-[11px] font-semibold text-[#BFDBF7]">Money received</p>
+          <p className="mt-0.5 text-[10px] text-[#E1E5F2]/85">{formatLkr(data.monthMoney)} this month</p>
         </div>
 
         <button
           type="button"
           onClick={() => onOpenTab('bookings')}
-          className="rounded-2xl border border-[#ECC3C9] bg-gradient-to-br from-[#FFE8DC] to-[#F8C8BE] p-4 text-left text-[#4A1F2D] shadow-[0_8px_22px_rgba(156,68,93,0.12)] transition hover:brightness-[0.98] active:scale-[0.98]"
+          className="rounded-2xl border border-[#BFDBF7] bg-white p-4 text-left text-[#022B3A] shadow-[0_8px_22px_rgba(2,43,58,0.08)] transition hover:bg-[#E1E5F2]/40 active:scale-[0.98]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/75">
-              <Ticket className="h-4 w-4 text-[#8B3A52]" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#BFDBF7]/60">
+              <Ticket className="h-4 w-4 text-[#022B3A]" />
             </span>
-            <ArrowRight className="h-4 w-4 text-[#8B3A52]" />
+            <ArrowRight className="h-4 w-4 text-[#1F7A8C]" />
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{data.todaysBookings}</p>
-          <p className="text-[11px] font-semibold text-[#6E2D41]">Bookings today</p>
-          <p className="mt-0.5 text-[10px] text-[#8B5A68]">Tap to open bookings</p>
+          <p className="text-[11px] font-semibold text-[#1F7A8C]">Bookings today</p>
+          <p className="mt-0.5 text-[10px] text-[#022B3A]/60">Tap to open bookings</p>
         </button>
 
-        <div className="rounded-2xl bg-gradient-to-br from-[#B86174] to-[#E29A86] p-4 text-white shadow-[0_10px_24px_rgba(184,97,116,0.22)]">
+        <div className="rounded-2xl bg-gradient-to-br from-[#1F7A8C] to-[#022B3A] p-4 text-white shadow-[0_10px_24px_rgba(31,122,140,0.22)]">
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-              <Wallet className="h-4 w-4 text-white" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
+              <Wallet className="h-4 w-4 text-[#BFDBF7]" />
             </span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">{data.unpaidCount} unpaid</span>
+            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#E1E5F2]">{data.unpaidCount} unpaid</span>
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.unpaidAmount)}</p>
-          <p className="text-[11px] font-semibold text-[#FFF2EB]">Still to be paid</p>
-          <p className="mt-0.5 text-[10px] text-[#FFE8DD]">Collect on boarding</p>
+          <p className="text-[11px] font-semibold text-[#BFDBF7]">Still to be paid</p>
+          <p className="mt-0.5 text-[10px] text-[#E1E5F2]/85">Collect on boarding</p>
         </div>
 
         <button
           type="button"
           onClick={() => onOpenTab('trips')}
-          className="rounded-2xl border border-[#ECC3C9] bg-gradient-to-br from-[#F9E1E5] to-[#FFE9DC] p-4 text-left text-[#4A1F2D] shadow-[0_8px_22px_rgba(156,68,93,0.12)] transition hover:brightness-[0.98] active:scale-[0.98]"
+          className="rounded-2xl border border-[#BFDBF7] bg-[#BFDBF7]/45 p-4 text-left text-[#022B3A] shadow-[0_8px_22px_rgba(2,43,58,0.08)] transition hover:bg-[#BFDBF7]/65 active:scale-[0.98]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/75">
-              <CalendarClock className="h-4 w-4 text-[#8B3A52]" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white">
+              <CalendarClock className="h-4 w-4 text-[#1F7A8C]" />
             </span>
-            <ArrowRight className="h-4 w-4 text-[#8B3A52]" />
+            <ArrowRight className="h-4 w-4 text-[#022B3A]" />
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">
             {data.todayTrips.length > 0 ? data.todayTrips.length : data.upcoming.length}
           </p>
-          <p className="text-[11px] font-semibold text-[#6E2D41]">
+          <p className="text-[11px] font-semibold text-[#1F7A8C]">
             {data.todayTrips.length > 0 ? "Today's trips" : 'Upcoming trips'}
           </p>
-          <p className="mt-0.5 text-[10px] text-[#8B5A68]">See trips &amp; seat counts</p>
+          <p className="mt-0.5 text-[10px] text-[#022B3A]/65">See trips &amp; seat counts</p>
         </button>
       </div>
 
@@ -365,25 +365,25 @@ export function OwnerHome({
           type="button"
           disabled={exportingPdf}
           onClick={() => onExportPdf?.()}
-          className="flex items-center justify-center gap-2 rounded-2xl border border-[#DFB2BC] bg-gradient-to-r from-[#8B3A52] to-[#B55E74] px-3 py-3 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[0.97] disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] px-3 py-3 text-xs font-extrabold text-white shadow-sm transition hover:brightness-110 active:scale-[0.97] disabled:opacity-60"
         >
-          <FileDown className="h-4 w-4 shrink-0 text-[#FDE3D5]" />
+          <FileDown className="h-4 w-4 shrink-0 text-[#BFDBF7]" />
           <span className="truncate">{exportingPdf ? 'Exporting…' : 'Export PDF'}</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenTab('bookings')}
-          className="flex items-center justify-center gap-2 rounded-2xl border border-[#EBC4CC] bg-white/80 px-3 py-3 text-xs font-extrabold text-[#6E2D41] shadow-2xs backdrop-blur-md transition hover:bg-[#FFF1EA] active:scale-[0.97]"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-[#BFDBF7] bg-white px-3 py-3 text-xs font-extrabold text-[#022B3A] shadow-2xs transition hover:bg-[#E1E5F2]/60 active:scale-[0.97]"
         >
-          <Ticket className="h-4 w-4 shrink-0 text-[#9C445D]" />
+          <Ticket className="h-4 w-4 shrink-0 text-[#1F7A8C]" />
           <span className="truncate">Bookings</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenTab('buses')}
-          className="flex items-center justify-center gap-2 rounded-2xl border border-[#EBC4CC] bg-white/80 px-3 py-3 text-xs font-extrabold text-[#6E2D41] shadow-2xs backdrop-blur-md transition hover:bg-[#FFF1EA] active:scale-[0.97]"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-[#BFDBF7] bg-white px-3 py-3 text-xs font-extrabold text-[#022B3A] shadow-2xs transition hover:bg-[#E1E5F2]/60 active:scale-[0.97]"
         >
-          <Bus className="h-4 w-4 shrink-0 text-[#9C445D]" />
+          <Bus className="h-4 w-4 shrink-0 text-[#1F7A8C]" />
           <span className="truncate">Buses On/Off</span>
         </button>
       </div>

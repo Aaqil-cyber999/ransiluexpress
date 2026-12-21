@@ -181,25 +181,25 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
 
   return (
     <div
-      className="min-h-screen text-[#4A1F2D]"
+      className="min-h-screen text-[#022B3A]"
       style={{
         background:
-          'linear-gradient(160deg, #FFF7F2 0%, #FFEAE0 45%, #F8DFE5 100%)',
+          'linear-gradient(160deg, #FFFFFF 0%, #E1E5F2 45%, #BFDBF7 100%)',
       }}
     >
       <div className="flex min-h-screen flex-col">
-        {/* Soft Light Burgundy & Peach Header */}
-        <header className="sticky top-0 z-30 border-b border-[#E8C5CC]/70 bg-gradient-to-r from-[#F9E3E7]/95 via-[#FDE8DC]/95 to-[#F7D7DF]/95 pt-[env(safe-area-inset-top)] text-[#4A1F2D] shadow-[0_6px_22px_rgba(139,58,82,0.08)] backdrop-blur-xl">
+        {/* Coolors Palette Header (#022B3A · #1F7A8C · #BFDBF7 · #E1E5F2 · #FFFFFF) */}
+        <header className="sticky top-0 z-30 border-b border-[#BFDBF7]/40 bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] pt-[env(safe-area-inset-top)] text-white shadow-[0_8px_24px_rgba(2,43,58,0.2)]">
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#9C445D] to-[#C87586] text-[#FFF4EE] shadow-sm">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#BFDBF7] text-[#022B3A] shadow-sm">
                 <Bus className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#9C445D]">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#BFDBF7]">
                   Ransilu Express · Owner
                 </p>
-                <h1 className="truncate text-[17px] font-extrabold leading-tight tracking-tight text-[#4A1F2D]">
+                <h1 className="truncate text-[17px] font-extrabold leading-tight tracking-tight text-white">
                   {headerLabel}
                 </h1>
               </div>
@@ -209,17 +209,17 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
               <button
                 type="button"
                 onClick={openPdfSheet}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8B3A52] to-[#B55E74] px-3.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-95"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-extrabold text-[#022B3A] shadow-sm transition hover:bg-[#E1E5F2] active:scale-95"
                 title="Export bookings as PDF with route filter"
               >
-                <FileDown className="h-3.5 w-3.5 text-[#FDE3D5]" />
+                <FileDown className="h-3.5 w-3.5 text-[#1F7A8C]" />
                 <span>Export PDF</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setTab('more')}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DFB6BE] bg-[#FFF5F0] text-xs font-extrabold text-[#6E2D41] transition hover:bg-[#FDE4D8] active:scale-90"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#BFDBF7]/60 bg-white/15 text-xs font-extrabold text-white transition hover:bg-white/25 active:scale-90"
                 aria-label="Account and more"
                 title={profile.full_name || profile.email}
               >
@@ -245,11 +245,11 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
           {tab === 'buses' && <OwnerBuses profile={profile} onBack={() => setTab('more')} />}
         </main>
 
-        {/* Floating Light Burgundy & Peach Bottom Navigation Pill */}
+        {/* Floating Bottom Navigation Pill */}
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <nav
             aria-label="Owner sections"
-            className="pointer-events-auto flex w-full max-w-lg items-center gap-0.5 rounded-full border border-[#E6C0C8] bg-gradient-to-r from-[#FFF5F0]/95 via-[#FCE6E2]/95 to-[#F8DFE5]/95 p-1.5 text-[#7A4454] shadow-[0_14px_38px_rgba(139,58,82,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl"
+            className="pointer-events-auto flex w-full max-w-lg items-center gap-0.5 rounded-full border border-[#BFDBF7]/30 bg-gradient-to-r from-[#022B3A]/95 to-[#1F7A8C]/95 p-1.5 text-[#E1E5F2] shadow-[0_16px_42px_rgba(2,43,58,0.34),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-xl"
           >
             {TABS.map((t) => {
               const Icon = t.icon;
@@ -262,8 +262,8 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
                   aria-current={active ? 'page' : undefined}
                   className={`${pillBase} ${
                     active
-                      ? 'bg-gradient-to-r from-[#8B3A52] to-[#B55E74] text-white shadow-[0_4px_14px_rgba(139,58,82,0.3)]'
-                      : 'text-[#7A4454] hover:bg-white/70 hover:text-[#4A1F2D]'
+                      ? 'bg-[#BFDBF7] text-[#022B3A] shadow-[0_4px_14px_rgba(191,219,247,0.35)]'
+                      : 'text-[#E1E5F2] hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Icon className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" strokeWidth={active ? 2.5 : 2} />
@@ -289,7 +289,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
             <div className="space-y-4">
               {/* 1. Select Route */}
               <div>
-                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#8B5A68]">
+                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#1F7A8C]">
                   1. Select Route
                 </p>
                 <div className="space-y-1.5">
@@ -298,19 +298,19 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
                     onClick={() => setSelectedRouteId('all')}
                     className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition ${
                       selectedRouteId === 'all'
-                        ? 'border-[#9C445D] bg-gradient-to-r from-[#FCE8EC] to-[#FFF0E8] text-[#6E2D41] ring-2 ring-[#9C445D]/15'
-                        : 'border-[#EDD0D6] bg-white text-[#5E3240] hover:bg-[#FFF5F0]'
+                        ? 'border-[#1F7A8C] bg-[#BFDBF7]/45 text-[#022B3A] ring-2 ring-[#1F7A8C]/15'
+                        : 'border-[#E1E5F2] bg-white text-[#022B3A] hover:bg-[#E1E5F2]/50'
                     }`}
                   >
                     <span className="flex items-center gap-2">
-                      <MapPin className="h-3.5 w-3.5" />
+                      <MapPin className="h-3.5 w-3.5 text-[#1F7A8C]" />
                       All Routes Combined
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <span className="rounded-full bg-[#FCE8DF] px-2 py-0.5 text-[10px] font-extrabold text-[#6E2D41]">
+                      <span className="rounded-full bg-[#E1E5F2] px-2 py-0.5 text-[10px] font-extrabold text-[#022B3A]">
                         {allBookings.length}
                       </span>
-                      {selectedRouteId === 'all' && <Check className="h-4 w-4 text-[#8B3A52]" />}
+                      {selectedRouteId === 'all' && <Check className="h-4 w-4 text-[#1F7A8C]" />}
                     </span>
                   </button>
 
@@ -324,19 +324,19 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
                         onClick={() => setSelectedRouteId(r.id)}
                         className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition ${
                           active
-                            ? 'border-[#9C445D] bg-gradient-to-r from-[#FCE8EC] to-[#FFF0E8] text-[#6E2D41] ring-2 ring-[#9C445D]/15'
-                            : 'border-[#EDD0D6] bg-white text-[#5E3240] hover:bg-[#FFF5F0]'
+                            ? 'border-[#1F7A8C] bg-[#BFDBF7]/45 text-[#022B3A] ring-2 ring-[#1F7A8C]/15'
+                            : 'border-[#E1E5F2] bg-white text-[#022B3A] hover:bg-[#E1E5F2]/50'
                         }`}
                       >
                         <span className="flex items-center gap-2 truncate">
-                          <Bus className="h-3.5 w-3.5 shrink-0" />
+                          <Bus className="h-3.5 w-3.5 shrink-0 text-[#1F7A8C]" />
                           <span className="truncate">{r.label}</span>
                         </span>
                         <span className="flex items-center gap-1.5">
-                          <span className="rounded-full bg-[#FCE8DF] px-2 py-0.5 text-[10px] font-extrabold text-[#6E2D41]">
+                          <span className="rounded-full bg-[#E1E5F2] px-2 py-0.5 text-[10px] font-extrabold text-[#022B3A]">
                             {count}
                           </span>
-                          {active && <Check className="h-4 w-4 text-[#8B3A52]" />}
+                          {active && <Check className="h-4 w-4 text-[#1F7A8C]" />}
                         </span>
                       </button>
                     );
@@ -346,7 +346,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
 
               {/* 2. Date Filter */}
               <div>
-                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#8B5A68]">
+                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#1F7A8C]">
                   2. Journey Date
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -363,8 +363,8 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
                       onClick={() => setDateFilter(opt.id)}
                       className={`h-9 rounded-xl border text-xs font-bold transition ${
                         dateFilter === opt.id
-                          ? 'border-[#8B3A52] bg-[#8B3A52] text-white'
-                          : 'border-[#EDD0D6] bg-white text-[#6E2D41] hover:bg-[#FFF5F0]'
+                          ? 'border-[#022B3A] bg-[#022B3A] text-white'
+                          : 'border-[#BFDBF7] bg-white text-[#022B3A] hover:bg-[#E1E5F2]/60'
                       }`}
                     >
                       {opt.label}
@@ -376,14 +376,14 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
                     type="date"
                     value={customDate}
                     onChange={(e) => setCustomDate(e.target.value)}
-                    className="mt-2 h-10 w-full rounded-xl border border-[#E8C5CC] bg-white px-3 text-xs font-semibold text-[#4A1F2D] focus:border-[#8B3A52] focus:outline-none"
+                    className="mt-2 h-10 w-full rounded-xl border border-[#BFDBF7] bg-white px-3 text-xs font-semibold text-[#022B3A] focus:border-[#1F7A8C] focus:outline-none"
                   />
                 )}
               </div>
 
               {/* 3. Payment Filter */}
               <div>
-                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#8B5A68]">
+                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#1F7A8C]">
                   3. Payment Status
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -400,8 +400,8 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
                       onClick={() => setPayFilter(opt.id)}
                       className={`h-9 rounded-xl border text-xs font-bold transition ${
                         payFilter === opt.id
-                          ? 'border-[#B55E74] bg-[#B55E74] text-white'
-                          : 'border-[#EDD0D6] bg-white text-[#6E2D41] hover:bg-[#FFF5F0]'
+                          ? 'border-[#1F7A8C] bg-[#1F7A8C] text-white'
+                          : 'border-[#BFDBF7] bg-white text-[#022B3A] hover:bg-[#E1E5F2]/60'
                       }`}
                     >
                       {opt.label}
@@ -415,9 +415,9 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
                 type="button"
                 disabled={filteredBookings.length === 0}
                 onClick={handleGeneratePdf}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#8B3A52] via-[#A44D66] to-[#C2727E] text-sm font-extrabold text-white shadow-md transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] text-sm font-extrabold text-white shadow-md transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <FileDown className="h-4 w-4 text-[#FDE3D5]" />
+                <FileDown className="h-4 w-4 text-[#BFDBF7]" />
                 <span>
                   {filteredBookings.length === 0
                     ? 'No matching bookings'

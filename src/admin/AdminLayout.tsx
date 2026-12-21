@@ -92,41 +92,44 @@ export function AdminLayout({ profile, onSignOut, children }: { profile: UserPro
   const isMoreActive = secondaryItems.some((i) => location.pathname.startsWith(i.to));
 
   const pillBase = 'relative flex flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[9px] font-bold transition-all duration-200 active:scale-90 sm:min-w-[68px] sm:px-3.5 sm:text-[10px]';
-  const pillActive = 'bg-[#FBBF24] text-[#0B1F3A] shadow-[0_4px_14px_rgba(251,191,36,0.35)]';
-  const pillIdle = 'text-slate-300 hover:bg-white/10 hover:text-white';
+  const pillActive = 'bg-[#BFDBF7] text-[#022B3A] shadow-[0_4px_14px_rgba(191,219,247,0.38)]';
+  const pillIdle = 'text-[#E1E5F2] hover:bg-white/10 hover:text-white';
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800">
+    <div
+      className="min-h-screen text-[#022B3A]"
+      style={{ background: 'linear-gradient(160deg, #FFFFFF 0%, #E1E5F2 50%, #BFDBF7 100%)' }}
+    >
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/85 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[#BFDBF7]/40 bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] px-4 text-white shadow-[0_6px_20px_rgba(2,43,58,0.18)] backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Link to="/admin" className="flex shrink-0 items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B1F3A] text-[#FBBF24]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#BFDBF7] text-[#022B3A]">
                 <Bus className="h-5 w-5" />
               </span>
               <span className="hidden leading-tight sm:block">
-                <span className="block text-sm font-extrabold tracking-tight text-slate-900">Ransilu Express</span>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-amber-600">Admin Console</span>
+                <span className="block text-sm font-extrabold tracking-tight text-white">Ransilu Express</span>
+                <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#BFDBF7]">Admin Console</span>
               </span>
             </Link>
-            <span className="hidden h-8 w-px bg-slate-200 sm:block" />
-            <h1 className="truncate text-base font-extrabold tracking-tight text-slate-900">{current?.label || 'Admin'}</h1>
+            <span className="hidden h-8 w-px bg-white/25 sm:block" />
+            <h1 className="truncate text-base font-extrabold tracking-tight text-white">{current?.label || 'Admin'}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 md:inline-flex">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+            <span className="hidden items-center gap-1.5 rounded-full border border-[#BFDBF7]/40 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white md:inline-flex">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#BFDBF7]" />
               {profile.full_name || profile.email}
             </span>
             <Link
               to="/"
-              className="hidden items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-95 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-xl border border-[#BFDBF7]/50 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20 active:scale-95 sm:inline-flex"
             >
               <ExternalLink className="h-3.5 w-3.5" /> View website
             </Link>
             <button
               type="button"
               onClick={onSignOut}
-              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 active:scale-95"
+              className="rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-[#022B3A] transition hover:bg-[#E1E5F2] active:scale-95"
             >
               Sign out
             </button>

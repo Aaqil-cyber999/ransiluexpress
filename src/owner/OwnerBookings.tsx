@@ -470,19 +470,19 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
       {/* Quick summary */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#8B5A68]">Today</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#4A1F2D]">{stats.today}</p>
-          <p className="text-[10px] text-[#8B5A68]">new bookings</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Today</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{stats.today}</p>
+          <p className="text-[10px] text-[#022B3A]/60">new bookings</p>
         </div>
         <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#8B5A68]">Upcoming</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#4A1F2D]">{stats.upcoming}</p>
-          <p className="text-[10px] text-[#8B5A68]">confirmed trips</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Upcoming</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{stats.upcoming}</p>
+          <p className="text-[10px] text-[#022B3A]/60">confirmed trips</p>
         </div>
         <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#8B5A68]">Payment due</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#9C445D]">{stats.unpaid}</p>
-          <p className="text-[10px] text-[#8B5A68]">unpaid bookings</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Payment due</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#1F7A8C]">{stats.unpaid}</p>
+          <p className="text-[10px] text-[#022B3A]/60">unpaid bookings</p>
         </div>
       </div>
 
@@ -490,7 +490,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
       <div className={`${mCard} space-y-3`}>
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9C6B78]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1F7A8C]" />
             <input
               className={`${mInput} pl-10`}
               placeholder="Search ref, name, phone, seat or bus…"
@@ -503,17 +503,17 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
             onClick={() => setScanOpen(true)}
             aria-label="Scan ticket QR"
             title="Scan ticket QR"
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#E8C5CC] bg-[#FFF5F0] px-3 text-xs font-semibold text-[#6E2D41] transition hover:bg-[#FCE8DF] active:scale-95"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#BFDBF7] bg-[#E1E5F2]/60 px-3 text-xs font-semibold text-[#022B3A] transition hover:bg-[#BFDBF7]/60 active:scale-95"
           >
-            <QrCode className="h-4 w-4" />
+            <QrCode className="h-4 w-4 text-[#1F7A8C]" />
             <span className="hidden sm:inline">Scan</span>
           </button>
           <button
             type="button"
             onClick={openExport}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#8B3A52] to-[#B55E74] px-3.5 text-xs font-semibold text-white transition hover:brightness-105 active:scale-95"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] px-3.5 text-xs font-semibold text-white transition hover:brightness-110 active:scale-95"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5 text-[#BFDBF7]" />
             <span className="hidden sm:inline">Sheet</span>
           </button>
           <MRefresh onClick={() => load(true)} busy={refreshing} />
@@ -525,7 +525,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
             <label className={mLabel}>Journey Date</label>
             <div className="flex items-center gap-1.5">
               <div className="relative min-w-0 flex-1">
-                <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9C6B78]" />
+                <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#1F7A8C]" />
                 <input
                   type="date"
                   value={dateFilter}
@@ -538,8 +538,8 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
                 onClick={() => setDateFilter(dateFilter === todayYmd ? '' : todayYmd)}
                 className={`h-10 shrink-0 rounded-xl border px-2.5 text-[11px] font-bold transition ${
                   dateFilter === todayYmd
-                    ? 'border-[#8B3A52] bg-[#8B3A52] text-white'
-                    : 'border-[#E8C5CC] bg-[#FFF5F0] text-[#6E2D41] hover:bg-[#FCE8DF]'
+                    ? 'border-[#1F7A8C] bg-[#1F7A8C] text-white'
+                    : 'border-[#BFDBF7] bg-[#E1E5F2]/60 text-[#022B3A] hover:bg-[#BFDBF7]/60'
                 }`}
               >
                 Today
@@ -549,8 +549,8 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
                 onClick={() => setDateFilter(dateFilter === tomorrowYmd ? '' : tomorrowYmd)}
                 className={`h-10 shrink-0 rounded-xl border px-2.5 text-[11px] font-bold transition ${
                   dateFilter === tomorrowYmd
-                    ? 'border-[#8B3A52] bg-[#8B3A52] text-white'
-                    : 'border-[#E8C5CC] bg-[#FFF5F0] text-[#6E2D41] hover:bg-[#FCE8DF]'
+                    ? 'border-[#1F7A8C] bg-[#1F7A8C] text-white'
+                    : 'border-[#BFDBF7] bg-[#E1E5F2]/60 text-[#022B3A] hover:bg-[#BFDBF7]/60'
                 }`}
               >
                 Tmrw
@@ -562,7 +562,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
           <div>
             <label className={mLabel}>Bus Name</label>
             <div className="relative">
-              <Bus className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9C6B78]" />
+              <Bus className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#1F7A8C]" />
               <select
                 value={busFilter}
                 onChange={(e) => setBusFilter(e.target.value)}
@@ -584,7 +584,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-1 rounded-xl border border-[#E8C5CC] bg-[#FCE8EC] px-3 text-xs font-bold text-[#6E2D41] hover:bg-[#F7D7DF]"
+                className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-1 rounded-xl border border-[#BFDBF7] bg-[#BFDBF7]/40 px-3 text-xs font-bold text-[#022B3A] hover:bg-[#BFDBF7]/70"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Clear</span>
@@ -627,15 +627,15 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
           {groupedByDate.map((group) => (
             <section key={group.ymd} className="space-y-2.5">
               {/* Day Group Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ECC8CF] bg-gradient-to-r from-[#FCE8EC] to-[#FFF2EA] px-3.5 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#BFDBF7] bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] px-3.5 py-2 text-white shadow-2xs">
                 <div className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-[#8B3A52]" />
-                  <h3 className="text-xs font-extrabold text-[#4A1F2D]">{group.label}</h3>
-                  <span className="rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-bold text-[#8B3A52]">
+                  <CalendarDays className="h-4 w-4 text-[#BFDBF7]" />
+                  <h3 className="text-xs font-extrabold text-white">{group.label}</h3>
+                  <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#E1E5F2]">
                     {group.items.length} booking{group.items.length === 1 ? '' : 's'}
                   </span>
                 </div>
-                <span className="text-xs font-extrabold text-[#6E2D41]">{formatLkr(group.totalLkr)}</span>
+                <span className="text-xs font-extrabold text-[#BFDBF7]">{formatLkr(group.totalLkr)}</span>
               </div>
 
               <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
@@ -649,37 +649,37 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
                       key={b.id}
                       type="button"
                       onClick={() => openBooking(b)}
-                      className={`${mCard} block w-full text-left transition hover:border-[#C98595] active:scale-[0.99]`}
+                      className={`${mCard} block w-full text-left transition hover:border-[#1F7A8C] active:scale-[0.99]`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="font-mono text-[13px] font-bold tracking-tight text-[#4A1F2D]">{b.booking_ref}</p>
-                          <p className="mt-0.5 truncate text-xs font-semibold text-[#5E3240]">{b.customer_name || '—'}</p>
-                          <p className="flex items-center gap-1 text-[11px] text-[#8B5A68]">
+                          <p className="font-mono text-[13px] font-bold tracking-tight text-[#022B3A]">{b.booking_ref}</p>
+                          <p className="mt-0.5 truncate text-xs font-semibold text-[#022B3A]">{b.customer_name || '—'}</p>
+                          <p className="flex items-center gap-1 text-[11px] text-[#1F7A8C]">
                             <Phone className="h-3 w-3" /> {b.customer_phone || '—'}
                           </p>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>{st.label}</span>
-                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${ps === 'paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : ps === 'refunded' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-[#E8B5C0] bg-[#FCE8EC] text-[#8B243D]'}`}>
+                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${ps === 'paid' ? 'border-[#1F7A8C]/35 bg-[#BFDBF7]/45 text-[#022B3A]' : ps === 'refunded' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
                             {ps === 'paid' ? 'Paid' : ps === 'refunded' ? 'Refunded' : 'Unpaid'}
                           </span>
                         </div>
                       </div>
-                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#F1D8DD] pt-2.5">
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#E1E5F2] pt-2.5">
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-[#4A1F2D]">
+                          <p className="truncate text-xs font-bold text-[#022B3A]">
                             {b.trips?.routes ? `${b.trips.routes.origin} → ${b.trips.routes.destination}` : '—'}
                           </p>
-                          <p className="truncate text-[10px] font-semibold text-[#8B5A68]">
+                          <p className="truncate text-[10px] font-semibold text-[#1F7A8C]">
                             <Bus className="mr-1 inline h-3 w-3 align-[-1px]" />
                             {b.trips?.buses ? `${b.trips.buses.name} (${b.trips.buses.registration_number})` : '—'}
                           </p>
-                          <p className="text-[10px] text-[#A37683]">{b.trips ? formatDateTime(b.trips.departure_time) : '—'}</p>
+                          <p className="text-[10px] text-[#022B3A]/60">{b.trips ? formatDateTime(b.trips.departure_time) : '—'}</p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className="text-[11px] font-bold text-[#6E2D41]">Seats {seats.join(', ') || '—'}</p>
-                          <p className="text-sm font-extrabold text-[#4A1F2D]">{formatLkr(b.total_amount_lkr)}</p>
+                          <p className="text-[11px] font-bold text-[#1F7A8C]">Seats {seats.join(', ') || '—'}</p>
+                          <p className="text-sm font-extrabold text-[#022B3A]">{formatLkr(b.total_amount_lkr)}</p>
                         </div>
                       </div>
                     </button>
