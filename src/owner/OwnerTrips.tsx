@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarClock, ClipboardList, MapPin, Search, Users } from 'lucide-react';
+import { Bus, CalendarClock, ClipboardList, MapPin, Search, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatLkr } from '../lib/format';
 import type { BusLayoutConfig } from '../types/booking';
@@ -24,6 +24,7 @@ import {
   mInput,
   mSelect,
 } from './OwnerUi';
+import { RouteChooserSheet, RouteSwitcher, corridorForRoute, corridorTitle, type CorridorId } from './OwnerRoute';
 
 type TripWithBus = AdminTrip & {
   buses?: {
@@ -79,6 +80,8 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<TripFilter>('upcoming');
   const [search, setSearch] = useState('');
+  const [corridor, setCorridor] = useState<CorridorId | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(true);
 
   const [sheetTripId, setSheetTripId] = useState<string | null>(null);
   const [mode, setMode] = useState<SheetMode>('detail');
@@ -146,25 +149,33 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
     };
   }, [load]);
 
+  const corridorTrips = useMemo(
+    () =>
+      corridor
+        ? trips.filter((t) => corridorForRoute(t.routes?.origin, t.routes?.destination) === corridor)
+        : [],
+    [trips, corridor]
+  );
+
   const counts = useMemo(() => {
     const now = Date.now();
     const today = colomboDay(new Date().toISOString());
     let upcoming = 0;
     let todayCount = 0;
     let past = 0;
-    for (const t of trips) {
+    for (const t of corridorTrips) {
       if (new Date(t.departure_time).getTime() >= now) upcoming += 1;
       else past += 1;
       if (colomboDay(t.departure_time) === today) todayCount += 1;
     }
     return { upcoming, today: todayCount, past };
-  }, [trips]);
+  }, [corridorTrips]);
 
   const filtered = useMemo(() => {
     const now = Date.now();
     const today = colomboDay(new Date().toISOString());
     const q = search.trim().toLowerCase();
-    return trips
+    return corridorTrips
       .filter((t) => {
         if (filter === 'upcoming') return new Date(t.departure_time).getTime() >= now;
         if (filter === 'today') return colomboDay(t.departure_time) === today;
@@ -181,7 +192,7 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
           : new Date(a.departure_time).getTime() - new Date(b.departure_time).getTime()
       )
       .slice(0, 80);
-  }, [trips, filter, search]);
+  }, [corridorTrips, filter, search]);
 
   const remainingFor = (t: TripWithBus) => {
     const total = t.buses?.total_seats || 0;
@@ -192,7 +203,7 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
 
   const remainingTone = (rem: number): 'green' | 'amber' | 'red' => (rem <= 0 ? 'red' : rem <= 5 ? 'amber' : 'green');
 
-  const selected = useMemo(() => trips.find((t) => t.id === sheetTripId) || null, [trips, sheetTripId]);
+  const selected = useMemo(() => corridorTrips.find((t) => t.id === sheetTripId) || null, [corridorTrips, sheetTripId]);
 
   const openTrip = (t: TripWithBus) => {
     setSheetTripId(t.id);
@@ -315,8 +326,42 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
 
   const layout = selected?.buses?.layout_config || null;
 
+  if (!corridor) {
+    return (
+      <div className="space-y-3.5">
+        <MEmpty
+          icon={<Bus className="h-8 w-8" />}
+          title="Choose a bus route"
+          text="Pick Gampola ↔ Colombo or Kandy ↔ Colombo to see only that route's trips."
+        />
+        <button type="button" onClick={() => setPickerOpen(true)} className={mBtn}>
+          <Bus className="h-4 w-4" /> Choose route
+        </button>
+        <RouteChooserSheet
+          open={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          onSelect={(id) => {
+            setCorridor(id);
+            setPickerOpen(false);
+            setFilter('upcoming');
+            setSearch('');
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3.5">
+      <RouteSwitcher
+        value={corridor}
+        onChange={(id) => {
+          setCorridor(id);
+          setSearch('');
+          closeSheet();
+        }}
+      />
+
       <div className="grid grid-cols-3 gap-2.5">
         <div className={mCard}>
           <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Upcoming</p>
@@ -368,7 +413,11 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
       {loading ? (
         <MSkeleton />
       ) : filtered.length === 0 ? (
-        <MEmpty icon={<CalendarClock className="h-8 w-8" />} title="No trips in this view" text="Try another filter or search." />
+        <MEmpty
+          icon={<CalendarClock className="h-8 w-8" />}
+          title="No trips in this view"
+          text={`No ${corridorTitle(corridor)} trips match this filter or search.`}
+        />
       ) : (
         <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((t) => {

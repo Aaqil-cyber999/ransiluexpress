@@ -43,6 +43,8 @@ import {
   mLabel,
   mSelect,
 } from './OwnerUi';
+import { RouteChooserSheet, RouteSwitcher, corridorForRoute, corridorTitle, type CorridorId } from './OwnerRoute';
+import { exportConductorCsv, printConductorSheet, type ConductorRow } from './conductorExport';
 
 const BOOKING_SELECT =
   'id, booking_ref, trip_id, user_id, customer_name, customer_phone, customer_email, subtotal_lkr, service_fee_lkr, total_amount_lkr, status, payment_method, hold_expires_at, confirmed_at, cancelled_at, cancellation_reason, created_at, trips!bookings_trip_id_fkey(id, route_id, departure_time, arrival_time, price_lkr, status, routes(origin, destination), buses(name, registration_number)), seat_reservations(seat_number, status, passenger_name, passenger_gender, price_lkr), payments(id, booking_id, provider, provider_tx_id, amount_lkr, currency, status, verified_at, created_at)';
@@ -74,6 +76,10 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterId>('all');
+  const [corridor, setCorridor] = useState<CorridorId | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(true);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportTripId, setExportTripId] = useState('');
 
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [mode, setMode] = useState<'detail' | 'pay' | 'cancel' | 'reschedule'>('detail');
@@ -116,23 +122,31 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
     };
   }, [load]);
 
+  const corridorBookings = useMemo(
+    () =>
+      corridor
+        ? bookings.filter((b) => corridorForRoute(b.trips?.routes?.origin, b.trips?.routes?.destination) === corridor)
+        : [],
+    [bookings, corridor]
+  );
+
   const stats = useMemo(() => {
     const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
     let today = 0;
     let upcoming = 0;
     let unpaid = 0;
     const now = Date.now();
-    for (const b of bookings) {
+    for (const b of corridorBookings) {
       if (new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date(b.created_at)) === todayKey) today += 1;
       if (b.status === 'confirmed' && b.trips && new Date(b.trips.departure_time).getTime() > now) upcoming += 1;
       if (b.status !== 'cancelled' && payState(b) === 'unpaid') unpaid += 1;
     }
     return { today, upcoming, unpaid };
-  }, [bookings]);
+  }, [corridorBookings]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return bookings
+    return corridorBookings
       .filter((b) => {
         if (filter === 'confirmed') return b.status === 'confirmed';
         if (filter === 'cancelled') return b.status === 'cancelled';
@@ -140,9 +154,76 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
         return true;
       })
       .filter((b) => !q || `${b.booking_ref} ${b.customer_name} ${b.customer_phone}`.toLowerCase().includes(q));
-  }, [bookings, search, filter]);
+  }, [corridorBookings, search, filter]);
 
-  const selected = useMemo(() => bookings.find((b) => b.id === sheetId) || null, [bookings, sheetId]);
+  interface ExportGroup {
+    tripId: string;
+    route: string;
+    departureTime: string;
+    bus: string;
+    rows: ConductorRow[];
+  }
+
+  const exportGroups = useMemo<ExportGroup[]>(() => {
+    const map = new Map<string, ExportGroup>();
+    for (const b of corridorBookings) {
+      if (b.status === 'cancelled' || b.status === 'expired') continue;
+      const trip = b.trips;
+      if (!trip?.id) continue;
+      let group = map.get(trip.id);
+      if (!group) {
+        group = {
+          tripId: trip.id,
+          route: trip.routes ? `${trip.routes.origin} → ${trip.routes.destination}` : '—',
+          departureTime: trip.departure_time,
+          bus: trip.buses ? `${trip.buses.name} (${trip.buses.registration_number})` : '—',
+          rows: [],
+        };
+        map.set(trip.id, group);
+      }
+      const seats = b.seat_reservations || [];
+      const active = seats.filter((s) => s.status === 'confirmed' || s.status === 'held');
+      const use = active.length > 0 ? active : seats;
+      const ps = payState(b);
+      const payment = ps === 'paid' ? 'Paid' : ps === 'refunded' ? 'Refunded' : 'Unpaid';
+      if (use.length === 0) {
+        group.rows.push({
+          seat: '—',
+          passenger: b.customer_name || '—',
+          phone: b.customer_phone || '—',
+          ref: b.booking_ref,
+          payment,
+        });
+      } else {
+        for (const s of use) {
+          group.rows.push({
+            seat: s.seat_number,
+            passenger: s.passenger_name || b.customer_name || '—',
+            phone: b.customer_phone || '—',
+            ref: b.booking_ref,
+            payment,
+          });
+        }
+      }
+    }
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(a.departureTime).getTime() - new Date(b.departureTime).getTime()
+    );
+  }, [corridorBookings]);
+
+  const exportGroup = useMemo(
+    () => exportGroups.find((g) => g.tripId === exportTripId) || null,
+    [exportGroups, exportTripId]
+  );
+
+  const selected = useMemo(() => corridorBookings.find((b) => b.id === sheetId) || null, [corridorBookings, sheetId]);
+
+  const openExport = () => {
+    const now = Date.now();
+    const next = exportGroups.find((g) => new Date(g.departureTime).getTime() >= now) || exportGroups[0];
+    setExportTripId(next?.tripId || '');
+    setExportOpen(true);
+  };
 
   const openBooking = (b: AdminBooking) => {
     setSheetId(b.id);
@@ -258,8 +339,43 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
     }
   };
 
+  if (!corridor) {
+    return (
+      <div className="space-y-3.5">
+        <MEmpty
+          icon={<Ticket className="h-8 w-8" />}
+          title="Choose a bus route"
+          text="Pick Gampola ↔ Colombo or Kandy ↔ Colombo to see only that route's bookings."
+        />
+        <button type="button" onClick={() => setPickerOpen(true)} className={mBtn}>
+          <Ticket className="h-4 w-4" /> Choose route
+        </button>
+        <RouteChooserSheet
+          open={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          onSelect={(id) => {
+            setCorridor(id);
+            setPickerOpen(false);
+            setFilter('all');
+            setSearch('');
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3.5">
+      <RouteSwitcher
+        value={corridor}
+        onChange={(id) => {
+          setCorridor(id);
+          setSearch('');
+          setFilter('all');
+          closeSheet();
+        }}
+      />
+
       {/* Quick summary */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className={mCard}>
@@ -289,13 +405,20 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+        <button
+          type="button"
+          onClick={openExport}
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#0B1F3A] px-3.5 text-xs font-semibold text-white transition hover:bg-[#16325B] active:scale-95"
+        >
+          <Download className="h-3.5 w-3.5" /> Export
+        </button>
         <MRefresh onClick={() => load(true)} busy={refreshing} />
       </div>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {(
           [
-            ['all', `All ${bookings.length}`],
+            ['all', `All ${corridorBookings.length}`],
             ['confirmed', 'Confirmed'],
             ['cancelled', 'Cancelled'],
             ['unpaid', 'Unpaid'],
@@ -313,7 +436,11 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
       {loading ? (
         <MSkeleton />
       ) : filtered.length === 0 ? (
-        <MEmpty icon={<Ticket className="h-8 w-8" />} title="No bookings found" text="Try a different search or filter." />
+        <MEmpty
+          icon={<Ticket className="h-8 w-8" />}
+          title="No bookings found"
+          text={`No ${corridorTitle(corridor)} bookings match this filter or search.`}
+        />
       ) : (
         <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((b) => {
@@ -587,6 +714,92 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
                 </div>
               </div>
             )}
+          </div>
+        )}
+      </Sheet>
+
+      {/* Export for conductor */}
+      <Sheet
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title="Export for conductor"
+        subtitle={corridorTitle(corridor)}
+      >
+        {exportGroups.length === 0 ? (
+          <MEmpty
+            icon={<Download className="h-8 w-8" />}
+            title="No bookings to export"
+            text="Active bookings on this route will appear here as a compact conductor sheet."
+          />
+        ) : (
+          <div className="space-y-3">
+            <p className="text-xs text-slate-500">
+              Pick a trip — the sheet keeps only seat, passenger, phone, booking ref and payment. Print it or download a CSV.
+            </p>
+            <div className="space-y-2">
+              {exportGroups.map((g) => {
+                const active = exportTripId === g.tripId;
+                const refs = new Set(g.rows.map((r) => r.ref)).size;
+                return (
+                  <button
+                    key={g.tripId}
+                    type="button"
+                    onClick={() => setExportTripId(g.tripId)}
+                    className={`block w-full rounded-xl border px-3.5 py-2.5 text-left text-xs transition active:scale-[0.99] ${
+                      active ? 'border-[#0B1F3A] bg-[#0B1F3A]/[0.04] ring-2 ring-[#0B1F3A]/15' : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <p className="font-bold text-slate-800">{g.route}</p>
+                    <p className="text-[11px] text-slate-500">{formatDateTime(g.departureTime)}</p>
+                    <p className="text-[11px] text-slate-400">
+                      {refs} booking{refs === 1 ? '' : 's'} · {g.rows.length} seat{g.rows.length === 1 ? '' : 's'} · {g.bus}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {exportGroup && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                  Preview · {exportGroup.rows.length} seat{exportGroup.rows.length === 1 ? '' : 's'}
+                </p>
+                <div className="space-y-1">
+                  {exportGroup.rows.slice(0, 6).map((r, i) => (
+                    <p key={`${r.ref}-${r.seat}-${i}`} className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="truncate font-semibold text-slate-700">
+                        {r.seat} · {r.passenger}
+                      </span>
+                      <span className={`shrink-0 font-semibold ${r.payment === 'Paid' ? 'text-emerald-600' : r.payment === 'Unpaid' ? 'text-red-600' : 'text-amber-600'}`}>
+                        {r.payment}
+                      </span>
+                    </p>
+                  ))}
+                  {exportGroup.rows.length > 6 && (
+                    <p className="text-[10px] text-slate-400">+{exportGroup.rows.length - 6} more</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => exportGroup && printConductorSheet(exportGroup)}
+                disabled={!exportGroup}
+                className={mBtnGhost}
+              >
+                <Printer className="h-4 w-4" /> Print
+              </button>
+              <button
+                type="button"
+                onClick={() => exportGroup && exportConductorCsv(exportGroup)}
+                disabled={!exportGroup}
+                className={mBtn}
+              >
+                <Download className="h-4 w-4" /> Download CSV
+              </button>
+            </div>
           </div>
         )}
       </Sheet>
