@@ -204,7 +204,7 @@ export function exportOwnerBookingsPdf(
           <th style="padding:9px;border-bottom:2px solid #cbd5e1;text-align:center;">Status</th>
         </tr>
       </thead>
-      <tbody>${bodyHtml || '<tr><td colspan="7" style="padding:24px;text-align:center;color:#64748b;">No confirmed bookings found.</td></tr>'}</tbody>
+      <tbody>${bodyHtml || '<tr><td colspan="7" style="padding:24px;text-align:center;color:#64748b;">No active bookings found.</td></tr>'}</tbody>
     </table>
 
     <div style="padding:12px 22px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;">

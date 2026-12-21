@@ -79,7 +79,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
         .select(
           'booking_ref, customer_name, customer_phone, total_amount_lkr, status, created_at, trips!bookings_trip_id_fkey(departure_time, routes(id, origin, destination)), seat_reservations(seat_number, status), payments(status)'
         )
-        .eq('status', 'confirmed')
+        .in('status', ['confirmed', 'awaiting_payment', 'payment_verifying', 'held'])
         .order('created_at', { ascending: false })
         .limit(300),
     ]);
@@ -151,7 +151,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
       const trip = b.trips;
       const route = trip?.routes ? `${trip.routes.origin} → ${trip.routes.destination}` : '—';
       const seats = (b.seat_reservations || [])
-        .filter((s) => s.status === 'confirmed')
+        .filter((s) => s.status === 'confirmed' || s.status === 'held')
         .map((s) => s.seat_number)
         .join(', ');
       const paid = (b.payments || []).some((p) => p.status === 'verified');
@@ -169,7 +169,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
     });
 
     exportOwnerBookingsPdf(
-      selectedRouteId === 'all' ? 'All Routes — Confirmed Bookings' : `${selectedLabel} — Bookings`,
+      selectedRouteId === 'all' ? 'All Routes — Active Bookings' : `${selectedLabel} — Bookings`,
       `${payText} · ${dateText} · ${rows.length} booking${rows.length === 1 ? '' : 's'}`,
       rows
     );

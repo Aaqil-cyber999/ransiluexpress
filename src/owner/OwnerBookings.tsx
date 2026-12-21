@@ -44,7 +44,7 @@ import {
   mSelect,
 } from './OwnerUi';
 import { RouteSwitcher, corridorForRoute, corridorTitle, type CorridorId } from './OwnerRoute';
-import { exportConductorCsv, printConductorSheet, type ConductorRow } from './conductorExport';
+import { printConductorSheet, type ConductorRow } from './conductorExport';
 import { TicketScannerModal } from '../components/TicketScannerModal';
 
 const BOOKING_SELECT =
@@ -935,8 +935,8 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
           />
         ) : (
           <div className="space-y-3">
-            <p className="text-xs text-slate-500">
-              Pick a trip — the sheet keeps only seat, passenger, phone, booking ref and payment. Print it or download a CSV.
+            <p className="text-xs text-[#1F7A8C]">
+              Pick a trip — generates a clean printable PDF conductor sheet with seat, passenger, phone, booking ref, and payment status.
             </p>
             <div className="space-y-2">
               {exportGroups.map((g) => {
@@ -984,22 +984,14 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
                 onClick={() => exportGroup && printConductorSheet(exportGroup)}
                 disabled={!exportGroup}
-                className={mBtnGhost}
-              >
-                <Printer className="h-4 w-4" /> Print
-              </button>
-              <button
-                type="button"
-                onClick={() => exportGroup && exportConductorCsv(exportGroup)}
-                disabled={!exportGroup}
                 className={mBtn}
               >
-                <Download className="h-4 w-4" /> Download CSV
+                <Printer className="h-4 w-4" /> Export / Print Conductor PDF
               </button>
             </div>
           </div>
