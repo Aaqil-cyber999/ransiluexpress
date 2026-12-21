@@ -146,7 +146,7 @@ export default function TicketPage() {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2 no-print">
+      <div className="mx-auto mt-4 flex w-full max-w-[4.65in] flex-wrap items-center justify-start gap-2 no-print">
         <button
           type="button"
           disabled={downloading}
