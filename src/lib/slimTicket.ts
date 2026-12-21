@@ -808,7 +808,7 @@ export function printSlimTicket(booking: SlimTicketData): void {
   const win = window.open('', '_blank', 'width=560,height=900');
   if (!win) throw new Error('Please allow pop-ups to print the ticket');
   win.document.write(
-    `<!doctype html><html><head><meta charset="utf-8"><title>Ransilu e-Ticket ${booking.booking_ref}</title><style>@page{margin:8mm}html,body{margin:0;padding:0;background:#fff}body{display:flex;justify-content:center}img{width:440px;max-width:100%;height:auto;display:block}</style></head><body><img id="ticket" src="${dataUrl}" alt="Ransilu e-Ticket"/><script>var i=document.getElementById('ticket');function go(){window.focus();window.print();}if(i.complete){setTimeout(go,150);}else{i.onload=function(){setTimeout(go,150);};}</script></body></html>`
+    `<!doctype html><html><head><meta charset="utf-8"><title>Ransilu e-Ticket ${booking.booking_ref}</title><style>@page{margin:4mm}html,body{margin:0;padding:0;background:#fff}body{display:flex;justify-content:center}img{width:3in;max-width:100%;height:auto;display:block}</style></head><body><img id="ticket" src="${dataUrl}" alt="Ransilu e-Ticket"/><script>var i=document.getElementById('ticket');function go(){window.focus();window.print();}if(i.complete){setTimeout(go,150);}else{i.onload=function(){setTimeout(go,150);};}</script></body></html>`
   );
   win.document.close();
 }
