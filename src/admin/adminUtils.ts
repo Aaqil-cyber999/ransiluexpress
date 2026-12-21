@@ -431,6 +431,11 @@ export function printHtml(title: string, bodyHtml: string): void {
     alert('Pop-up blocked. Please allow pop-ups to print / export PDF.');
     return;
   }
+  try {
+    win.opener = null;
+  } catch {
+    // ignore
+  }
   win.document.write(
     `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${PRINT_CSS}</style></head><body>${bodyHtml}</body></html>`
   );
