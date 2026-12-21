@@ -128,6 +128,38 @@ export interface BookingDetails {
   }>;
 }
 
+export interface VerifiedTicket {
+  booking_ref: string;
+  status: BookingStatus;
+  customer_name: string;
+  boarding_stop: string;
+  dropping_stop: string;
+  total_amount_lkr: number;
+  confirmed_at: string | null;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  created_at: string;
+  trip: {
+    id: string;
+    departure_time: string;
+    arrival_time: string | null;
+    trip_status: string;
+    origin: string;
+    destination: string;
+    estimated_duration_mins: number | null;
+    bus_name: string;
+    bus_type: string;
+    registration_number: string;
+  };
+  seats: Array<{
+    seat_number: string;
+    status: string;
+    passenger_name: string | null;
+    passenger_gender: Gender | null;
+    price_lkr: number;
+  }>;
+}
+
 export interface UserProfile {
   id: string;
   full_name: string;

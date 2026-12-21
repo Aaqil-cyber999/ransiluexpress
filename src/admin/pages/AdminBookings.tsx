@@ -13,17 +13,18 @@ import {
   History,
   Users,
   CalendarClock,
+  QrCode,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { formatLkr } from '../../lib/format';
 import type { BusLayoutConfig, UserProfile } from '../../types/booking';
 import { AdminSeatMap, type AdminSeatInfo } from '../AdminSeatMap';
+import { TicketScannerModal } from '../../components/TicketScannerModal';
+import { downloadSlimTicket, type SlimTicketData } from '../../lib/slimTicket';
 import {
   bookingStatusMeta,
   bookingToTicketData,
-  buildTicketDocument,
   buildTicketHtml,
-  downloadHtml,
   formatDateTime,
   paymentStatusMeta,
   printHtml,
@@ -77,7 +78,31 @@ interface HistoryRow {
 }
 
 const BOOKING_SELECT =
-  'id, booking_ref, trip_id, user_id, customer_name, customer_phone, customer_email, subtotal_lkr, service_fee_lkr, total_amount_lkr, status, payment_method, hold_expires_at, confirmed_at, cancelled_at, cancellation_reason, created_at, reschedule_count, trips!bookings_trip_id_fkey(id, route_id, departure_time, arrival_time, price_lkr, status, routes(origin, destination), buses(name, registration_number, layout_config)), seat_reservations(seat_number, status, passenger_name, passenger_gender, price_lkr), payments(id, booking_id, provider, provider_tx_id, amount_lkr, currency, status, verified_at, created_at, raw_payload)';
+  'id, booking_ref, trip_id, user_id, customer_name, customer_phone, customer_email, boarding_stop, dropping_stop, subtotal_lkr, service_fee_lkr, total_amount_lkr, status, payment_method, hold_expires_at, confirmed_at, cancelled_at, cancellation_reason, created_at, reschedule_count, trips!bookings_trip_id_fkey(id, route_id, departure_time, arrival_time, price_lkr, status, routes(origin, destination), buses(name, registration_number, layout_config)), seat_reservations(seat_number, status, passenger_name, passenger_gender, price_lkr), payments(id, booking_id, provider, provider_tx_id, amount_lkr, currency, status, verified_at, created_at, raw_payload)';
+
+function toSlimTicket(b: AdminBooking): SlimTicketData {
+  return {
+    booking_ref: b.booking_ref,
+    status: b.status,
+    customer_name: b.customer_name || 'Passenger',
+    boarding_stop: b.boarding_stop || null,
+    dropping_stop: b.dropping_stop || null,
+    total_amount_lkr: b.total_amount_lkr,
+    trip: {
+      departure_time: b.trips?.departure_time || b.created_at,
+      origin: b.trips?.routes?.origin || '—',
+      destination: b.trips?.routes?.destination || '—',
+      bus_name: b.trips?.buses?.name || null,
+      registration_number: b.trips?.buses?.registration_number || null,
+    },
+    seats: (b.seat_reservations || []).map((s) => ({
+      seat_number: s.seat_number,
+      passenger_name: s.passenger_name,
+      passenger_gender: s.passenger_gender === 'male' || s.passenger_gender === 'female' ? s.passenger_gender : null,
+      price_lkr: s.price_lkr,
+    })),
+  };
+}
 
 function paymentSummary(b: AdminBooking): { label: string; cls: string } {
   const pays = b.payments || [];
@@ -133,6 +158,7 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
   const [manualPaid, setManualPaid] = useState(true);
   const [manualRef, setManualRef] = useState('');
   const [manualBusy, setManualBusy] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
 
   const canWrite = profile.role === 'super_admin' || profile.role === 'admin' || profile.role === 'staff';
 
@@ -288,8 +314,12 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
   const printTicket = (b: AdminBooking) => {
     printHtml(`Ticket ${b.booking_ref}`, buildTicketHtml(bookingToTicketData(b)));
   };
-  const downloadTicket = (b: AdminBooking) => {
-    downloadHtml(`ticket-${b.booking_ref}.html`, buildTicketDocument(bookingToTicketData(b)));
+  const downloadTicket = async (b: AdminBooking) => {
+    try {
+      await downloadSlimTicket(toSlimTicket(b));
+    } catch {
+      window.alert('Could not download the ticket. Please try again.');
+    }
   };
 
   // ----- Manual booking -----
@@ -458,6 +488,9 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
           <p className="text-xs text-slate-500">Every reservation — search by booking ID or phone, manage cancellations, reschedules and tickets.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setScanOpen(true)} className={btnSecondary}>
+            <QrCode className="h-3.5 w-3.5" /> Scan QR
+          </button>
           <button type="button" onClick={load} className={btnSecondary} disabled={loading}>
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
@@ -911,6 +944,8 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
           </div>
         </form>
       </Modal>
+
+      <TicketScannerModal open={scanOpen} onClose={() => setScanOpen(false)} />
     </div>
   );
 }

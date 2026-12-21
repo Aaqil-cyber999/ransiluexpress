@@ -73,6 +73,8 @@ export interface AdminBooking {
   customer_name: string;
   customer_phone: string;
   customer_email: string | null;
+  boarding_stop?: string | null;
+  dropping_stop?: string | null;
   subtotal_lkr: number;
   service_fee_lkr: number;
   total_amount_lkr: number;

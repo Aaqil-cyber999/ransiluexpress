@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  Download,
   MapPin,
   Phone,
   Printer,
@@ -21,8 +22,11 @@ import {
   formatDuration,
   formatLkr,
 } from '../lib/format';
+import { ticketVerifyUrl } from '../lib/qr';
+import { downloadSlimTicket } from '../lib/slimTicket';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
+import { QrCode } from '../components/QrCode';
 import type { BookingDetails } from '../types/booking';
 
 const routeCode = (name: string) => name.trim().slice(0, 3).toUpperCase();
@@ -35,6 +39,7 @@ export default function TicketPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const loadBooking = async () => {
     if (!bookingId) return;
@@ -71,6 +76,18 @@ export default function TicketPage() {
       setError(res.error);
     } else {
       await loadBooking();
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!booking || downloading) return;
+    setDownloading(true);
+    try {
+      await downloadSlimTicket(booking);
+    } catch {
+      window.alert('Could not download the ticket. Please try again.');
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -116,6 +133,17 @@ export default function TicketPage() {
       {isConfirmed && <BookingStepper currentStep={7} />}
 
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2 no-print">
+        {isConfirmed && (
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={handleDownload}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-4 py-2 text-xs font-bold text-[#FDE68A] shadow-sm transition-all hover:bg-[#1E3A5F] active:scale-95 disabled:opacity-60"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>{downloading ? 'Preparing…' : 'Download Ticket'}</span>
+          </button>
+        )}
         {isConfirmed && (
           <button
             type="button"
@@ -342,23 +370,19 @@ export default function TicketPage() {
                     Boarding Verification
                   </p>
                   <p className="mt-1 text-xs font-medium leading-relaxed text-[#475569]">
-                    Present booking reference{' '}
-                    <span className="font-mono font-bold text-[#0F172A]">{booking.booking_ref}</span> and
+                    Present this QR code or booking reference{' '}
+                    <span className="font-mono font-bold text-[#0F172A]">{booking.booking_ref}</span> with a
                     valid NIC / Passport to the conductor 15 minutes before departure.
                   </p>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-col items-center rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5">
-                <div
-                  aria-hidden="true"
-                  className="h-9 w-36"
-                  style={{
-                    backgroundImage:
-                      'repeating-linear-gradient(90deg, #0F172A 0 2px, transparent 2px 4px, #0F172A 4px 5px, transparent 5px 8px, #0F172A 8px 11px, transparent 11px 13px)',
-                  }}
-                />
-                <span className="mt-1.5 font-mono text-[11px] font-bold tracking-wider text-[#0B1F3A]">
+              <div className="flex shrink-0 flex-col items-center rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5">
+                <QrCode value={ticketVerifyUrl(booking.booking_ref)} size={112} />
+                <span className="mt-1 font-mono text-[11px] font-bold tracking-wider text-[#0B1F3A]">
                   {booking.booking_ref}
+                </span>
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  Scan to verify
                 </span>
               </div>
             </div>

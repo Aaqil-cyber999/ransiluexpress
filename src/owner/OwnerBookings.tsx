@@ -5,6 +5,8 @@ import {
   Download,
   Phone,
   Printer,
+  QrCode,
+  ScanLine,
   Search,
   Ticket,
   Wallet,
@@ -45,6 +47,7 @@ import {
 } from './OwnerUi';
 import { RouteChooserSheet, RouteSwitcher, corridorForRoute, corridorTitle, type CorridorId } from './OwnerRoute';
 import { exportConductorCsv, printConductorSheet, type ConductorRow } from './conductorExport';
+import { TicketScannerModal } from '../components/TicketScannerModal';
 
 const BOOKING_SELECT =
   'id, booking_ref, trip_id, user_id, customer_name, customer_phone, customer_email, subtotal_lkr, service_fee_lkr, total_amount_lkr, status, payment_method, hold_expires_at, confirmed_at, cancelled_at, cancellation_reason, created_at, trips!bookings_trip_id_fkey(id, route_id, departure_time, arrival_time, price_lkr, status, routes(origin, destination), buses(name, registration_number)), seat_reservations(seat_number, status, passenger_name, passenger_gender, price_lkr), payments(id, booking_id, provider, provider_tx_id, amount_lkr, currency, status, verified_at, created_at)';
@@ -80,6 +83,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
   const [pickerOpen, setPickerOpen] = useState(true);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportTripId, setExportTripId] = useState('');
+  const [scanOpen, setScanOpen] = useState(false);
 
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [mode, setMode] = useState<'detail' | 'pay' | 'cancel' | 'reschedule'>('detail');
@@ -350,6 +354,14 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
         <button type="button" onClick={() => setPickerOpen(true)} className={mBtn}>
           <Ticket className="h-4 w-4" /> Choose route
         </button>
+        <button
+          type="button"
+          onClick={() => setScanOpen(true)}
+          className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#0B1F3A] transition hover:bg-slate-50 active:scale-95"
+        >
+          <ScanLine className="h-4 w-4" /> Scan Ticket QR
+        </button>
+        <TicketScannerModal open={scanOpen} onClose={() => setScanOpen(false)} />
         <RouteChooserSheet
           open={pickerOpen}
           onClose={() => setPickerOpen(false)}
@@ -396,7 +408,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
       </div>
 
       <div className="flex items-center gap-2">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             className={`${mInput} pl-10`}
@@ -405,6 +417,16 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+        <button
+          type="button"
+          onClick={() => setScanOpen(true)}
+          aria-label="Scan ticket QR"
+          title="Scan ticket QR"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#0B1F3A] transition hover:bg-slate-50 active:scale-95"
+        >
+          <QrCode className="h-4 w-4" />
+          <span className="hidden sm:inline">Scan</span>
+        </button>
         <button
           type="button"
           onClick={openExport}
@@ -803,6 +825,8 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
           </div>
         )}
       </Sheet>
+
+      <TicketScannerModal open={scanOpen} onClose={() => setScanOpen(false)} />
     </div>
   );
 }
