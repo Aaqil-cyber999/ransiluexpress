@@ -27,7 +27,6 @@ export default function CheckoutPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'pay_at_boarding' | 'online_pending'>('pay_at_boarding');
   const [submittingConfirm, setSubmittingConfirm] = useState(false);
 
   const seatQuery = useMemo(() => {
@@ -155,7 +154,7 @@ export default function CheckoutPage() {
         name: (s.passenger_name || '').trim() || customerName.trim(),
         gender: s.passenger_gender || '',
       })),
-      paymentMode: paymentMethod,
+      paymentMode: 'online_pending',
     });
 
     setSubmittingConfirm(false);
@@ -365,71 +364,21 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* Payment Method Selector */}
+              {/* Payment Method */}
               <div className="border-t border-[#bdc3c7]/60 pt-5 space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#34495e]">
                   Payment Method
                 </h3>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('pay_at_boarding')}
-                    className={`rounded-2xl border p-3.5 text-left transition-all ${
-                      paymentMethod === 'pay_at_boarding'
-                        ? 'border-[#2c3e50] bg-[#2c3e50] text-[#ecf0f1] shadow-sm'
-                        : 'border-white/80 bg-white/50 text-[#2c3e50] hover:bg-white/80'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold">Pay at Boarding</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          paymentMethod === 'pay_at_boarding'
-                            ? 'bg-emerald-400/20 text-emerald-300'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}
-                      >
-                        Active
-                      </span>
-                    </div>
-                    <p
-                      className={`mt-1 text-[11px] ${
-                        paymentMethod === 'pay_at_boarding' ? 'text-[#bdc3c7]' : 'text-[#34495e]'
-                      }`}
-                    >
-                      Pay cash at the counter or conductor before departure.
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('online_pending')}
-                    className={`rounded-2xl border p-3.5 text-left transition-all ${
-                      paymentMethod === 'online_pending'
-                        ? 'border-[#2c3e50] bg-[#2c3e50] text-[#ecf0f1] shadow-sm'
-                        : 'border-white/80 bg-white/50 text-[#2c3e50] hover:bg-white/80'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold">Online Payment</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          paymentMethod === 'online_pending'
-                            ? 'bg-[#FDE68A]/20 text-[#FDE68A]'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        Gateway Ready
-                      </span>
-                    </div>
-                    <p
-                      className={`mt-1 text-[11px] ${
-                        paymentMethod === 'online_pending' ? 'text-[#bdc3c7]' : 'text-[#34495e]'
-                      }`}
-                    >
-                      Card / Bank transfer verified via payment webhook.
-                    </p>
-                  </button>
+                <div className="rounded-2xl border border-[#2c3e50] bg-[#2c3e50] p-3.5 text-left text-[#ecf0f1] shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold">Online Payment</span>
+                    <span className="rounded-full bg-[#FDE68A]/20 px-2 py-0.5 text-[10px] font-bold text-[#FDE68A]">
+                      Gateway Ready
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-[#bdc3c7]">
+                    Card / Bank transfer verified via payment webhook.
+                  </p>
                 </div>
               </div>
             </div>
@@ -474,13 +423,7 @@ export default function CheckoutPage() {
                 className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#ecf0f1] text-sm font-extrabold text-[#2c3e50] shadow-md hover:bg-white disabled:opacity-50"
               >
                 <ShieldCheck className="h-4 w-4" />
-                <span>
-                  {submittingConfirm
-                    ? 'Processing…'
-                    : paymentMethod === 'online_pending'
-                      ? 'Proceed to Payment'
-                      : 'Confirm Reservation'}
-                </span>
+                <span>{submittingConfirm ? 'Processing…' : 'Proceed to Payment'}</span>
               </button>
             </div>
           </div>
