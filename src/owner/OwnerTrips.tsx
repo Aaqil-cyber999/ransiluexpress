@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bus, CalendarClock, ClipboardList, MapPin, Search, Users } from 'lucide-react';
+import { CalendarClock, ClipboardList, MapPin, Search, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatLkr } from '../lib/format';
 import type { BusLayoutConfig } from '../types/booking';
@@ -24,7 +24,7 @@ import {
   mInput,
   mSelect,
 } from './OwnerUi';
-import { RouteChooserSheet, RouteSwitcher, corridorForRoute, corridorTitle, type CorridorId } from './OwnerRoute';
+import { RouteSwitcher, corridorForRoute, corridorTitle, type CorridorId } from './OwnerRoute';
 
 type TripWithBus = AdminTrip & {
   buses?: {
@@ -81,7 +81,6 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
   const [filter, setFilter] = useState<TripFilter>('upcoming');
   const [search, setSearch] = useState('');
   const [corridor, setCorridor] = useState<CorridorId | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(true);
 
   const [sheetTripId, setSheetTripId] = useState<string | null>(null);
   const [mode, setMode] = useState<SheetMode>('detail');
@@ -104,7 +103,7 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
         'id, route_id, bus_id, departure_time, arrival_time, price_lkr, service_fee_lkr, hold_duration_seconds, status, blocked_seats, routes(origin, destination), buses(name, registration_number, total_seats, bus_type, layout_config)'
       )
       .order('departure_time', { ascending: true })
-      .limit(250);
+      .limit(80);
     if (dbError) setError(dbError.message);
     else {
       const rows = (data || []) as unknown as TripWithBus[];
@@ -116,7 +115,7 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
           .select('trip_id, status, expires_at')
           .in('trip_id', ids)
           .in('status', ['confirmed', 'held'])
-          .limit(4000);
+          .limit(1200);
         const now = Date.now();
         const counts: Record<string, number> = {};
         for (const s of (seatData || []) as unknown as Array<{ trip_id: string; status: string; expires_at: string | null }>) {
@@ -153,7 +152,7 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
     () =>
       corridor
         ? trips.filter((t) => corridorForRoute(t.routes?.origin, t.routes?.destination) === corridor)
-        : [],
+        : trips,
     [trips, corridor]
   );
 
@@ -326,57 +325,47 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
 
   const layout = selected?.buses?.layout_config || null;
 
-  if (!corridor) {
-    return (
-      <div className="space-y-3.5">
-        <MEmpty
-          icon={<Bus className="h-8 w-8" />}
-          title="Choose a bus route"
-          text="Pick Gampola ↔ Colombo or Kandy ↔ Colombo to see only that route's trips."
-        />
-        <button type="button" onClick={() => setPickerOpen(true)} className={mBtn}>
-          <Bus className="h-4 w-4" /> Choose route
-        </button>
-        <RouteChooserSheet
-          open={pickerOpen}
-          onClose={() => setPickerOpen(false)}
-          onSelect={(id) => {
-            setCorridor(id);
-            setPickerOpen(false);
-            setFilter('upcoming');
-            setSearch('');
-          }}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-3.5">
-      <RouteSwitcher
-        value={corridor}
-        onChange={(id) => {
-          setCorridor(id);
-          setSearch('');
-          closeSheet();
-        }}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <MChip active={corridor === null} onClick={() => setCorridor(null)}>
+            All Routes ({trips.length})
+          </MChip>
+          <MChip active={corridor === 'gampola'} onClick={() => setCorridor('gampola')}>
+            Gampola ↔ Colombo
+          </MChip>
+          <MChip active={corridor === 'kandy'} onClick={() => setCorridor('kandy')}>
+            Kandy ↔ Colombo
+          </MChip>
+        </div>
+        {corridor && (
+          <RouteSwitcher
+            value={corridor}
+            onChange={(id) => {
+              setCorridor(id);
+              setSearch('');
+              closeSheet();
+            }}
+          />
+        )}
+      </div>
 
       <div className="grid grid-cols-3 gap-2.5">
         <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Upcoming</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">{counts.upcoming}</p>
-          <p className="text-[10px] text-slate-400">scheduled trips</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Upcoming</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{counts.upcoming}</p>
+          <p className="text-[10px] text-[#022B3A]/60">scheduled trips</p>
         </div>
         <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Today</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">{counts.today}</p>
-          <p className="text-[10px] text-slate-400">departures</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Today</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{counts.today}</p>
+          <p className="text-[10px] text-[#022B3A]/60">departures</p>
         </div>
         <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Past</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">{counts.past}</p>
-          <p className="text-[10px] text-slate-400">completed trips</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Past</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{counts.past}</p>
+          <p className="text-[10px] text-[#022B3A]/60">completed trips</p>
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { Bus, Eye, EyeOff, ShieldAlert, ShieldCheck, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -6,20 +6,21 @@ import { BusLoader } from '../components/BusLoader';
 import type { UserProfile } from '../types/booking';
 import { canAccess } from './adminUtils';
 import { AdminLayout } from './AdminLayout';
-import { OwnerApp } from '../owner/OwnerApp';
 import { btnPrimary } from './adminUi';
-import { AdminDashboard } from './pages/AdminDashboard';
-import { AdminBuses } from './pages/AdminBuses';
-import { AdminRoutes } from './pages/AdminRoutes';
-import { AdminTrips } from './pages/AdminTrips';
-import { AdminBookings } from './pages/AdminBookings';
-import { AdminSeats } from './pages/AdminSeats';
-import { AdminCustomers } from './pages/AdminCustomers';
-import { AdminPayments } from './pages/AdminPayments';
-import { AdminReports } from './pages/AdminReports';
-import { AdminNotifications } from './pages/AdminNotifications';
-import { AdminStaff } from './pages/AdminStaff';
-import { AdminSettings } from './pages/AdminSettings';
+
+const OwnerApp = lazy(() => import('../owner/OwnerApp').then((m) => ({ default: m.OwnerApp })));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const AdminBuses = lazy(() => import('./pages/AdminBuses').then((m) => ({ default: m.AdminBuses })));
+const AdminRoutes = lazy(() => import('./pages/AdminRoutes').then((m) => ({ default: m.AdminRoutes })));
+const AdminTrips = lazy(() => import('./pages/AdminTrips').then((m) => ({ default: m.AdminTrips })));
+const AdminBookings = lazy(() => import('./pages/AdminBookings').then((m) => ({ default: m.AdminBookings })));
+const AdminSeats = lazy(() => import('./pages/AdminSeats').then((m) => ({ default: m.AdminSeats })));
+const AdminCustomers = lazy(() => import('./pages/AdminCustomers').then((m) => ({ default: m.AdminCustomers })));
+const AdminPayments = lazy(() => import('./pages/AdminPayments').then((m) => ({ default: m.AdminPayments })));
+const AdminReports = lazy(() => import('./pages/AdminReports').then((m) => ({ default: m.AdminReports })));
+const AdminNotifications = lazy(() => import('./pages/AdminNotifications').then((m) => ({ default: m.AdminNotifications })));
+const AdminStaff = lazy(() => import('./pages/AdminStaff').then((m) => ({ default: m.AdminStaff })));
+const AdminSettings = lazy(() => import('./pages/AdminSettings').then((m) => ({ default: m.AdminSettings })));
 
 type Phase = 'checking' | 'login' | 'unauth' | 'ready';
 
@@ -247,12 +248,17 @@ export default function AdminApp() {
   }
 
   if (profile.role === 'admin') {
-    return <OwnerApp profile={profile} onSignOut={handleSignOut} />;
+    return (
+      <Suspense fallback={<BusLoader message="Loading Owner Portal…" fullScreen />}>
+        <OwnerApp profile={profile} onSignOut={handleSignOut} />
+      </Suspense>
+    );
   }
 
   return (
     <AdminLayout profile={profile} onSignOut={handleSignOut}>
-      <Routes>
+      <Suspense fallback={<BusLoader message="Loading section…" />}>
+        <Routes>
         <Route index element={<Gate profile={profile} perm="dashboard"><AdminDashboard profile={profile} /></Gate>} />
         <Route path="buses" element={<Gate profile={profile} perm="manage_buses"><AdminBuses profile={profile} /></Gate>} />
         <Route path="routes" element={<Gate profile={profile} perm="manage_routes"><AdminRoutes profile={profile} /></Gate>} />
@@ -266,7 +272,8 @@ export default function AdminApp() {
         <Route path="staff" element={<Gate profile={profile} perm="manage_staff"><AdminStaff profile={profile} /></Gate>} />
         <Route path="settings" element={<Gate profile={profile} perm="manage_settings"><AdminSettings profile={profile} /></Gate>} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
-      </Routes>
+        </Routes>
+      </Suspense>
     </AdminLayout>
   );
 }

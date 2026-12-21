@@ -43,7 +43,7 @@ import {
   mLabel,
   mSelect,
 } from './OwnerUi';
-import { RouteChooserSheet, RouteSwitcher, corridorForRoute, corridorTitle, type CorridorId } from './OwnerRoute';
+import { RouteSwitcher, corridorForRoute, corridorTitle, type CorridorId } from './OwnerRoute';
 import { exportConductorCsv, printConductorSheet, type ConductorRow } from './conductorExport';
 import { TicketScannerModal } from '../components/TicketScannerModal';
 
@@ -103,7 +103,6 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
   const [corridor, setCorridor] = useState<CorridorId | null>(null);
   const [dateFilter, setDateFilter] = useState('');
   const [busFilter, setBusFilter] = useState('all');
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportTripId, setExportTripId] = useState('');
   const [scanOpen, setScanOpen] = useState(false);
@@ -690,15 +689,6 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
           ))}
         </div>
       )}
-
-      <RouteChooserSheet
-        open={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        onSelect={(id) => {
-          setCorridor(id);
-          setPickerOpen(false);
-        }}
-      />
 
       {/* Booking detail / action sheet */}
       <Sheet
