@@ -443,10 +443,6 @@ export default function TripBookingPage() {
                 </p>
               </div>
             </div>
-            <div className="rounded-2xl border border-amber-300/30 bg-white/10 px-4 py-2.5 text-right backdrop-blur-md">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-200/90">Fare per seat</p>
-              <p className="font-display text-xl font-extrabold text-[#FDE68A]">{formatLkr(trip.price_lkr)}</p>
-            </div>
           </div>
       </div>
 
