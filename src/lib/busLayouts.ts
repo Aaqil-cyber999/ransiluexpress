@@ -29,8 +29,8 @@ export const BUS_LAYOUT_PRESETS: Array<{
   },
   {
     id: 'rosa_35',
-    label: 'Mitsubishi Rosa (35-Seat)',
-    description: '1 left (9 rows) + 2 right (9 rows) + 3 middle jumping seats + 5 rear bench',
+    label: 'Mitsubishi Rosa (32-Seat · 25 + 7 Jump)',
+    description: 'Front: 25 & Driver · Rows 2–8: 1 left, J1–J7 jump, 2 right · Rear: 24–21',
   },
   {
     id: 'short_25',
@@ -166,7 +166,67 @@ export function buildCustomBusLayout(opts: CustomLayoutOptions, preset: BusLayou
 }
 
 export function buildRosa35Layout(): BusLayoutConfig {
-  return buildCustomBusLayout(DEFAULT_ROSA_OPTIONS, 'rosa_35');
+  const seats: SeatLayoutItem[] = [
+    // Row 1 (Front): Seat 25 (left) & Driver (right)
+    { number: '25', row: 1, col: 1, side: 'left', type: 'window' },
+
+    // Row 2: (door gap on left), J1, 2, 1
+    { number: 'J1', row: 2, col: 2, side: 'aisle', type: 'jumping' },
+    { number: '2', row: 2, col: 3, side: 'right', type: 'aisle' },
+    { number: '1', row: 2, col: 4, side: 'right', type: 'window' },
+
+    // Row 3: 5, J2, 4, 3
+    { number: '5', row: 3, col: 1, side: 'left', type: 'window' },
+    { number: 'J2', row: 3, col: 2, side: 'aisle', type: 'jumping' },
+    { number: '4', row: 3, col: 3, side: 'right', type: 'aisle' },
+    { number: '3', row: 3, col: 4, side: 'right', type: 'window' },
+
+    // Row 4: 8, J3, 7, 6
+    { number: '8', row: 4, col: 1, side: 'left', type: 'window' },
+    { number: 'J3', row: 4, col: 2, side: 'aisle', type: 'jumping' },
+    { number: '7', row: 4, col: 3, side: 'right', type: 'aisle' },
+    { number: '6', row: 4, col: 4, side: 'right', type: 'window' },
+
+    // Row 5: 11, J4, 10, 9
+    { number: '11', row: 5, col: 1, side: 'left', type: 'window' },
+    { number: 'J4', row: 5, col: 2, side: 'aisle', type: 'jumping' },
+    { number: '10', row: 5, col: 3, side: 'right', type: 'aisle' },
+    { number: '9', row: 5, col: 4, side: 'right', type: 'window' },
+
+    // Row 6: 14, J5, 13, 12
+    { number: '14', row: 6, col: 1, side: 'left', type: 'window' },
+    { number: 'J5', row: 6, col: 2, side: 'aisle', type: 'jumping' },
+    { number: '13', row: 6, col: 3, side: 'right', type: 'aisle' },
+    { number: '12', row: 6, col: 4, side: 'right', type: 'window' },
+
+    // Row 7: 17, J6, 16, 15
+    { number: '17', row: 7, col: 1, side: 'left', type: 'window' },
+    { number: 'J6', row: 7, col: 2, side: 'aisle', type: 'jumping' },
+    { number: '16', row: 7, col: 3, side: 'right', type: 'aisle' },
+    { number: '15', row: 7, col: 4, side: 'right', type: 'window' },
+
+    // Row 8: 20, J7, 19, 18
+    { number: '20', row: 8, col: 1, side: 'left', type: 'window' },
+    { number: 'J7', row: 8, col: 2, side: 'aisle', type: 'jumping' },
+    { number: '19', row: 8, col: 3, side: 'right', type: 'aisle' },
+    { number: '18', row: 8, col: 4, side: 'right', type: 'window' },
+
+    // Row 9 (Rear): 24, 23, 22, 21
+    { number: '24', row: 9, col: 1, side: 'rear', type: 'window' },
+    { number: '23', row: 9, col: 2, side: 'rear', type: 'middle' },
+    { number: '22', row: 9, col: 3, side: 'rear', type: 'middle' },
+    { number: '21', row: 9, col: 4, side: 'rear', type: 'window' },
+  ];
+
+  return {
+    rows: 9,
+    cols: 4,
+    aisleCol: 2,
+    driverSide: 'right',
+    doorRow: 2,
+    preset: 'rosa_35',
+    seats,
+  };
 }
 
 export function buildShort25Layout(): BusLayoutConfig {

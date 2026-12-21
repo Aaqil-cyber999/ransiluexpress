@@ -188,77 +188,134 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
       <div className="mx-auto w-full max-w-[380px] rounded-[2.25rem] border border-white/80 bg-gradient-to-b from-white/75 via-[#ecf0f1]/55 to-[#bdc3c7]/35 backdrop-blur-2xl px-3 py-4 sm:p-5 shadow-[0_18px_48px_rgba(44,62,80,0.16),inset_0_2px_0_rgba(255,255,255,0.95)]">
         {/* Curved Windshield Nose */}
         <div className="mx-auto mb-3 h-2 w-3/4 rounded-full bg-gradient-to-r from-transparent via-[#2c3e50]/25 to-transparent" />
-        {/* Front Cockpit */}
-        <div className="mb-4 flex items-center justify-between border-b border-dashed border-[#E5E5E5] pb-3">
-          {driverOnRight ? doorBadge : driverBadge}
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#A3A3A3]">
-            Front
-          </span>
-          {driverOnRight ? driverBadge : doorBadge}
-        </div>
 
-        {/* Seat Rows */}
-        <div className="space-y-2.5">
-          {rowNumbers.map((rowNum) => {
-            const seatsInRow = (rowsMap.get(rowNum) || []).sort((a, b) => a.col - b.col);
-            const isRearBench = seatsInRow.some((s) => s.side === 'rear');
+        {layout.cols === 4 ? (
+          <>
+            {/* Exact 4-Column Rosa Layout (matches uploaded diagram) */}
+            <div className="mb-3 text-center">
+              <span className="text-[11px] font-semibold uppercase tracking-widest text-[#A3A3A3]">
+                Front
+              </span>
+            </div>
 
-            if (isRearBench) {
-              return (
-                <div key={rowNum} className="pt-1.5 border-t border-dashed border-[#E5E5E5]">
+            <div className="space-y-2.5">
+              {rowNumbers.map((rowNum) => {
+                const seatsInRow = rowsMap.get(rowNum) || [];
+                const seatAtCol = (col: number) => seatsInRow.find((s) => s.col === col);
+                const isRearBench = seatsInRow.some((s) => s.side === 'rear');
+
+                return (
                   <div
-                    className="grid gap-1.5 justify-items-center"
-                    style={{ gridTemplateColumns: `repeat(${Math.max(seatsInRow.length, 1)}, minmax(0, 1fr))` }}
+                    key={rowNum}
+                    className={`grid grid-cols-4 gap-2 justify-items-center items-center ${
+                      isRearBench ? 'pt-2 border-t border-dashed border-[#E5E5E5]' : ''
+                    }`}
                   >
-                    {seatsInRow.map((seat) => renderSeatButton(seat))}
+                    {[1, 2, 3, 4].map((col) => {
+                      const seat = seatAtCol(col);
+                      if (seat) {
+                        return renderSeatButton(seat);
+                      }
+                      // Row 1 Col 4: Driver badge next to front seat 25
+                      if (rowNum === 1 && col === (driverOnRight ? 4 : 1)) {
+                        return (
+                          <div
+                            key={`driver-${rowNum}-${col}`}
+                            className="flex h-11 w-full min-w-[38px] sm:min-w-[42px] max-w-[56px] flex-col items-center justify-center rounded-xl border border-[#CBD5E1] bg-white/90 text-[10px] font-bold text-[#171717] shadow-xs"
+                            title="Driver Position"
+                          >
+                            <svg className="h-4 w-4 text-[#0F172A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <circle cx="12" cy="12" r="9" />
+                              <circle cx="12" cy="12" r="2" />
+                              <path d="M12 14v7M4.5 9.5l5.5 2M19.5 9.5l-5.5 2" />
+                            </svg>
+                            <span className="leading-none mt-0.5">Driver</span>
+                          </div>
+                        );
+                      }
+                      // Empty space (e.g. door entrance gap on row 2 col 1)
+                      return <div key={`empty-${rowNum}-${col}`} className="h-11 w-full max-w-[56px]" aria-hidden="true" />;
+                    })}
                   </div>
-                </div>
-              );
-            }
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Front Cockpit */}
+            <div className="mb-4 flex items-center justify-between border-b border-dashed border-[#E5E5E5] pb-3">
+              {driverOnRight ? doorBadge : driverBadge}
+              <span className="text-[11px] font-semibold uppercase tracking-widest text-[#A3A3A3]">
+                Front
+              </span>
+              {driverOnRight ? driverBadge : doorBadge}
+            </div>
 
-            const leftSeats = seatsInRow.filter(
-              (s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col < layout.aisleCol
-            );
-            const jumpSeats = seatsInRow.filter((s) => s.side === 'aisle' || s.type === 'jumping');
-            const rightSeats = seatsInRow.filter(
-              (s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col > layout.aisleCol
-            );
+            {/* Seat Rows */}
+            <div className="space-y-2.5">
+              {rowNumbers.map((rowNum) => {
+                const seatsInRow = (rowsMap.get(rowNum) || []).sort((a, b) => a.col - b.col);
+                const isRearBench = seatsInRow.some((s) => s.side === 'rear');
 
-            const aisleWidthClass = hasJumpingSeats ? '44px' : '24px';
+                if (isRearBench) {
+                  return (
+                    <div key={rowNum} className="pt-1.5 border-t border-dashed border-[#E5E5E5]">
+                      <div
+                        className="grid gap-1.5 justify-items-center"
+                        style={{ gridTemplateColumns: `repeat(${Math.max(seatsInRow.length, 1)}, minmax(0, 1fr))` }}
+                      >
+                        {seatsInRow.map((seat) => renderSeatButton(seat))}
+                      </div>
+                    </div>
+                  );
+                }
 
-            return (
-              <div
-                key={rowNum}
-                className="grid items-center gap-1.5"
-                style={{
-                  gridTemplateColumns: `${maxLeftCols === 1 ? '0.62fr' : '1fr'} ${aisleWidthClass} ${
-                    maxRightCols === 1 ? '0.62fr' : '1fr'
-                  }`,
-                }}
-              >
-                <div
-                  className="grid gap-1.5 justify-items-center"
-                  style={{ gridTemplateColumns: `repeat(${maxLeftCols}, minmax(0, 1fr))` }}
-                >
-                  {leftSeats.map((seat) => renderSeatButton(seat))}
-                </div>
-                <div className="flex items-center justify-center">
-                  {jumpSeats.length > 0 ? (
-                    jumpSeats.map((seat) => renderSeatButton(seat, true))
-                  ) : (
-                    <span className="text-[10px] font-medium text-[#cbd5e1]">{rowNum}</span>
-                  )}
-                </div>
-                <div
-                  className="grid gap-1.5 justify-items-center"
-                  style={{ gridTemplateColumns: `repeat(${maxRightCols}, minmax(0, 1fr))` }}
-                >
-                  {rightSeats.map((seat) => renderSeatButton(seat))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                const leftSeats = seatsInRow.filter(
+                  (s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col < layout.aisleCol
+                );
+                const jumpSeats = seatsInRow.filter((s) => s.side === 'aisle' || s.type === 'jumping');
+                const rightSeats = seatsInRow.filter(
+                  (s) => s.side !== 'aisle' && s.type !== 'jumping' && s.col > layout.aisleCol
+                );
+
+                const aisleWidthClass = hasJumpingSeats ? '44px' : '24px';
+
+                return (
+                  <div
+                    key={rowNum}
+                    className="grid items-center gap-1.5"
+                    style={{
+                      gridTemplateColumns: `${maxLeftCols === 1 ? '0.62fr' : '1fr'} ${aisleWidthClass} ${
+                        maxRightCols === 1 ? '0.62fr' : '1fr'
+                      }`,
+                    }}
+                  >
+                    <div
+                      className="grid gap-1.5 justify-items-center"
+                      style={{ gridTemplateColumns: `repeat(${maxLeftCols}, minmax(0, 1fr))` }}
+                    >
+                      {leftSeats.map((seat) => renderSeatButton(seat))}
+                    </div>
+                    <div className="flex items-center justify-center">
+                      {jumpSeats.length > 0 ? (
+                        jumpSeats.map((seat) => renderSeatButton(seat, true))
+                      ) : (
+                        <span className="text-[10px] font-medium text-[#cbd5e1]">{rowNum}</span>
+                      )}
+                    </div>
+                    <div
+                      className="grid gap-1.5 justify-items-center"
+                      style={{ gridTemplateColumns: `repeat(${maxRightCols}, minmax(0, 1fr))` }}
+                    >
+                      {rightSeats.map((seat) => renderSeatButton(seat))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
 
         <div className="mt-4 border-t border-dashed border-[#E5E5E5] pt-2 text-center text-[10px] font-semibold uppercase tracking-widest text-[#A3A3A3]">
           Rear of Bus
