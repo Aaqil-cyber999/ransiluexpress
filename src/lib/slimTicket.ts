@@ -327,8 +327,12 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
   const seatGap = 8;
   if (seatCount > 0) cur += seatCount * seatRowH + (seatCount - 1) * seatGap + 12;
 
-  // Verification (confirmed) or status notice card
-  const verifyTop = cur;
+  // Fare summary
+  const fareTop = cur;
+  const fareH = 86;
+  cur += fareH + 12;
+
+  // Bottom card: QR boarding verification (confirmed) or status notice
   const verifyTileW = 136;
   const verifyTileH = 140;
   ctx.font = `500 8px ${FONT_SANS}`;
@@ -340,19 +344,10 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
   const verifyLinesH = 11 + 4 + verifyLines.length * 10.5;
   const verifyContentH = info.kind === 'ok' ? Math.max(verifyTileH, verifyLinesH, 34) : 34;
   const verifyCardH = verifyContentH + 24;
-  cur += verifyCardH + 12;
+  const verifyTop = cur;
+  cur += verifyCardH;
 
-  // Fare summary
-  const fareTop = cur;
-  const fareH = 86;
-  cur += fareH + 12;
-
-  // Contact + bottom padding
-  const contactTop = cur;
-  const contactText = `Contact: ${booking.customer_name || 'Passenger'}${
-    booking.customer_phone ? ` · ${booking.customer_phone}` : ''
-  }`;
-  const cardBottom = contactTop + 8 + 16;
+  const cardBottom = cur + 18;
 
   const footerY = cardBottom + 16;
   const H = footerY + 10;
@@ -652,7 +647,49 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
     }
   }
 
-  // ── Verification card (confirmed) or status notice ──────────────────────────
+  // ── Fare summary ────────────────────────────────────────────────────────────
+  roundRectPath(ctx, padX, fareTop, innerW, fareH, 16);
+  ctx.fillStyle = INK;
+  ctx.fill();
+
+  const seatPrices = seats.map((s) => s.price_lkr);
+  const uniformPrice = seatPrices.length > 0 && seatPrices.every((p) => p === seatPrices[0]);
+  const computedBase = seatPrices.reduce((sum, p) => sum + p, 0);
+  const baseFare = booking.subtotal_lkr ?? computedBase;
+  const serviceFee = booking.service_fee_lkr ?? Math.max(0, booking.total_amount_lkr - baseFare);
+  const baseLabel = uniformPrice
+    ? `Base Fare (${seatCount} × ${formatLkr(seatPrices[0])})`
+    : `Base Fare (${seatCount} ${seatCount === 1 ? 'seat' : 'seats'})`;
+
+  ctx.font = `500 7.6px ${FONT_SANS}`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#94A3B8';
+  ctx.fillText(fitText(ctx, baseLabel, innerW - 110), padX + 16, fareTop + 24);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ECF0F1';
+  ctx.font = `600 7.6px ${FONT_SANS}`;
+  ctx.fillText(formatLkr(baseFare), innerRight - 16, fareTop + 24);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#94A3B8';
+  ctx.font = `500 7.6px ${FONT_SANS}`;
+  ctx.fillText('Service Fee', padX + 16, fareTop + 40);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ECF0F1';
+  ctx.font = `600 7.6px ${FONT_SANS}`;
+  ctx.fillText(formatLkr(serviceFee), innerRight - 16, fareTop + 40);
+
+  dashedLine(ctx, padX + 16, innerRight - 16, fareTop + 52, 'rgba(255, 255, 255, 0.22)', [3, 3], 1);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 9px ${FONT_SANS}`;
+  ctx.fillText('Total Payable', padX + 16, fareTop + 72);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = GOLD;
+  ctx.font = `800 15px ${FONT_SANS}`;
+  ctx.fillText(formatLkr(booking.total_amount_lkr), innerRight - 16, fareTop + 73);
+
+  // ── Bottom card: QR boarding verification (confirmed) or status notice ──────
   if (info.kind === 'ok') {
     const hGrad = ctx.createLinearGradient(padX, verifyTop, innerRight, verifyTop + verifyCardH);
     hGrad.addColorStop(0, '#F8FAFC');
@@ -742,54 +779,6 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
     ctx.fillText(fitText(ctx, info.message, innerW - 24 - 40 - 12), padX + 52, verifyTop + 39);
   }
 
-  // ── Fare summary ────────────────────────────────────────────────────────────
-  roundRectPath(ctx, padX, fareTop, innerW, fareH, 16);
-  ctx.fillStyle = INK;
-  ctx.fill();
-
-  const seatPrices = seats.map((s) => s.price_lkr);
-  const uniformPrice = seatPrices.length > 0 && seatPrices.every((p) => p === seatPrices[0]);
-  const computedBase = seatPrices.reduce((sum, p) => sum + p, 0);
-  const baseFare = booking.subtotal_lkr ?? computedBase;
-  const serviceFee = booking.service_fee_lkr ?? Math.max(0, booking.total_amount_lkr - baseFare);
-  const baseLabel = uniformPrice
-    ? `Base Fare (${seatCount} × ${formatLkr(seatPrices[0])})`
-    : `Base Fare (${seatCount} ${seatCount === 1 ? 'seat' : 'seats'})`;
-
-  ctx.font = `500 7.6px ${FONT_SANS}`;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#94A3B8';
-  ctx.fillText(fitText(ctx, baseLabel, innerW - 110), padX + 16, fareTop + 24);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#ECF0F1';
-  ctx.font = `600 7.6px ${FONT_SANS}`;
-  ctx.fillText(formatLkr(baseFare), innerRight - 16, fareTop + 24);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#94A3B8';
-  ctx.font = `500 7.6px ${FONT_SANS}`;
-  ctx.fillText('Service Fee', padX + 16, fareTop + 40);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#ECF0F1';
-  ctx.font = `600 7.6px ${FONT_SANS}`;
-  ctx.fillText(formatLkr(serviceFee), innerRight - 16, fareTop + 40);
-
-  dashedLine(ctx, padX + 16, innerRight - 16, fareTop + 52, 'rgba(255, 255, 255, 0.22)', [3, 3], 1);
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `800 9px ${FONT_SANS}`;
-  ctx.fillText('Total Payable', padX + 16, fareTop + 72);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = GOLD;
-  ctx.font = `800 15px ${FONT_SANS}`;
-  ctx.fillText(formatLkr(booking.total_amount_lkr), innerRight - 16, fareTop + 73);
-
-  // ── Contact line ────────────────────────────────────────────────────────────
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#64748B';
-  ctx.font = `500 7.6px ${FONT_SANS}`;
-  ctx.fillText(fitText(ctx, contactText, innerW), padX, contactTop + 8);
-
   // ── Support footer below the card ───────────────────────────────────────────
   ctx.textAlign = 'center';
   ctx.fillStyle = '#64748B';
@@ -811,4 +800,68 @@ export async function downloadSlimTicket(booking: SlimTicketData): Promise<void>
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+export function printSlimTicket(booking: SlimTicketData): void {
+  const canvas = buildSlimTicketCanvas(booking);
+  const dataUrl = canvas.toDataURL('image/png');
+  const win = window.open('', '_blank', 'width=560,height=900');
+  if (!win) throw new Error('Please allow pop-ups to print the ticket');
+  win.document.write(
+    `<!doctype html><html><head><meta charset="utf-8"><title>Ransilu e-Ticket ${booking.booking_ref}</title><style>@page{margin:8mm}html,body{margin:0;padding:0;background:#fff}body{display:flex;justify-content:center}img{width:440px;max-width:100%;height:auto;display:block}</style></head><body><img id="ticket" src="${dataUrl}" alt="Ransilu e-Ticket"/><script>var i=document.getElementById('ticket');function go(){window.focus();window.print();}if(i.complete){setTimeout(go,150);}else{i.onload=function(){setTimeout(go,150);};}</script></body></html>`
+  );
+  win.document.close();
+}
+
+interface SlimTicketSource {
+  booking_ref: string;
+  status: string;
+  customer_name: string | null;
+  customer_phone?: string | null;
+  boarding_stop?: string | null;
+  dropping_stop?: string | null;
+  subtotal_lkr?: number | null;
+  service_fee_lkr?: number | null;
+  total_amount_lkr: number;
+  created_at?: string | null;
+  trips?: {
+    departure_time?: string | null;
+    routes?: { origin: string; destination: string } | null;
+    buses?: { name?: string | null; registration_number?: string | null } | null;
+  } | null;
+  seat_reservations?: Array<{
+    seat_number: string;
+    status?: string | null;
+    passenger_name: string | null;
+    passenger_gender: string | null;
+    price_lkr: number;
+  }> | null;
+}
+
+export function slimTicketFromBooking(b: SlimTicketSource): SlimTicketData {
+  return {
+    booking_ref: b.booking_ref,
+    status: b.status,
+    customer_name: b.customer_name || 'Passenger',
+    customer_phone: b.customer_phone ?? null,
+    boarding_stop: b.boarding_stop || null,
+    dropping_stop: b.dropping_stop || null,
+    subtotal_lkr: b.subtotal_lkr ?? null,
+    service_fee_lkr: b.service_fee_lkr ?? null,
+    total_amount_lkr: b.total_amount_lkr,
+    trip: {
+      departure_time: b.trips?.departure_time || b.created_at || '',
+      origin: b.trips?.routes?.origin || '—',
+      destination: b.trips?.routes?.destination || '—',
+      bus_name: b.trips?.buses?.name || null,
+      registration_number: b.trips?.buses?.registration_number || null,
+    },
+    seats: (b.seat_reservations || []).map((s) => ({
+      seat_number: s.seat_number,
+      passenger_name: s.passenger_name,
+      passenger_gender: s.passenger_gender === 'male' || s.passenger_gender === 'female' ? s.passenger_gender : null,
+      price_lkr: s.price_lkr,
+      status: s.status ?? null,
+    })),
+  };
 }

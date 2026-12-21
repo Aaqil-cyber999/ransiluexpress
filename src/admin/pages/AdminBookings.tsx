@@ -20,14 +20,11 @@ import { formatLkr } from '../../lib/format';
 import type { BusLayoutConfig, UserProfile } from '../../types/booking';
 import { AdminSeatMap, type AdminSeatInfo } from '../AdminSeatMap';
 import { TicketScannerModal } from '../../components/TicketScannerModal';
-import { downloadSlimTicket, type SlimTicketData } from '../../lib/slimTicket';
+import { downloadSlimTicket, printSlimTicket, slimTicketFromBooking } from '../../lib/slimTicket';
 import {
   bookingStatusMeta,
-  bookingToTicketData,
-  buildTicketHtml,
   formatDateTime,
   paymentStatusMeta,
-  printHtml,
   providerLabel,
   type AdminBooking,
 } from '../adminUtils';
@@ -79,34 +76,6 @@ interface HistoryRow {
 
 const BOOKING_SELECT =
   'id, booking_ref, trip_id, user_id, customer_name, customer_phone, customer_email, boarding_stop, dropping_stop, subtotal_lkr, service_fee_lkr, total_amount_lkr, status, payment_method, hold_expires_at, confirmed_at, cancelled_at, cancellation_reason, created_at, reschedule_count, trips!bookings_trip_id_fkey(id, route_id, departure_time, arrival_time, price_lkr, status, routes(origin, destination), buses(name, registration_number, layout_config)), seat_reservations(seat_number, status, passenger_name, passenger_gender, price_lkr), payments(id, booking_id, provider, provider_tx_id, amount_lkr, currency, status, verified_at, created_at, raw_payload)';
-
-function toSlimTicket(b: AdminBooking): SlimTicketData {
-  return {
-    booking_ref: b.booking_ref,
-    status: b.status,
-    customer_name: b.customer_name || 'Passenger',
-    customer_phone: b.customer_phone,
-    boarding_stop: b.boarding_stop || null,
-    dropping_stop: b.dropping_stop || null,
-    subtotal_lkr: b.subtotal_lkr,
-    service_fee_lkr: b.service_fee_lkr,
-    total_amount_lkr: b.total_amount_lkr,
-    trip: {
-      departure_time: b.trips?.departure_time || b.created_at,
-      origin: b.trips?.routes?.origin || '—',
-      destination: b.trips?.routes?.destination || '—',
-      bus_name: b.trips?.buses?.name || null,
-      registration_number: b.trips?.buses?.registration_number || null,
-    },
-    seats: (b.seat_reservations || []).map((s) => ({
-      seat_number: s.seat_number,
-      passenger_name: s.passenger_name,
-      passenger_gender: s.passenger_gender === 'male' || s.passenger_gender === 'female' ? s.passenger_gender : null,
-      price_lkr: s.price_lkr,
-      status: s.status,
-    })),
-  };
-}
 
 function paymentSummary(b: AdminBooking): { label: string; cls: string } {
   const pays = b.payments || [];
@@ -316,11 +285,15 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
 
   // ----- Tickets -----
   const printTicket = (b: AdminBooking) => {
-    printHtml(`Ticket ${b.booking_ref}`, buildTicketHtml(bookingToTicketData(b)));
+    try {
+      printSlimTicket(slimTicketFromBooking(b));
+    } catch {
+      window.alert('Could not print the ticket. Please try again.');
+    }
   };
   const downloadTicket = async (b: AdminBooking) => {
     try {
-      await downloadSlimTicket(toSlimTicket(b));
+      await downloadSlimTicket(slimTicketFromBooking(b));
     } catch {
       window.alert('Could not download the ticket. Please try again.');
     }

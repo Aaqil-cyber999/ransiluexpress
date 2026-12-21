@@ -16,16 +16,12 @@ import { formatLkr } from '../lib/format';
 import type { UserProfile } from '../types/booking';
 import {
   bookingStatusMeta,
-  bookingToTicketData,
-  buildTicketDocument,
-  buildTicketHtml,
-  downloadHtml,
   formatDateTime,
   paymentStatusMeta,
-  printHtml,
   providerLabel,
   type AdminBooking,
 } from '../admin/adminUtils';
+import { downloadSlimTicket, printSlimTicket, slimTicketFromBooking } from '../lib/slimTicket';
 import {
   MBadge,
   MChip,
@@ -333,11 +329,11 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
     await load(true);
   };
 
-  const ticketActions = (b: AdminBooking, kind: 'print' | 'download') => {
+  const ticketActions = async (b: AdminBooking, kind: 'print' | 'download') => {
     try {
-      const data = bookingToTicketData(b);
-      if (kind === 'print') printHtml(`Ticket ${b.booking_ref}`, buildTicketHtml(data));
-      else downloadHtml(`ticket-${b.booking_ref}.html`, buildTicketDocument(data));
+      const data = slimTicketFromBooking(b);
+      if (kind === 'print') printSlimTicket(data);
+      else await downloadSlimTicket(data);
     } catch {
       setActionError('Unable to build the ticket for this booking.');
     }

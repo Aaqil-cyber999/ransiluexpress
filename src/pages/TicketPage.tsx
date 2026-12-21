@@ -368,6 +368,24 @@ export default function TicketPage() {
             })}
           </div>
 
+          {/* Fare Summary */}
+          <div className="rounded-2xl bg-[#0F172A] px-5 py-4 text-[#ECF0F1] [print-color-adjust:exact]">
+            <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+              <span>Base Fare ({seatCount} × {formatLkr(booking.trip.price_lkr)})</span>
+              <span className="font-semibold text-[#ECF0F1]">{formatLkr(booking.subtotal_lkr)}</span>
+            </div>
+            <div className="mt-1.5 flex items-center justify-between text-xs text-[#94A3B8]">
+              <span>Service Fee</span>
+              <span className="font-semibold text-[#ECF0F1]">{formatLkr(booking.service_fee_lkr)}</span>
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-dashed border-white/20 pt-3">
+              <span className="text-sm font-extrabold text-white">Total Payable</span>
+              <span className="font-display text-xl font-extrabold text-[#FDE68A]">
+                {formatLkr(booking.total_amount_lkr)}
+              </span>
+            </div>
+          </div>
+
           {/* Boarding Verification Pass */}
           {isConfirmed && (
             <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#CBD5E1] bg-gradient-to-r from-[#F8FAFC] to-[#EEF4FB] p-4 sm:flex-row sm:items-center sm:p-5 [print-color-adjust:exact]">
@@ -430,29 +448,6 @@ export default function TicketPage() {
               </div>
             </div>
           )}
-
-          {/* Fare Summary */}
-          <div className="rounded-2xl bg-[#0F172A] px-5 py-4 text-[#ECF0F1] [print-color-adjust:exact]">
-            <div className="flex items-center justify-between text-xs text-[#94A3B8]">
-              <span>Base Fare ({seatCount} × {formatLkr(booking.trip.price_lkr)})</span>
-              <span className="font-semibold text-[#ECF0F1]">{formatLkr(booking.subtotal_lkr)}</span>
-            </div>
-            <div className="mt-1.5 flex items-center justify-between text-xs text-[#94A3B8]">
-              <span>Service Fee</span>
-              <span className="font-semibold text-[#ECF0F1]">{formatLkr(booking.service_fee_lkr)}</span>
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-dashed border-white/20 pt-3">
-              <span className="text-sm font-extrabold text-white">Total Payable</span>
-              <span className="font-display text-xl font-extrabold text-[#FDE68A]">
-                {formatLkr(booking.total_amount_lkr)}
-              </span>
-            </div>
-          </div>
-
-          <p className="text-[11px] font-medium text-[#64748B]">
-            Contact: <span className="font-bold text-[#334155]">{booking.customer_name}</span> ·{' '}
-            {booking.customer_phone}
-          </p>
         </div>
       </div>
 
