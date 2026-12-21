@@ -25,6 +25,12 @@ import type {
   TripSearchResult,
 } from '../types/booking';
 
+type TempHoldJob = {
+  seats: PassengerInput[];
+  boardingStop: string;
+  droppingStop: string;
+};
+
 export default function TripBookingPage() {
   const { tripId } = useParams<{ tripId: string }>();
   const [searchParams] = useSearchParams();
@@ -44,18 +50,16 @@ export default function TripBookingPage() {
   const [droppingStop, setDroppingStop] = useState('');
 
   // Hold & Checkout State
-  const [activeBookingId, setActiveBookingId] = useState<string | null>(() => {
-    try {
-      return sessionStorage.getItem(`ransilu_hold_${tripId}`);
-    } catch {
-      return null;
-    }
-  });
   const [holdExpiresAt, setHoldExpiresAt] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [submittingHold, setSubmittingHold] = useState(false);
 
   const isFetchingRef = useRef(false);
+  const stopsRef = useRef({ boardingStop: '', droppingStop: '' });
+  const tempQueueRef = useRef<TempHoldJob | null>(null);
+  const tempWorkerRunningRef = useRef(false);
+  const tempWorkerPromiseRef = useRef<Promise<void> | null>(null);
+  const tempGenerationRef = useRef(0);
 
   const searchContextQuery = useMemo(() => {
     const p = new URLSearchParams();
@@ -84,6 +88,97 @@ export default function TripBookingPage() {
       isFetchingRef.current = false;
     }
   }, [tripId, sessionToken]);
+
+  // Temporary 60-second seat lock so other visitors see the chosen seats as locked
+  const processTempHoldJob = useCallback(
+    async (job: TempHoldJob) => {
+      if (!tripId) return;
+      const gen = tempGenerationRef.current;
+      const { data, error: rpcErr } = await supabase.rpc('temp_hold_seats', {
+        p_trip_id: tripId,
+        p_seat_numbers: job.seats.map((s) => s.seat_number),
+        p_session_token: sessionToken,
+        p_passengers: job.seats.map((s) => ({
+          seat_number: s.seat_number,
+          name: s.name,
+          gender: s.gender,
+        })),
+        p_boarding_stop: job.boardingStop,
+        p_dropping_stop: job.droppingStop,
+      });
+
+      if (gen !== tempGenerationRef.current) return;
+
+      if (rpcErr) {
+        const msg = rpcErr.message || '';
+        if (msg.startsWith('SEAT_UNAVAILABLE:')) {
+          const conflictSeats = msg.replace('SEAT_UNAVAILABLE:', '').split(',').filter(Boolean);
+          setSelectedSeats((prev) => prev.filter((p) => !conflictSeats.includes(p.seat_number)));
+          setGenderModalSeat((cur) => (cur && conflictSeats.includes(cur) ? null : cur));
+          setError('One or more selected seats were just locked by another passenger.');
+          const remaining = job.seats.filter((s) => !conflictSeats.includes(s.seat_number));
+          if (remaining.length > 0 && !tempQueueRef.current) {
+            tempQueueRef.current = { ...job, seats: remaining };
+          }
+          fetchSeatMap();
+        } else {
+          setError(msg || 'Could not lock the selected seats.');
+        }
+        return;
+      }
+
+      const hold = (data || {}) as {
+        released?: boolean;
+        booking_id?: string | null;
+        hold_expires_at?: string | null;
+      };
+      if (hold.released) {
+        setHoldExpiresAt(null);
+        try {
+          sessionStorage.removeItem(`ransilu_hold_${tripId}`);
+        } catch {
+          // ignore storage error
+        }
+        return;
+      }
+      if (hold.hold_expires_at) {
+        setHoldExpiresAt(hold.hold_expires_at);
+      }
+      if (hold.booking_id) {
+        try {
+          sessionStorage.setItem(`ransilu_hold_${tripId}`, hold.booking_id);
+        } catch {
+          // ignore storage error
+        }
+      }
+    },
+    [tripId, sessionToken, fetchSeatMap]
+  );
+
+  const scheduleTempHold = useCallback(
+    (seats: PassengerInput[], stops?: { boardingStop: string; droppingStop: string }) => {
+      tempQueueRef.current = {
+        seats: seats.map((s) => ({ ...s })),
+        boardingStop: stops?.boardingStop ?? stopsRef.current.boardingStop,
+        droppingStop: stops?.droppingStop ?? stopsRef.current.droppingStop,
+      };
+      if (tempWorkerRunningRef.current) return;
+      tempWorkerRunningRef.current = true;
+      const run = (async () => {
+        try {
+          while (tempQueueRef.current) {
+            const job = tempQueueRef.current;
+            tempQueueRef.current = null;
+            await processTempHoldJob(job);
+          }
+        } finally {
+          tempWorkerRunningRef.current = false;
+        }
+      })();
+      tempWorkerPromiseRef.current = run;
+    },
+    [processTempHoldJob]
+  );
 
   // Initial load: trip details, stops, seat map, and restore any active hold
   useEffect(() => {
@@ -132,14 +227,22 @@ export default function TripBookingPage() {
         const lastDrop = [...list].reverse().find((s) => s.is_dropping)?.stop_name || found.destination;
         setBoardingStop(firstBoard);
         setDroppingStop(lastDrop);
+        stopsRef.current = { boardingStop: firstBoard, droppingStop: lastDrop };
       }
 
       await fetchSeatMap();
 
-      // Restore active hold if user refreshed the page
-      if (activeBookingId) {
+      // Restore active hold if user refreshed the page or returned via "Modify Seats"
+      let storedHoldId: string | null = null;
+      try {
+        storedHoldId = sessionStorage.getItem(`ransilu_hold_${tripId}`);
+      } catch {
+        storedHoldId = null;
+      }
+
+      if (storedHoldId) {
         const { data: bk } = await supabase.rpc('get_booking_details', {
-          p_booking_id: activeBookingId,
+          p_booking_id: storedHoldId,
           p_session_token: sessionToken,
         });
         if (mounted && bk) {
@@ -153,17 +256,24 @@ export default function TripBookingPage() {
             details.hold_expires_at &&
             new Date(details.hold_expires_at).getTime() > Date.now()
           ) {
+            const restoredSeats: PassengerInput[] = details.seats.map((s) => ({
+              seat_number: s.seat_number,
+              name: s.passenger_name || '',
+              gender: s.passenger_gender === 'male' || s.passenger_gender === 'female' ? s.passenger_gender : '',
+            }));
             setHoldExpiresAt(details.hold_expires_at);
-            setSelectedSeats(
-              details.seats.map((s) => ({
-                seat_number: s.seat_number,
-                name: s.passenger_name || '',
-                gender: s.passenger_gender || '',
-              }))
-            );
+            setSelectedSeats(restoredSeats);
+            // Returning to modify seats: shrink the 10-minute checkout hold to a 1-minute lock
+            scheduleTempHold(restoredSeats, {
+              boardingStop: details.boarding_stop || stopsRef.current.boardingStop,
+              droppingStop: details.dropping_stop || stopsRef.current.droppingStop,
+            });
           } else {
-            sessionStorage.removeItem(`ransilu_hold_${tripId}`);
-            setActiveBookingId(null);
+            try {
+              sessionStorage.removeItem(`ransilu_hold_${tripId}`);
+            } catch {
+              // ignore storage error
+            }
           }
         }
       }
@@ -175,7 +285,7 @@ export default function TripBookingPage() {
     return () => {
       mounted = false;
     };
-  }, [tripId, fetchSeatMap, activeBookingId, sessionToken, navigate]);
+  }, [tripId, fetchSeatMap, scheduleTempHold, sessionToken, navigate]);
 
   // Realtime subscription + visibility-aware fallback refresh
   useEffect(() => {
@@ -224,9 +334,18 @@ export default function TripBookingPage() {
       if (diff <= 0) {
         setSecondsLeft(0);
         setHoldExpiresAt(null);
-        setActiveBookingId(null);
-        if (tripId) sessionStorage.removeItem(`ransilu_hold_${tripId}`);
-        setError('Your 10-minute seat hold expired. Please select your seats again.');
+        tempGenerationRef.current += 1;
+        tempQueueRef.current = null;
+        setSelectedSeats([]);
+        setGenderModalSeat(null);
+        if (tripId) {
+          try {
+            sessionStorage.removeItem(`ransilu_hold_${tripId}`);
+          } catch {
+            // ignore storage error
+          }
+        }
+        setError('Your temporary seat lock expired. Please select your seats again.');
         fetchSeatMap();
       } else {
         setSecondsLeft(diff);
@@ -239,40 +358,51 @@ export default function TripBookingPage() {
   }, [holdExpiresAt, tripId, fetchSeatMap]);
 
   const handleToggleSeat = (seatNumber: string) => {
+    if (submittingHold) return;
     setError(null);
     const exists = selectedSeats.some((p) => p.seat_number === seatNumber);
     if (exists) {
-      setSelectedSeats((prev) => prev.filter((p) => p.seat_number !== seatNumber));
+      const next = selectedSeats.filter((p) => p.seat_number !== seatNumber);
+      setSelectedSeats(next);
+      scheduleTempHold(next);
       return;
     }
     if (selectedSeats.length >= 10) {
       setError('Maximum 10 seats can be booked in a single reservation.');
       return;
     }
-    setSelectedSeats((prev) => [...prev, { seat_number: seatNumber, name: '', gender: '' }]);
+    const next: PassengerInput[] = [
+      ...selectedSeats,
+      { seat_number: seatNumber, name: '', gender: '' },
+    ];
+    setSelectedSeats(next);
     setGenderModalSeat(seatNumber);
+    scheduleTempHold(next);
   };
 
   const handleAssignGenderFromModal = (seatNumber: string, gender: 'male' | 'female') => {
-    setSelectedSeats((prev) =>
-      prev.map((p) => (p.seat_number === seatNumber ? { ...p, gender } : p))
-    );
+    const next = selectedSeats.map((p) => (p.seat_number === seatNumber ? { ...p, gender } : p));
+    setSelectedSeats(next);
     setGenderModalSeat(null);
+    if (next.length > 0) scheduleTempHold(next);
   };
 
   const handleCancelGenderModal = () => {
     if (genderModalSeat) {
-      setSelectedSeats((prev) =>
-        prev.filter((p) => !(p.seat_number === genderModalSeat && !p.gender))
+      const next = selectedSeats.filter(
+        (p) => !(p.seat_number === genderModalSeat && !p.gender)
       );
+      setSelectedSeats(next);
+      scheduleTempHold(next);
     }
     setGenderModalSeat(null);
   };
 
   const updatePassenger = (seatNumber: string, patch: Partial<PassengerInput>) => {
-    setSelectedSeats((prev) =>
-      prev.map((p) => (p.seat_number === seatNumber ? { ...p, ...patch } : p))
-    );
+    if (submittingHold) return;
+    const next = selectedSeats.map((p) => (p.seat_number === seatNumber ? { ...p, ...patch } : p));
+    setSelectedSeats(next);
+    if (patch.gender !== undefined) scheduleTempHold(next);
   };
 
   const allGendersAssigned =
@@ -291,6 +421,12 @@ export default function TripBookingPage() {
 
     setError(null);
     setSubmittingHold(true);
+
+    // Finish any in-flight 1-minute lock before converting to the 10-minute checkout hold
+    tempQueueRef.current = null;
+    if (tempWorkerPromiseRef.current) {
+      await tempWorkerPromiseRef.current;
+    }
 
     const res = await invokeEdgeFunction<{
       success: boolean;
@@ -322,7 +458,6 @@ export default function TripBookingPage() {
     }
 
     const { booking_id, hold_expires_at } = res.data.hold;
-    setActiveBookingId(booking_id);
     setHoldExpiresAt(hold_expires_at);
     try {
       sessionStorage.setItem(`ransilu_hold_${trip.trip_id}`, booking_id);
@@ -399,13 +534,13 @@ export default function TripBookingPage() {
         {holdExpiresAt && secondsLeft > 0 && (
           <div
             className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold backdrop-blur-md ${
-              secondsLeft <= 60
+              secondsLeft <= 15
                 ? 'border-red-300 bg-red-50/90 text-red-700'
                 : 'border-amber-300 bg-amber-50/90 text-amber-800'
             }`}
           >
             <Clock className="h-3.5 w-3.5" />
-            <span>Seat Hold: {formatCountdown(secondsLeft)}</span>
+            <span>Seats Locked: {formatCountdown(secondsLeft)}</span>
           </div>
         )}
       </div>
@@ -492,7 +627,7 @@ export default function TripBookingPage() {
                   Choose Your Seats
                 </h2>
                 <p className="text-xs font-medium text-[#34495e]">
-                  Tap available seats on the deck, then assign Male or Female.
+                  Tap available seats — your picks are temporarily locked for others for 1 minute.
                 </p>
               </div>
               <button
@@ -513,7 +648,10 @@ export default function TripBookingPage() {
                   </label>
                   <select
                     value={boardingStop}
-                    onChange={(e) => setBoardingStop(e.target.value)}
+                    onChange={(e) => {
+                      setBoardingStop(e.target.value);
+                      stopsRef.current.boardingStop = e.target.value;
+                    }}
                     className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
                   >
                     {stops.filter((s) => s.is_boarding).map((s) => (
@@ -529,7 +667,10 @@ export default function TripBookingPage() {
                   </label>
                   <select
                     value={droppingStop}
-                    onChange={(e) => setDroppingStop(e.target.value)}
+                    onChange={(e) => {
+                      setDroppingStop(e.target.value);
+                      stopsRef.current.droppingStop = e.target.value;
+                    }}
                     className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
                   >
                     {stops.filter((s) => s.is_dropping).map((s) => (
@@ -547,6 +688,7 @@ export default function TripBookingPage() {
               seatMap={seatMap}
               selectedSeats={selectedSeats}
               onToggleSeat={handleToggleSeat}
+              disabled={submittingHold}
             />
           </div>
 

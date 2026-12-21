@@ -176,7 +176,7 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
         </div>
         <div className="flex items-center gap-1.5">
           <span className="h-4 w-4 rounded border border-[#D97706] bg-[#FEF3C7]" />
-          <span className="text-[#525252]">Held</span>
+          <span className="text-[#525252]">Temporarily Held</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="h-4 w-4 rounded border border-[#404040] bg-[#404040]" />
