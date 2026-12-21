@@ -22,7 +22,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
   const headerLabel = tab === 'buses' ? 'Buses' : current.label;
   const initial = (profile.full_name || profile.email || 'A').trim().slice(0, 1).toUpperCase();
 
-  const pillBase = 'relative flex flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[9px] font-bold transition-all duration-200 active:scale-90 sm:min-w-[68px] sm:px-3.5 sm:text-[10px]';
+  const pillBase = 'relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[9px] font-bold transition-all duration-200 active:scale-90 sm:min-w-[68px] sm:px-3.5 sm:text-[10px]';
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
@@ -65,7 +65,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <nav
             aria-label="Owner sections"
-            className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10 bg-[#0B1F3A]/95 p-1.5 text-slate-300 shadow-[0_18px_50px_rgba(2,6,23,0.38),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl"
+            className="pointer-events-auto flex w-full max-w-lg items-center gap-0.5 rounded-full border border-white/10 bg-[#0B1F3A]/95 p-1.5 text-slate-300 shadow-[0_18px_50px_rgba(2,6,23,0.38),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-xl"
           >
             {TABS.map((t) => {
               const Icon = t.icon;
