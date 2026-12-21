@@ -26,8 +26,8 @@ export default function HomePage() {
 
   const today = useMemo(() => getColomboTodayIso(), []);
   const [routes, setRoutes] = useState<RouteRecord[]>([]);
-  const [origin, setOrigin] = useState(searchParams.get('from') || '');
-  const [destination, setDestination] = useState(searchParams.get('to') || '');
+  const [origin, setOrigin] = useState(searchParams.get('from') || 'Gampola');
+  const [destination, setDestination] = useState(searchParams.get('to') || 'Colombo');
   const [date, setDate] = useState(searchParams.get('date') || today);
 
   const [trips, setTrips] = useState<TripSearchResult[]>([]);
@@ -58,10 +58,13 @@ export default function HomePage() {
       });
   }, []);
 
-  const origins = useMemo(
-    () => Array.from(new Set(routes.map((r) => r.origin))).sort(),
-    [routes]
-  );
+  const origins = useMemo(() => {
+    const list = Array.from(new Set(routes.map((r) => r.origin)));
+    if (origin && !list.some((o) => o.toLowerCase() === origin.toLowerCase())) {
+      list.push(origin);
+    }
+    return list.sort();
+  }, [routes, origin]);
 
   const destinations = useMemo(() => {
     const filtered = origin
@@ -152,8 +155,8 @@ export default function HomePage() {
     const qFrom = searchParams.get('from') || '';
     const qTo = searchParams.get('to') || '';
     const qDate = searchParams.get('date') || today;
-    setOrigin(qFrom);
-    setDestination(qTo);
+    setOrigin(qFrom || 'Gampola');
+    setDestination(qTo || 'Colombo');
     setDate(qDate);
     runSearch(qFrom, qTo, qDate, limit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,11 +182,15 @@ export default function HomePage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (origin && destination && origin.toLowerCase() === destination.toLowerCase()) {
+    const effectiveFrom = origin || 'Gampola';
+    const effectiveTo = destination || 'Colombo';
+    if (effectiveFrom && effectiveTo && effectiveFrom.toLowerCase() === effectiveTo.toLowerCase()) {
       setError('Origin and destination cannot be the same.');
       return;
     }
-    goToSearch(origin, destination, date);
+    setOrigin(effectiveFrom);
+    setDestination(effectiveTo);
+    goToSearch(effectiveFrom, effectiveTo, date);
   };
 
   const handleSwap = () => {
@@ -264,7 +271,6 @@ export default function HomePage() {
                   }}
                   className="h-full w-full min-w-0 bg-transparent pl-1.5 pr-1 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
                 >
-                  <option value="">Gampola</option>
                   {origins.map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
@@ -296,7 +302,6 @@ export default function HomePage() {
                   onChange={(e) => setDestination(e.target.value)}
                   className="h-full w-full min-w-0 bg-transparent pl-1.5 pr-1 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
                 >
-                  <option value="">Colombo</option>
                   {destinations.map((d) => (
                     <option key={d} value={d}>{d}</option>
                   ))}
