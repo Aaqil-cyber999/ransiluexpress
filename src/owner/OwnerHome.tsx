@@ -298,7 +298,7 @@ export function OwnerHome({
       <MError message={error} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 p-4 text-white shadow-[0_10px_24px_rgba(16,185,129,0.28)]">
+        <div className="rounded-2xl bg-gradient-to-br from-[#9C445D] to-[#C26A7E] p-4 text-white shadow-[0_10px_24px_rgba(156,68,93,0.22)]">
           <div className="flex items-center justify-between">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
               <TrendingUp className="h-4 w-4 text-white" />
@@ -306,27 +306,27 @@ export function OwnerHome({
             <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">Today</span>
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.todayMoney)}</p>
-          <p className="text-[11px] font-semibold text-emerald-50">Money received</p>
-          <p className="mt-0.5 text-[10px] text-emerald-100/90">{formatLkr(data.monthMoney)} this month</p>
+          <p className="text-[11px] font-semibold text-[#FFEFE7]">Money received</p>
+          <p className="mt-0.5 text-[10px] text-[#FFE2D6]">{formatLkr(data.monthMoney)} this month</p>
         </div>
 
         <button
           type="button"
           onClick={() => onOpenTab('bookings')}
-          className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 p-4 text-left text-white shadow-[0_10px_24px_rgba(59,130,246,0.28)] transition hover:brightness-105 active:scale-[0.98]"
+          className="rounded-2xl border border-[#ECC3C9] bg-gradient-to-br from-[#FFE8DC] to-[#F8C8BE] p-4 text-left text-[#4A1F2D] shadow-[0_8px_22px_rgba(156,68,93,0.12)] transition hover:brightness-[0.98] active:scale-[0.98]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-              <Ticket className="h-4 w-4 text-white" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/75">
+              <Ticket className="h-4 w-4 text-[#8B3A52]" />
             </span>
-            <ArrowRight className="h-4 w-4 text-white/80" />
+            <ArrowRight className="h-4 w-4 text-[#8B3A52]" />
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{data.todaysBookings}</p>
-          <p className="text-[11px] font-semibold text-blue-50">Bookings today</p>
-          <p className="mt-0.5 text-[10px] text-blue-100/90">Tap to open bookings</p>
+          <p className="text-[11px] font-semibold text-[#6E2D41]">Bookings today</p>
+          <p className="mt-0.5 text-[10px] text-[#8B5A68]">Tap to open bookings</p>
         </button>
 
-        <div className="rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 p-4 text-white shadow-[0_10px_24px_rgba(245,158,11,0.28)]">
+        <div className="rounded-2xl bg-gradient-to-br from-[#B86174] to-[#E29A86] p-4 text-white shadow-[0_10px_24px_rgba(184,97,116,0.22)]">
           <div className="flex items-center justify-between">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
               <Wallet className="h-4 w-4 text-white" />
@@ -334,28 +334,28 @@ export function OwnerHome({
             <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">{data.unpaidCount} unpaid</span>
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.unpaidAmount)}</p>
-          <p className="text-[11px] font-semibold text-amber-50">Still to be paid</p>
-          <p className="mt-0.5 text-[10px] text-amber-100/90">Collect on boarding</p>
+          <p className="text-[11px] font-semibold text-[#FFF2EB]">Still to be paid</p>
+          <p className="mt-0.5 text-[10px] text-[#FFE8DD]">Collect on boarding</p>
         </div>
 
         <button
           type="button"
           onClick={() => onOpenTab('trips')}
-          className="rounded-2xl bg-gradient-to-br from-violet-600 to-purple-700 p-4 text-left text-white shadow-[0_10px_24px_rgba(124,58,237,0.28)] transition hover:brightness-105 active:scale-[0.98]"
+          className="rounded-2xl border border-[#ECC3C9] bg-gradient-to-br from-[#F9E1E5] to-[#FFE9DC] p-4 text-left text-[#4A1F2D] shadow-[0_8px_22px_rgba(156,68,93,0.12)] transition hover:brightness-[0.98] active:scale-[0.98]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-              <CalendarClock className="h-4 w-4 text-white" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/75">
+              <CalendarClock className="h-4 w-4 text-[#8B3A52]" />
             </span>
-            <ArrowRight className="h-4 w-4 text-white/80" />
+            <ArrowRight className="h-4 w-4 text-[#8B3A52]" />
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">
             {data.todayTrips.length > 0 ? data.todayTrips.length : data.upcoming.length}
           </p>
-          <p className="text-[11px] font-semibold text-violet-50">
+          <p className="text-[11px] font-semibold text-[#6E2D41]">
             {data.todayTrips.length > 0 ? "Today's trips" : 'Upcoming trips'}
           </p>
-          <p className="mt-0.5 text-[10px] text-violet-100/90">See trips &amp; seat counts</p>
+          <p className="mt-0.5 text-[10px] text-[#8B5A68]">See trips &amp; seat counts</p>
         </button>
       </div>
 
@@ -365,25 +365,25 @@ export function OwnerHome({
           type="button"
           disabled={exportingPdf}
           onClick={() => onExportPdf?.()}
-          className="flex items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-3 text-xs font-extrabold text-rose-700 shadow-2xs transition hover:bg-rose-100 active:scale-[0.97] disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-[#DFB2BC] bg-gradient-to-r from-[#8B3A52] to-[#B55E74] px-3 py-3 text-xs font-extrabold text-white shadow-sm transition hover:brightness-105 active:scale-[0.97] disabled:opacity-60"
         >
-          <FileDown className="h-4 w-4 shrink-0" />
+          <FileDown className="h-4 w-4 shrink-0 text-[#FDE3D5]" />
           <span className="truncate">{exportingPdf ? 'Exporting…' : 'Export PDF'}</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenTab('bookings')}
-          className="flex items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-3 py-3 text-xs font-extrabold text-sky-700 shadow-2xs transition hover:bg-sky-100 active:scale-[0.97]"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-[#EBC4CC] bg-white/80 px-3 py-3 text-xs font-extrabold text-[#6E2D41] shadow-2xs backdrop-blur-md transition hover:bg-[#FFF1EA] active:scale-[0.97]"
         >
-          <Ticket className="h-4 w-4 shrink-0" />
+          <Ticket className="h-4 w-4 shrink-0 text-[#9C445D]" />
           <span className="truncate">Bookings</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenTab('buses')}
-          className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-xs font-extrabold text-emerald-700 shadow-2xs transition hover:bg-emerald-100 active:scale-[0.97]"
+          className="flex items-center justify-center gap-2 rounded-2xl border border-[#EBC4CC] bg-white/80 px-3 py-3 text-xs font-extrabold text-[#6E2D41] shadow-2xs backdrop-blur-md transition hover:bg-[#FFF1EA] active:scale-[0.97]"
         >
-          <Bus className="h-4 w-4 shrink-0" />
+          <Bus className="h-4 w-4 shrink-0 text-[#9C445D]" />
           <span className="truncate">Buses On/Off</span>
         </button>
       </div>
