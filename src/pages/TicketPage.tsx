@@ -292,9 +292,11 @@ export default function TicketPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-[11px] font-bold text-[#334155]">
-                {seatCount}/10 {seatCount === 1 ? 'seat' : 'seats'}
-              </span>
+              {seatCount > 1 && (
+                <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-[11px] font-bold text-[#334155]">
+                  {seatCount} seats
+                </span>
+              )}
               <span className="rounded-full bg-[#0F172A] px-3 py-1 font-mono text-[11px] font-bold text-[#FDE68A]">
                 {booking.booking_ref}
               </span>
