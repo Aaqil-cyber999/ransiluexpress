@@ -519,7 +519,7 @@ export default function HomePage() {
               </span>
               <h3 className="text-sm font-semibold text-[#2c3e50]">Select Seats &amp; Passenger Gender</h3>
               <p className="text-xs leading-relaxed text-[#34495e]">
-                Tap your exact seats on the bus layout, assign Male (♂) or Female (♀), and lock them for 5 minutes.
+                Tap your exact seats on the bus layout, assign Male (♂) or Female (♀), and lock them for 10 minutes.
               </p>
             </div>
             <div className="space-y-2">
@@ -570,7 +570,7 @@ export default function HomePage() {
             </div>
             <ul className="mt-3 space-y-2 text-xs text-[#ecf0f1]/90">
               <li>• Arrive at your selected boarding point at least 15 minutes before departure.</li>
-              <li>• Seat holds remain reserved for 5 minutes while you complete passenger details.</li>
+              <li>• Seat holds remain reserved for 10 minutes while you complete passenger details.</li>
               <li>• Present your <code className="font-mono font-semibold text-[#FDE68A]">RE-XXXXXX</code> booking reference and NIC/ID to the conductor.</li>
               <li>• Need assistance? Call our 24/7 hotline at <span className="font-semibold text-white">+94 11 234 5678</span>.</li>
             </ul>

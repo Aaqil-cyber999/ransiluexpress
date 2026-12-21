@@ -108,7 +108,7 @@ export function AdminTrips({ profile }: { profile: UserProfile }) {
       arrival_time: '',
       price_lkr: '1500',
       service_fee_lkr: '75',
-      hold_duration_seconds: '300',
+      hold_duration_seconds: '600',
       status: 'scheduled',
     });
   };
@@ -124,7 +124,7 @@ export function AdminTrips({ profile }: { profile: UserProfile }) {
       arrival_time: t.arrival_time ? isoToColomboInput(t.arrival_time) : '',
       price_lkr: String(t.price_lkr),
       service_fee_lkr: String(t.service_fee_lkr),
-      hold_duration_seconds: String(t.hold_duration_seconds ?? 300),
+      hold_duration_seconds: String(t.hold_duration_seconds ?? 600),
       status: t.status,
     });
   };
@@ -151,7 +151,7 @@ export function AdminTrips({ profile }: { profile: UserProfile }) {
       arrival_time: form.arrival_time ? colomboInputToIso(form.arrival_time) : null,
       price_lkr: Math.round(price),
       service_fee_lkr: Math.round(fee || 0),
-      hold_duration_seconds: Number(form.hold_duration_seconds) || 300,
+      hold_duration_seconds: Number(form.hold_duration_seconds) || 600,
       status: form.status,
     };
     const res = form.id

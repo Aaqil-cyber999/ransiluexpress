@@ -226,7 +226,7 @@ export default function TripBookingPage() {
         setHoldExpiresAt(null);
         setActiveBookingId(null);
         if (tripId) sessionStorage.removeItem(`ransilu_hold_${tripId}`);
-        setError('Your 5-minute seat hold expired. Please select your seats again.');
+        setError('Your 10-minute seat hold expired. Please select your seats again.');
         fetchSeatMap();
       } else {
         setSecondsLeft(diff);
