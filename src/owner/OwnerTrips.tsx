@@ -92,6 +92,7 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
   const [seatInfo, setSeatInfo] = useState<Record<string, AdminSeatInfo>>({});
   const [seatRes, setSeatRes] = useState<SeatResRow[]>([]);
   const [tappedSeat, setTappedSeat] = useState<string | null>(null);
+  const [confirmSeat, setConfirmSeat] = useState<{ number: string; action: 'block' | 'unblock' } | null>(null);
   const [seatsLoading, setSeatsLoading] = useState(false);
 
   const load = useCallback(async (silent = false) => {
@@ -293,7 +294,7 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
     setSeatInfo(map);
   };
 
-  const toggleBlockSeat = async (trip: TripWithBus, seatNumber: string) => {
+  const toggleBlockSeat = (_trip: TripWithBus, seatNumber: string) => {
     const current = seatInfo[seatNumber]?.status || 'available';
     if (current === 'confirmed') {
       setTappedSeat(seatNumber);
@@ -304,22 +305,28 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
       return;
     }
     setActionError(null);
+    setConfirmSeat({ number: seatNumber, action: current === 'blocked' ? 'unblock' : 'block' });
+  };
+
+  const executeSeatAction = async (trip: TripWithBus, seatNumber: string, action: 'block' | 'unblock') => {
+    setActionError(null);
     setBusy(true);
     const blocked = trip.blocked_seats || [];
-    const next = current === 'blocked' ? blocked.filter((s) => s !== seatNumber) : [...blocked, seatNumber];
+    const next = action === 'unblock' ? blocked.filter((s) => s !== seatNumber) : Array.from(new Set([...blocked, seatNumber]));
     const { error: dbError } = await supabase.from('trips').update({ blocked_seats: next }).eq('id', trip.id);
     setBusy(false);
+    setConfirmSeat(null);
     if (dbError) {
       setActionError(dbError.message);
       return;
     }
     setSeatInfo((prev) => {
       const copy = { ...prev };
-      if (current === 'blocked') delete copy[seatNumber];
+      if (action === 'unblock') delete copy[seatNumber];
       else copy[seatNumber] = { status: 'blocked' };
       return copy;
     });
-    setNotice(current === 'blocked' ? `Seat ${seatNumber} unblocked.` : `Seat ${seatNumber} blocked.`);
+    setNotice(action === 'unblock' ? `Seat ${seatNumber} unblocked.` : `Seat ${seatNumber} blocked.`);
     await load(true);
   };
 
@@ -629,6 +636,62 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
                       {Object.values(seatInfo).filter((s) => s.status === 'blocked').length} blocked ·{' '}
                       {seatRes.filter((r) => r.status === 'held').length} held
                     </p>
+
+                    {/* Confirm Block / Unblock Seat Popup */}
+                    {confirmSeat && (
+                      <div
+                        className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]"
+                        onMouseDown={(e) => e.target === e.currentTarget && setConfirmSeat(null)}
+                      >
+                        <div className="w-full max-w-xs space-y-4 rounded-3xl border border-[#BFDBF7] bg-white p-5 text-center shadow-2xl animate-fade-in">
+                          <div
+                            className={`mx-auto flex h-12 w-12 items-center justify-center rounded-2xl text-base font-extrabold text-white shadow-sm ${
+                              confirmSeat.action === 'block' ? 'bg-red-600' : 'bg-[#1F7A8C]'
+                            }`}
+                          >
+                            {confirmSeat.number}
+                          </div>
+                          <div>
+                            <h4 className="text-base font-extrabold text-[#022B3A]">
+                              {confirmSeat.action === 'block'
+                                ? `Block Seat ${confirmSeat.number}?`
+                                : `Unblock Seat ${confirmSeat.number}?`}
+                            </h4>
+                            <p className="mt-1 text-xs text-slate-600">
+                              {confirmSeat.action === 'block'
+                                ? `Customers will not be able to book Seat ${confirmSeat.number} on this trip until you unblock it.`
+                                : `Seat ${confirmSeat.number} will become available for customers to book again.`}
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => setConfirmSeat(null)}
+                              className={mBtnGhost}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void executeSeatAction(selected, confirmSeat.number, confirmSeat.action)}
+                              className={`inline-flex h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-bold text-white shadow-sm transition active:scale-[0.97] disabled:opacity-50 ${
+                                confirmSeat.action === 'block'
+                                  ? 'bg-red-600 hover:bg-red-700'
+                                  : 'bg-[#1F7A8C] hover:bg-[#022B3A]'
+                              }`}
+                            >
+                              {busy
+                                ? 'Saving…'
+                                : confirmSeat.action === 'block'
+                                ? 'Block Seat'
+                                : 'Unblock Seat'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
