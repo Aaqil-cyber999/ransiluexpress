@@ -1,11 +1,31 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, Printer, XCircle, Phone, AlertTriangle, ArrowLeft } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Bus,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Phone,
+  Printer,
+  ShieldCheck,
+  Ticket,
+  XCircle,
+} from 'lucide-react';
 import { getBookingSessionToken, invokeEdgeFunction, supabase } from '../lib/supabase';
-import { formatColomboDate, formatColomboTime, formatLkr } from '../lib/format';
+import {
+  formatColomboDate,
+  formatColomboTime,
+  formatDuration,
+  formatLkr,
+} from '../lib/format';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import type { BookingDetails } from '../types/booking';
+
+const routeCode = (name: string) => name.trim().slice(0, 3).toUpperCase();
 
 export default function TicketPage() {
   const { bookingId } = useParams<{ bookingId: string }>();
@@ -74,167 +94,309 @@ export default function TicketPage() {
   }
 
   const isConfirmed = booking.status === 'confirmed';
+  const isVoid = booking.status === 'cancelled' || booking.status === 'expired';
+  const statusLabel = isConfirmed
+    ? 'Confirmed'
+    : booking.status === 'cancelled'
+      ? 'Cancelled'
+      : booking.status === 'expired'
+        ? 'Expired'
+        : booking.status.replace('_', ' ');
+
+  const statusPillClass = isConfirmed
+    ? 'border-emerald-400/30 bg-emerald-400/15 text-emerald-300'
+    : isVoid
+      ? 'border-red-400/30 bg-red-400/15 text-red-300'
+      : 'border-amber-400/30 bg-amber-400/15 text-[#FDE68A]';
+
+  const seatCount = booking.seats.length;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 animate-fade-in">
       {isConfirmed && <BookingStepper currentStep={7} />}
 
-      <div className="mt-4 rounded-2xl border border-[#E5E5E5] bg-white p-6 sm:p-8 shadow-xs">
-        {/* Status Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E5E5] pb-5">
-          <div className="flex items-start gap-3">
-            {isConfirmed ? (
-              <CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-600" />
-            ) : booking.status === 'cancelled' || booking.status === 'expired' ? (
-              <XCircle className="h-7 w-7 shrink-0 text-red-600" />
-            ) : (
-              <AlertTriangle className="h-7 w-7 shrink-0 text-amber-600" />
-            )}
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#737373]">
-                Ransilu Express E-Ticket
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-2 no-print">
+        {isConfirmed && (
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-4 py-2 text-xs font-bold text-[#2c3e50] hover:bg-white/60"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>Print Ticket</span>
+          </button>
+        )}
+        {isConfirmed && (
+          <button
+            type="button"
+            disabled={cancelling}
+            onClick={handleCancel}
+            className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50/90 px-4 py-2 text-xs font-bold text-red-700 backdrop-blur-md hover:bg-red-100 disabled:opacity-50"
+          >
+            <XCircle className="h-3.5 w-3.5" />
+            <span>{cancelling ? 'Cancelling…' : 'Cancel Booking'}</span>
+          </button>
+        )}
+      </div>
+
+      <div className="relative mt-3 overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)] animate-fade-in">
+        {/* Top Midnight Sapphire Stub */}
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] px-5 py-5 text-white sm:px-7 sm:py-6 [print-color-adjust:exact]">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-sky-400/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-[#FDE68A]/10 blur-3xl" />
+
+          <div className="relative flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+                <Bus className="h-4.5 w-4.5 text-[#FDE68A]" />
               </span>
-              <h1 className="text-xl font-bold text-[#171717]">
-                {isConfirmed
-                  ? 'Reservation Confirmed'
-                  : booking.status === 'cancelled'
-                    ? 'Booking Cancelled'
-                    : booking.status === 'expired'
-                      ? 'Seat Hold Expired'
-                      : `Status: ${booking.status.replace('_', ' ')}`}
-              </h1>
-              <p className="mt-0.5 text-sm text-[#525252]">
-                Reference: <span className="font-mono font-bold text-[#171717]">{booking.booking_ref}</span>
+              <div>
+                <p className="font-display text-[11px] font-extrabold uppercase tracking-[0.2em] text-white">
+                  Ransilu Express
+                </p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-200/70">
+                  E-Ticket · Digital Pass
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${statusPillClass}`}
+              >
+                {isConfirmed ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : isVoid ? (
+                  <XCircle className="h-3.5 w-3.5" />
+                ) : (
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                )}
+                {statusLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className="relative mt-5 flex items-center gap-4">
+            <div className="min-w-0">
+              <p className="font-display text-3xl font-extrabold leading-none tracking-tight sm:text-4xl">
+                {routeCode(booking.trip.origin)}
+              </p>
+              <p className="mt-1.5 truncate text-[11px] font-semibold text-sky-200/80">
+                {booking.trip.origin}
+              </p>
+            </div>
+            <div className="flex flex-1 items-center gap-2">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#FDE68A]" />
+              <div className="h-px flex-1 border-t border-dashed border-white/30" />
+              <span className="shrink-0 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-[#FDE68A]">
+                {formatDuration(booking.trip.estimated_duration_mins)}
+              </span>
+              <div className="h-px flex-1 border-t border-dashed border-white/30" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#FDE68A]" />
+            </div>
+            <div className="min-w-0 text-right">
+              <p className="font-display text-3xl font-extrabold leading-none tracking-tight sm:text-4xl">
+                {routeCode(booking.trip.destination)}
+              </p>
+              <p className="mt-1.5 truncate text-[11px] font-semibold text-sky-200/80">
+                {booking.trip.destination}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 no-print">
-            {isConfirmed && (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2 text-xs font-semibold text-[#171717] hover:bg-[#F5F5F5]"
-              >
-                <Printer className="h-4 w-4" />
-                <span>Print Ticket</span>
-              </button>
-            )}
-            {isConfirmed && (
-              <button
-                type="button"
-                disabled={cancelling}
-                onClick={handleCancel}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
-              >
-                <span>{cancelling ? 'Cancelling…' : 'Cancel Booking'}</span>
-              </button>
-            )}
+          <div className="relative mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 sm:grid-cols-3">
+            <div className="flex items-start gap-2">
+              <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FDE68A]" />
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-wider text-sky-200/70">Date</p>
+                <p className="text-xs font-bold text-white">{formatColomboDate(booking.trip.departure_time)}</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2">
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FDE68A]" />
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-wider text-sky-200/70">Departs</p>
+                <p className="text-xs font-bold text-white">{formatColomboTime(booking.trip.departure_time)}</p>
+              </div>
+            </div>
+            <div className="col-span-2 flex items-start gap-2 sm:col-span-1">
+              <Bus className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FDE68A]" />
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-wider text-sky-200/70">Coach</p>
+                <p className="text-xs font-bold text-white">
+                  {booking.trip.bus_name} · {booking.trip.registration_number}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Journey Info */}
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <p className="text-xs font-medium text-[#737373]">Route</p>
-            <p className="mt-0.5 text-base font-bold text-[#171717]">
-              {booking.trip.origin} → {booking.trip.destination}
-            </p>
-            <p className="text-xs text-[#525252]">
-              {booking.trip.bus_name} ({booking.trip.bus_type}) · {booking.trip.registration_number}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-[#737373]">Departure</p>
-            <p className="mt-0.5 text-base font-bold text-[#171717]">
-              {formatColomboDate(booking.trip.departure_time)}
-            </p>
-            <p className="text-xs text-[#525252]">
-              Departs {formatColomboTime(booking.trip.departure_time)}
-            </p>
-          </div>
-          {booking.boarding_stop && (
-            <div>
-              <p className="text-xs font-medium text-[#737373]">Boarding Point</p>
-              <p className="mt-0.5 text-sm font-semibold text-[#171717]">{booking.boarding_stop}</p>
-            </div>
-          )}
-          {booking.dropping_stop && (
-            <div>
-              <p className="text-xs font-medium text-[#737373]">Dropping Point</p>
-              <p className="mt-0.5 text-sm font-semibold text-[#171717]">{booking.dropping_stop}</p>
-            </div>
-          )}
+        {/* Perforated Ticket Cutout Divider */}
+        <div className="relative flex items-center">
+          <span className="absolute -left-3 h-6 w-6 rounded-full bg-[#e9f1f9] shadow-inner dark:bg-[#0b1120]" />
+          <div className="mx-5 my-0 h-px w-full border-t-2 border-dashed border-[#94a3b8]/55" />
+          <span className="absolute -right-3 h-6 w-6 rounded-full bg-[#e9f1f9] shadow-inner dark:bg-[#0b1120]" />
         </div>
 
-        {/* Passengers */}
-        <div className="mt-6 border-t border-[#E5E5E5] pt-5">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#737373]">
-            Passengers & Seats
-          </h2>
-          <div className="mt-3 divide-y divide-[#E5E5E5] rounded-xl border border-[#E5E5E5]">
-            {booking.seats.map((s) => (
-              <div key={s.seat_number} className="flex items-center justify-between px-4 py-3 text-sm">
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex h-8 min-w-[36px] items-center justify-center rounded-lg bg-[#0F172A] px-2 text-xs font-bold text-white">
-                    #{s.seat_number}
-                  </span>
-                  <div>
-                    <p className="font-semibold text-[#171717]">
-                      {s.passenger_name || booking.customer_name || 'Passenger'}
-                    </p>
-                    <p className="text-xs text-[#737373]">
-                      {s.passenger_gender === 'female' ? (
-                        <span className="text-[#9D174D] font-medium">Female ♀</span>
-                      ) : (
-                        <span className="text-[#1E40AF] font-medium">Male ♂</span>
-                      )}
+        {/* Body */}
+        <div className="space-y-5 bg-white p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0F172A] text-[#FDE68A]">
+                <Ticket className="h-4 w-4" />
+              </span>
+              <div>
+                <h2 className="font-display text-sm font-extrabold text-[#0F172A]">
+                  Passenger &amp; Seat Details
+                </h2>
+                <p className="text-[11px] font-medium text-[#64748B]">
+                  {formatColomboTime(booking.trip.departure_time)} · {booking.trip.bus_type}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-[11px] font-bold text-[#334155]">
+                {seatCount}/10 {seatCount === 1 ? 'seat' : 'seats'}
+              </span>
+              <span className="rounded-full bg-[#0F172A] px-3 py-1 font-mono text-[11px] font-bold text-[#FDE68A]">
+                {booking.booking_ref}
+              </span>
+            </div>
+          </div>
+
+          {(booking.boarding_stop || booking.dropping_stop) && (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {booking.boarding_stop && (
+                <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+                  <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                    <MapPin className="h-3 w-3 text-emerald-600" />
+                    Boarding Point
+                  </p>
+                  <p className="mt-0.5 text-sm font-bold text-[#0F172A]">{booking.boarding_stop}</p>
+                </div>
+              )}
+              {booking.dropping_stop && (
+                <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+                  <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                    <MapPin className="h-3 w-3 text-rose-500" />
+                    Dropping Point
+                  </p>
+                  <p className="mt-0.5 text-sm font-bold text-[#0F172A]">{booking.dropping_stop}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-2.5">
+            {booking.seats.map((s) => {
+              const isFemale = s.passenger_gender === 'female';
+              return (
+                <div
+                  key={s.seat_number}
+                  className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${
+                    isFemale
+                      ? 'border-[#DB2777]/45 bg-[#FCE7F3]/75'
+                      : 'border-[#2563EB]/45 bg-[#DBEAFE]/75'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`inline-flex h-9 min-w-[40px] shrink-0 items-center justify-center rounded-xl px-2 font-display text-xs font-extrabold text-white ${
+                        isFemale ? 'bg-[#DB2777]' : 'bg-[#2563EB]'
+                      }`}
+                    >
+                      #{s.seat_number}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[#0F172A]">
+                        {s.passenger_name || booking.customer_name || 'Passenger'}
+                      </p>
+                      <p
+                        className={`text-[11px] font-bold ${
+                          isFemale ? 'text-[#9D174D]' : 'text-[#1E40AF]'
+                        }`}
+                      >
+                        {isFemale ? 'Female Passenger ♀' : 'Male Passenger ♂'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-extrabold text-[#0F172A]">{formatLkr(s.price_lkr)}</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      {s.status}
                     </p>
                   </div>
                 </div>
-                <span className="font-semibold text-[#171717]">{formatLkr(s.price_lkr)}</span>
+              );
+            })}
+          </div>
+
+          {/* Boarding Verification Pass */}
+          {isConfirmed && (
+            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#CBD5E1] bg-gradient-to-r from-[#F8FAFC] to-[#EEF4FB] p-4 sm:flex-row sm:items-center sm:p-5 [print-color-adjust:exact]">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F172A] text-[#FDE68A]">
+                  <ShieldCheck className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0B1F3A]">
+                    Boarding Verification
+                  </p>
+                  <p className="mt-1 text-xs font-medium leading-relaxed text-[#475569]">
+                    Present booking reference{' '}
+                    <span className="font-mono font-bold text-[#0F172A]">{booking.booking_ref}</span> and
+                    valid NIC / Passport to the conductor 15 minutes before departure.
+                  </p>
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Boarding Verification Pass */}
-        {isConfirmed && (
-          <div className="mt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#0B1F3A]">Boarding Verification</p>
-              <p className="mt-0.5 text-xs text-[#64748B]">
-                Present booking reference <span className="font-mono font-bold text-[#0F172A]">{booking.booking_ref}</span> and valid NIC / Passport to the conductor 15 minutes before departure.
-              </p>
+              <div className="flex shrink-0 flex-col items-center rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5">
+                <div
+                  aria-hidden="true"
+                  className="h-9 w-36"
+                  style={{
+                    backgroundImage:
+                      'repeating-linear-gradient(90deg, #0F172A 0 2px, transparent 2px 4px, #0F172A 4px 5px, transparent 5px 8px, #0F172A 8px 11px, transparent 11px 13px)',
+                  }}
+                />
+                <span className="mt-1.5 font-mono text-[11px] font-bold tracking-wider text-[#0B1F3A]">
+                  {booking.booking_ref}
+                </span>
+              </div>
             </div>
-            <div className="shrink-0 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-center">
-              <span className="block text-[10px] font-semibold uppercase text-[#64748B]">Pass Code</span>
-              <span className="font-mono text-sm font-bold tracking-wider text-[#0B1F3A]">{booking.booking_ref}</span>
+          )}
+
+          {/* Fare Summary */}
+          <div className="rounded-2xl bg-[#0F172A] px-5 py-4 text-[#ECF0F1] [print-color-adjust:exact]">
+            <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+              <span>Base Fare ({seatCount} × {formatLkr(booking.trip.price_lkr)})</span>
+              <span className="font-semibold text-[#ECF0F1]">{formatLkr(booking.subtotal_lkr)}</span>
+            </div>
+            <div className="mt-1.5 flex items-center justify-between text-xs text-[#94A3B8]">
+              <span>Service Fee</span>
+              <span className="font-semibold text-[#ECF0F1]">{formatLkr(booking.service_fee_lkr)}</span>
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-dashed border-white/20 pt-3">
+              <span className="text-sm font-extrabold text-white">Total Payable</span>
+              <span className="font-display text-xl font-extrabold text-[#FDE68A]">
+                {formatLkr(booking.total_amount_lkr)}
+              </span>
             </div>
           </div>
-        )}
 
-        {/* Total */}
-        <div className="mt-5 flex items-center justify-between rounded-xl bg-[#FAFAFA] px-4 py-3.5">
-          <div>
-            <p className="text-xs text-[#737373]">Contact: {booking.customer_name} · {booking.customer_phone}</p>
-            <p className="text-xs text-[#737373]">Includes service fee ({formatLkr(booking.service_fee_lkr)})</p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-[#737373]">Total Amount</p>
-            <p className="text-lg font-bold text-[#171717]">{formatLkr(booking.total_amount_lkr)}</p>
-          </div>
+          <p className="text-[11px] font-medium text-[#64748B]">
+            Contact: <span className="font-bold text-[#334155]">{booking.customer_name}</span> ·{' '}
+            {booking.customer_phone}
+          </p>
         </div>
+      </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E5E5] pt-4 text-xs text-[#737373]">
-          <span className="flex items-center gap-1.5">
-            <Phone className="h-3.5 w-3.5 text-[#0F172A]" />
-            Need help? Call Ransilu Express Support: +94 11 234 5678
-          </span>
-          <Link to="/" className="font-semibold text-[#0F172A] hover:underline no-print">
-            Book Another Journey →
-          </Link>
-        </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#64748B]">
+        <span className="flex items-center gap-1.5">
+          <Phone className="h-3.5 w-3.5 text-[#0F172A]" />
+          Need help? Call Ransilu Express Support: +94 11 234 5678
+        </span>
+        <Link to="/" className="font-semibold text-[#0F172A] hover:underline no-print">
+          Book Another Journey →
+        </Link>
       </div>
     </div>
   );
