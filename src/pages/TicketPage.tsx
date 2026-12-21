@@ -177,7 +177,7 @@ export default function TicketPage() {
         )}
       </div>
 
-      <div className="ticket-print-card relative mt-3 overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)] animate-fade-in">
+      <div className="ticket-print-card relative mx-auto mt-3 w-full max-w-[3in] overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)] animate-fade-in print:w-[3in] print:max-w-[3in]">
         {/* Top Midnight Sapphire Stub */}
         <div className="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] px-5 py-5 text-white sm:px-7 sm:py-6 [print-color-adjust:exact]">
           <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-sky-400/20 blur-3xl" />
