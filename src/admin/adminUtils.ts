@@ -376,8 +376,12 @@ export function providerLabel(provider: string | null | undefined): string {
     case 'bank_transfer':
     case 'bank':
       return 'Bank transfer';
+    case 'online':
+    case 'online_pending':
+    case 'card':
+      return 'Online Payment';
     case 'pay_at_boarding':
-      return 'Pay at boarding';
+      return 'Online Payment';
     case '':
       return '—';
     default:

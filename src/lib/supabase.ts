@@ -79,7 +79,7 @@ async function fallbackRpcCall<T>(
       p_customer_phone: String(body.customerPhone || '').trim(),
       p_customer_email: String(body.customerEmail || '').trim(),
       p_passengers: body.passengers || [],
-      p_payment_mode: body.paymentMode === 'online_pending' ? 'online_pending' : 'pay_at_boarding',
+      p_payment_mode: body.paymentMode === 'pay_at_boarding' ? 'pay_at_boarding' : 'online_pending',
     });
 
     if (error) {

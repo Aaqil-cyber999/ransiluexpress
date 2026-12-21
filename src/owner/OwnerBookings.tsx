@@ -112,7 +112,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const [payProvider, setPayProvider] = useState('cash');
+  const [payProvider, setPayProvider] = useState('online');
   const [payRef, setPayRef] = useState('');
   const [cancelReason, setCancelReason] = useState('Cancelled by operator');
   const [newTrips, setNewTrips] = useState<RescheduleTrip[]>([]);
@@ -330,7 +330,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
     setMode('detail');
     setActionError(null);
     setNotice(null);
-    setPayProvider('cash');
+    setPayProvider('online');
     setPayRef('');
     setCancelReason('Cancelled by operator');
     setNewTripId('');
@@ -824,9 +824,9 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
                 <div>
                   <label className={mLabel}>Payment method</label>
                   <select className={mSelect} value={payProvider} onChange={(e) => setPayProvider(e.target.value)}>
-                    <option value="cash">Cash</option>
+                    <option value="online">Online Payment</option>
+                    <option value="card">Card</option>
                     <option value="bank_transfer">Bank transfer</option>
-                    <option value="card">Card (counter)</option>
                   </select>
                 </div>
                 <div>
