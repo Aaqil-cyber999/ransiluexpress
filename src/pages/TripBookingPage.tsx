@@ -702,9 +702,6 @@ export default function TripBookingPage() {
                   <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#bdc3c7]">
                     Ransilu Express · Digital Pass
                   </span>
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE68A]">
-                    {selectedSeats.length}/10 seats
-                  </span>
                 </div>
                 <div className="mt-2.5 flex items-center justify-between gap-2">
                   <div>
