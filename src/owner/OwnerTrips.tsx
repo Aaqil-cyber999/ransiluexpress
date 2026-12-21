@@ -61,8 +61,16 @@ interface SeatResRow {
   } | null;
 }
 
-type TripFilter = 'upcoming' | 'today' | 'past';
+type TripFilter = 'today' | 'tomorrow' | 'week' | 'all30';
 type SheetMode = 'detail' | 'manifest' | 'seats';
+
+function addDaysYmd(baseYmd: string, delta: number): string {
+  const [y, m, d] = baseYmd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + delta));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(
+    dt.getUTCDate()
+  ).padStart(2, '0')}`;
+}
 
 const TRIP_STATUSES = ['scheduled', 'boarding', 'departed', 'completed', 'cancelled'];
 
@@ -78,7 +86,7 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [filter, setFilter] = useState<TripFilter>('upcoming');
+  const [filter, setFilter] = useState<TripFilter>('today');
   const [search, setSearch] = useState('');
   const [corridor, setCorridor] = useState<CorridorId | null>(null);
 
@@ -158,40 +166,45 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
   );
 
   const counts = useMemo(() => {
-    const now = Date.now();
     const today = colomboDay(new Date().toISOString());
-    let upcoming = 0;
+    const tomorrow = addDaysYmd(today, 1);
+    const weekEnd = addDaysYmd(today, 6);
+    const monthEnd = addDaysYmd(today, 29);
     let todayCount = 0;
-    let past = 0;
+    let tomorrowCount = 0;
+    let weekCount = 0;
+    let all30Count = 0;
     for (const t of corridorTrips) {
-      if (new Date(t.departure_time).getTime() >= now) upcoming += 1;
-      else past += 1;
-      if (colomboDay(t.departure_time) === today) todayCount += 1;
+      const day = colomboDay(t.departure_time);
+      if (day === today) todayCount += 1;
+      if (day === tomorrow) tomorrowCount += 1;
+      if (day >= today && day <= weekEnd) weekCount += 1;
+      if (day >= today && day <= monthEnd) all30Count += 1;
     }
-    return { upcoming, today: todayCount, past };
+    return { today: todayCount, tomorrow: tomorrowCount, week: weekCount, all30: all30Count };
   }, [corridorTrips]);
 
   const filtered = useMemo(() => {
-    const now = Date.now();
     const today = colomboDay(new Date().toISOString());
+    const tomorrow = addDaysYmd(today, 1);
+    const weekEnd = addDaysYmd(today, 6);
+    const monthEnd = addDaysYmd(today, 29);
     const q = search.trim().toLowerCase();
     return corridorTrips
       .filter((t) => {
-        if (filter === 'upcoming') return new Date(t.departure_time).getTime() >= now;
-        if (filter === 'today') return colomboDay(t.departure_time) === today;
-        return new Date(t.departure_time).getTime() < now;
+        const day = colomboDay(t.departure_time);
+        if (filter === 'today') return day === today;
+        if (filter === 'tomorrow') return day === tomorrow;
+        if (filter === 'week') return day >= today && day <= weekEnd;
+        return day >= today && day <= monthEnd;
       })
       .filter((t) => {
         if (!q) return true;
         const label = `${t.routes?.origin} ${t.routes?.destination} ${t.buses?.registration_number} ${t.buses?.name}`.toLowerCase();
         return label.includes(q);
       })
-      .sort((a, b) =>
-        filter === 'past'
-          ? new Date(b.departure_time).getTime() - new Date(a.departure_time).getTime()
-          : new Date(a.departure_time).getTime() - new Date(b.departure_time).getTime()
-      )
-      .slice(0, 80);
+      .sort((a, b) => new Date(a.departure_time).getTime() - new Date(b.departure_time).getTime())
+      .slice(0, 120);
   }, [corridorTrips, filter, search]);
 
   const remainingFor = (t: TripWithBus) => {
@@ -358,27 +371,48 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5">
-        <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Upcoming</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{counts.upcoming}</p>
-          <p className="text-[10px] text-[#022B3A]/60">scheduled trips</p>
-        </div>
-        <div className={mCard}>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => setFilter('today')}
+          className={`${mCard} text-left transition active:scale-[0.98] ${filter === 'today' ? 'ring-2 ring-[#1F7A8C]' : ''}`}
+        >
           <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Today</p>
           <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{counts.today}</p>
           <p className="text-[10px] text-[#022B3A]/60">departures</p>
-        </div>
-        <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Past</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{counts.past}</p>
-          <p className="text-[10px] text-[#022B3A]/60">completed trips</p>
-        </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilter('tomorrow')}
+          className={`${mCard} text-left transition active:scale-[0.98] ${filter === 'tomorrow' ? 'ring-2 ring-[#1F7A8C]' : ''}`}
+        >
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Tomorrow</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{counts.tomorrow}</p>
+          <p className="text-[10px] text-[#022B3A]/60">departures</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilter('week')}
+          className={`${mCard} text-left transition active:scale-[0.98] ${filter === 'week' ? 'ring-2 ring-[#1F7A8C]' : ''}`}
+        >
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">This Week</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{counts.week}</p>
+          <p className="text-[10px] text-[#022B3A]/60">next 7 days</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilter('all30')}
+          className={`${mCard} text-left transition active:scale-[0.98] ${filter === 'all30' ? 'ring-2 ring-[#1F7A8C]' : ''}`}
+        >
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">All (30 Days)</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{counts.all30}</p>
+          <p className="text-[10px] text-[#022B3A]/60">next 30 days</p>
+        </button>
       </div>
 
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1F7A8C]" />
           <input
             className={`${mInput} pl-10`}
             placeholder="Search route or bus number"
@@ -392,9 +426,10 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {(
           [
-            ['upcoming', 'Upcoming'],
-            ['today', 'Today'],
-            ['past', 'Past'],
+            ['today', `Today (${counts.today})`],
+            ['tomorrow', `Tomorrow (${counts.tomorrow})`],
+            ['week', `This Week (${counts.week})`],
+            ['all30', `All · 30 Days (${counts.all30})`],
           ] as Array<[TripFilter, string]>
         ).map(([id, label]) => (
           <MChip key={id} active={filter === id} onClick={() => setFilter(id)}>
