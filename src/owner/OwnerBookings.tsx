@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Ban,
+  Bus,
   CalendarClock,
+  CalendarDays,
   Download,
   Phone,
   Printer,
   QrCode,
-  ScanLine,
+  RotateCcw,
   Search,
   Ticket,
   Wallet,
@@ -48,7 +50,30 @@ import { TicketScannerModal } from '../components/TicketScannerModal';
 const BOOKING_SELECT =
   'id, booking_ref, trip_id, user_id, customer_name, customer_phone, customer_email, subtotal_lkr, service_fee_lkr, total_amount_lkr, status, payment_method, hold_expires_at, confirmed_at, cancelled_at, cancellation_reason, created_at, trips!bookings_trip_id_fkey(id, route_id, departure_time, arrival_time, price_lkr, status, routes(origin, destination), buses(name, registration_number)), seat_reservations(seat_number, status, passenger_name, passenger_gender, price_lkr), payments(id, booking_id, provider, provider_tx_id, amount_lkr, currency, status, verified_at, created_at)';
 
-type FilterId = 'all' | 'confirmed' | 'cancelled' | 'unpaid';
+type FilterId = 'all' | 'confirmed' | 'paid' | 'unpaid' | 'cancelled';
+
+function colomboYmd(iso: string | null | undefined): string {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Colombo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(iso));
+}
+
+function niceDayLabel(ymd: string): string {
+  if (!ymd || ymd === 'unknown') return 'Unscheduled';
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  return new Intl.DateTimeFormat('en-LK', {
+    timeZone: 'Asia/Colombo',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(dt);
+}
 
 interface RescheduleTrip {
   id: string;
@@ -76,7 +101,9 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterId>('all');
   const [corridor, setCorridor] = useState<CorridorId | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(true);
+  const [dateFilter, setDateFilter] = useState('');
+  const [busFilter, setBusFilter] = useState('all');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportTripId, setExportTripId] = useState('');
   const [scanOpen, setScanOpen] = useState(false);
@@ -126,35 +153,110 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
     () =>
       corridor
         ? bookings.filter((b) => corridorForRoute(b.trips?.routes?.origin, b.trips?.routes?.destination) === corridor)
-        : [],
+        : bookings,
     [bookings, corridor]
   );
 
+  const busOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const b of corridorBookings) {
+      const bus = b.trips?.buses;
+      if (!bus?.name) continue;
+      const key = `${bus.name} (${bus.registration_number})`;
+      map.set(key, key);
+    }
+    return Array.from(map.values()).sort();
+  }, [corridorBookings]);
+
+  const todayYmd = useMemo(() => colomboYmd(new Date().toISOString()), []);
+  const tomorrowYmd = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return colomboYmd(d.toISOString());
+  }, []);
+
   const stats = useMemo(() => {
-    const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
     let today = 0;
     let upcoming = 0;
     let unpaid = 0;
     const now = Date.now();
     for (const b of corridorBookings) {
-      if (new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date(b.created_at)) === todayKey) today += 1;
+      if (colomboYmd(b.created_at) === todayYmd) today += 1;
       if (b.status === 'confirmed' && b.trips && new Date(b.trips.departure_time).getTime() > now) upcoming += 1;
       if (b.status !== 'cancelled' && payState(b) === 'unpaid') unpaid += 1;
     }
     return { today, upcoming, unpaid };
-  }, [corridorBookings]);
+  }, [corridorBookings, todayYmd]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return corridorBookings
       .filter((b) => {
         if (filter === 'confirmed') return b.status === 'confirmed';
+        if (filter === 'paid') return b.status !== 'cancelled' && payState(b) === 'paid';
         if (filter === 'cancelled') return b.status === 'cancelled';
         if (filter === 'unpaid') return b.status !== 'cancelled' && payState(b) === 'unpaid';
         return true;
       })
-      .filter((b) => !q || `${b.booking_ref} ${b.customer_name} ${b.customer_phone}`.toLowerCase().includes(q));
-  }, [corridorBookings, search, filter]);
+      .filter((b) => {
+        if (!dateFilter) return true;
+        return colomboYmd(b.trips?.departure_time) === dateFilter;
+      })
+      .filter((b) => {
+        if (busFilter === 'all') return true;
+        const bus = b.trips?.buses;
+        if (!bus?.name) return false;
+        return `${bus.name} (${bus.registration_number})` === busFilter;
+      })
+      .filter((b) => {
+        if (!q) return true;
+        const seats = (b.seat_reservations || []).map((s) => s.seat_number).join(' ');
+        const busText = b.trips?.buses ? `${b.trips.buses.name} ${b.trips.buses.registration_number}` : '';
+        const routeText = b.trips?.routes ? `${b.trips.routes.origin} ${b.trips.routes.destination}` : '';
+        return `${b.booking_ref} ${b.customer_name} ${b.customer_phone} ${seats} ${busText} ${routeText}`
+          .toLowerCase()
+          .includes(q);
+      });
+  }, [corridorBookings, search, filter, dateFilter, busFilter]);
+
+  const groupedByDate = useMemo(() => {
+    const groups = new Map<string, AdminBooking[]>();
+    for (const b of filtered) {
+      const key = colomboYmd(b.trips?.departure_time) || 'unknown';
+      const arr = groups.get(key) || [];
+      arr.push(b);
+      groups.set(key, arr);
+    }
+    return Array.from(groups.entries())
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([ymd, items]) => ({
+        ymd,
+        label:
+          ymd === todayYmd
+            ? `Today · ${niceDayLabel(ymd)}`
+            : ymd === tomorrowYmd
+            ? `Tomorrow · ${niceDayLabel(ymd)}`
+            : niceDayLabel(ymd),
+        items: items.sort(
+          (a, b) =>
+            new Date(b.trips?.departure_time || b.created_at).getTime() -
+            new Date(a.trips?.departure_time || a.created_at).getTime()
+        ),
+        totalLkr: items
+          .filter((i) => i.status !== 'cancelled')
+          .reduce((sum, i) => sum + (Number(i.total_amount_lkr) || 0), 0),
+      }));
+  }, [filtered, todayYmd, tomorrowYmd]);
+
+  const hasActiveFilters = Boolean(search || filter !== 'all' || dateFilter || busFilter !== 'all' || corridor);
+
+  const resetAllFilters = () => {
+    setSearch('');
+    setFilter('all');
+    setDateFilter('');
+    setBusFilter('all');
+    setCorridor(null);
+  };
 
   interface ExportGroup {
     tripId: string;
@@ -339,113 +441,174 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
     }
   };
 
-  if (!corridor) {
-    return (
-      <div className="space-y-3.5">
-        <MEmpty
-          icon={<Ticket className="h-8 w-8" />}
-          title="Choose a bus route"
-          text="Pick Gampola ↔ Colombo or Kandy ↔ Colombo to see only that route's bookings."
-        />
-        <button type="button" onClick={() => setPickerOpen(true)} className={mBtn}>
-          <Ticket className="h-4 w-4" /> Choose route
-        </button>
-        <button
-          type="button"
-          onClick={() => setScanOpen(true)}
-          className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#0B1F3A] transition hover:bg-slate-50 active:scale-95"
-        >
-          <ScanLine className="h-4 w-4" /> Scan Ticket QR
-        </button>
-        <TicketScannerModal open={scanOpen} onClose={() => setScanOpen(false)} />
-        <RouteChooserSheet
-          open={pickerOpen}
-          onClose={() => setPickerOpen(false)}
-          onSelect={(id) => {
-            setCorridor(id);
-            setPickerOpen(false);
-            setFilter('all');
-            setSearch('');
-          }}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-3.5">
-      <RouteSwitcher
-        value={corridor}
-        onChange={(id) => {
-          setCorridor(id);
-          setSearch('');
-          setFilter('all');
-          closeSheet();
-        }}
-      />
+      {/* Route Switcher + All Routes */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <MChip active={corridor === null} onClick={() => setCorridor(null)}>
+            All Routes ({bookings.length})
+          </MChip>
+          <MChip active={corridor === 'gampola'} onClick={() => setCorridor('gampola')}>
+            Gampola ↔ Colombo
+          </MChip>
+          <MChip active={corridor === 'kandy'} onClick={() => setCorridor('kandy')}>
+            Kandy ↔ Colombo
+          </MChip>
+        </div>
+        {corridor && (
+          <RouteSwitcher
+            value={corridor}
+            onChange={(id) => {
+              setCorridor(id);
+              closeSheet();
+            }}
+          />
+        )}
+      </div>
 
       {/* Quick summary */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Today</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">{stats.today}</p>
-          <p className="text-[10px] text-slate-400">new bookings</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#8B5A68]">Today</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#4A1F2D]">{stats.today}</p>
+          <p className="text-[10px] text-[#8B5A68]">new bookings</p>
         </div>
         <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Upcoming</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">{stats.upcoming}</p>
-          <p className="text-[10px] text-slate-400">confirmed trips</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#8B5A68]">Upcoming</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#4A1F2D]">{stats.upcoming}</p>
+          <p className="text-[10px] text-[#8B5A68]">confirmed trips</p>
         </div>
         <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Payment due</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-amber-600">{stats.unpaid}</p>
-          <p className="text-[10px] text-slate-400">unpaid bookings</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-[#8B5A68]">Payment due</p>
+          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#9C445D]">{stats.unpaid}</p>
+          <p className="text-[10px] text-[#8B5A68]">unpaid bookings</p>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            className={`${mInput} pl-10`}
-            placeholder="Search booking ID, name or phone"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      {/* Organized Search, Date & Bus Filter Card */}
+      <div className={`${mCard} space-y-3`}>
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9C6B78]" />
+            <input
+              className={`${mInput} pl-10`}
+              placeholder="Search ref, name, phone, seat or bus…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setScanOpen(true)}
+            aria-label="Scan ticket QR"
+            title="Scan ticket QR"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#E8C5CC] bg-[#FFF5F0] px-3 text-xs font-semibold text-[#6E2D41] transition hover:bg-[#FCE8DF] active:scale-95"
+          >
+            <QrCode className="h-4 w-4" />
+            <span className="hidden sm:inline">Scan</span>
+          </button>
+          <button
+            type="button"
+            onClick={openExport}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#8B3A52] to-[#B55E74] px-3.5 text-xs font-semibold text-white transition hover:brightness-105 active:scale-95"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Sheet</span>
+          </button>
+          <MRefresh onClick={() => load(true)} busy={refreshing} />
         </div>
-        <button
-          type="button"
-          onClick={() => setScanOpen(true)}
-          aria-label="Scan ticket QR"
-          title="Scan ticket QR"
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#0B1F3A] transition hover:bg-slate-50 active:scale-95"
-        >
-          <QrCode className="h-4 w-4" />
-          <span className="hidden sm:inline">Scan</span>
-        </button>
-        <button
-          type="button"
-          onClick={openExport}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#0B1F3A] px-3.5 text-xs font-semibold text-white transition hover:bg-[#16325B] active:scale-95"
-        >
-          <Download className="h-3.5 w-3.5" /> Export
-        </button>
-        <MRefresh onClick={() => load(true)} busy={refreshing} />
-      </div>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {(
-          [
-            ['all', `All ${corridorBookings.length}`],
-            ['confirmed', 'Confirmed'],
-            ['cancelled', 'Cancelled'],
-            ['unpaid', 'Unpaid'],
-          ] as Array<[FilterId, string]>
-        ).map(([id, label]) => (
-          <MChip key={id} active={filter === id} onClick={() => setFilter(id)}>
-            {label}
-          </MChip>
-        ))}
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_1fr_auto]">
+          {/* Journey Date filter */}
+          <div>
+            <label className={mLabel}>Journey Date</label>
+            <div className="flex items-center gap-1.5">
+              <div className="relative min-w-0 flex-1">
+                <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9C6B78]" />
+                <input
+                  type="date"
+                  value={dateFilter}
+                  onChange={(e) => setDateFilter(e.target.value)}
+                  className={`${mInput} h-10 pl-8 text-xs`}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setDateFilter(dateFilter === todayYmd ? '' : todayYmd)}
+                className={`h-10 shrink-0 rounded-xl border px-2.5 text-[11px] font-bold transition ${
+                  dateFilter === todayYmd
+                    ? 'border-[#8B3A52] bg-[#8B3A52] text-white'
+                    : 'border-[#E8C5CC] bg-[#FFF5F0] text-[#6E2D41] hover:bg-[#FCE8DF]'
+                }`}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={() => setDateFilter(dateFilter === tomorrowYmd ? '' : tomorrowYmd)}
+                className={`h-10 shrink-0 rounded-xl border px-2.5 text-[11px] font-bold transition ${
+                  dateFilter === tomorrowYmd
+                    ? 'border-[#8B3A52] bg-[#8B3A52] text-white'
+                    : 'border-[#E8C5CC] bg-[#FFF5F0] text-[#6E2D41] hover:bg-[#FCE8DF]'
+                }`}
+              >
+                Tmrw
+              </button>
+            </div>
+          </div>
+
+          {/* Bus Name dropdown */}
+          <div>
+            <label className={mLabel}>Bus Name</label>
+            <div className="relative">
+              <Bus className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9C6B78]" />
+              <select
+                value={busFilter}
+                onChange={(e) => setBusFilter(e.target.value)}
+                className={`${mSelect} h-10 pl-8 text-xs font-semibold`}
+              >
+                <option value="all">All Buses ({busOptions.length})</option>
+                {busOptions.map((bus) => (
+                  <option key={bus} value={bus}>
+                    {bus}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Clear filters button */}
+          {hasActiveFilters && (
+            <div className="flex items-end">
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-1 rounded-xl border border-[#E8C5CC] bg-[#FCE8EC] px-3 text-xs font-bold text-[#6E2D41] hover:bg-[#F7D7DF]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Clear</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Status Chips */}
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {(
+            [
+              ['all', `All ${corridorBookings.length}`],
+              ['confirmed', 'Confirmed'],
+              ['paid', 'Paid'],
+              ['unpaid', 'Unpaid'],
+              ['cancelled', 'Cancelled'],
+            ] as Array<[FilterId, string]>
+          ).map(([id, label]) => (
+            <MChip key={id} active={filter === id} onClick={() => setFilter(id)}>
+              {label}
+            </MChip>
+          ))}
+        </div>
       </div>
 
       <MError message={error} />
@@ -453,58 +616,89 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
 
       {loading ? (
         <MSkeleton />
-      ) : filtered.length === 0 ? (
+      ) : groupedByDate.length === 0 ? (
         <MEmpty
           icon={<Ticket className="h-8 w-8" />}
           title="No bookings found"
-          text={`No ${corridorTitle(corridor)} bookings match this filter or search.`}
+          text="Try changing your date, bus name, route, or search filter."
         />
       ) : (
-        <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((b) => {
-            const st = bookingStatusMeta(b.status);
-            const ps = payState(b);
-            const activeSeats = (b.seat_reservations || []).filter((s) => s.status === 'confirmed');
-            const seats = (activeSeats.length > 0 ? activeSeats : b.seat_reservations || []).map((s) => s.seat_number);
-            return (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => openBooking(b)}
-                className={`${mCard} block w-full text-left transition active:scale-[0.99]`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-mono text-[13px] font-bold tracking-tight text-slate-900">{b.booking_ref}</p>
-                    <p className="mt-0.5 truncate text-xs font-semibold text-slate-700">{b.customer_name || '—'}</p>
-                    <p className="flex items-center gap-1 text-[11px] text-slate-400">
-                      <Phone className="h-3 w-3" /> {b.customer_phone || '—'}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>{st.label}</span>
-                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${ps === 'paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : ps === 'refunded' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
-                      {ps === 'paid' ? 'Paid' : ps === 'refunded' ? 'Refunded' : 'Unpaid'}
-                    </span>
-                  </div>
+        <div className="space-y-5">
+          {groupedByDate.map((group) => (
+            <section key={group.ymd} className="space-y-2.5">
+              {/* Day Group Header */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ECC8CF] bg-gradient-to-r from-[#FCE8EC] to-[#FFF2EA] px-3.5 py-2">
+                <div className="flex items-center gap-2">
+                  <CalendarDays className="h-4 w-4 text-[#8B3A52]" />
+                  <h3 className="text-xs font-extrabold text-[#4A1F2D]">{group.label}</h3>
+                  <span className="rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-bold text-[#8B3A52]">
+                    {group.items.length} booking{group.items.length === 1 ? '' : 's'}
+                  </span>
                 </div>
-                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-slate-700">
-                      {b.trips?.routes ? `${b.trips.routes.origin} → ${b.trips.routes.destination}` : '—'}
-                    </p>
-                    <p className="text-[11px] text-slate-400">{b.trips ? formatDateTime(b.trips.departure_time) : '—'}</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-[11px] font-semibold text-slate-600">Seats {seats.join(', ') || '—'}</p>
-                    <p className="text-sm font-extrabold text-slate-900">{formatLkr(b.total_amount_lkr)}</p>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+                <span className="text-xs font-extrabold text-[#6E2D41]">{formatLkr(group.totalLkr)}</span>
+              </div>
+
+              <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+                {group.items.map((b) => {
+                  const st = bookingStatusMeta(b.status);
+                  const ps = payState(b);
+                  const activeSeats = (b.seat_reservations || []).filter((s) => s.status === 'confirmed');
+                  const seats = (activeSeats.length > 0 ? activeSeats : b.seat_reservations || []).map((s) => s.seat_number);
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => openBooking(b)}
+                      className={`${mCard} block w-full text-left transition hover:border-[#C98595] active:scale-[0.99]`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-mono text-[13px] font-bold tracking-tight text-[#4A1F2D]">{b.booking_ref}</p>
+                          <p className="mt-0.5 truncate text-xs font-semibold text-[#5E3240]">{b.customer_name || '—'}</p>
+                          <p className="flex items-center gap-1 text-[11px] text-[#8B5A68]">
+                            <Phone className="h-3 w-3" /> {b.customer_phone || '—'}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>{st.label}</span>
+                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${ps === 'paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : ps === 'refunded' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-[#E8B5C0] bg-[#FCE8EC] text-[#8B243D]'}`}>
+                            {ps === 'paid' ? 'Paid' : ps === 'refunded' ? 'Refunded' : 'Unpaid'}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#F1D8DD] pt-2.5">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-[#4A1F2D]">
+                            {b.trips?.routes ? `${b.trips.routes.origin} → ${b.trips.routes.destination}` : '—'}
+                          </p>
+                          <p className="truncate text-[10px] font-semibold text-[#8B5A68]">
+                            <Bus className="mr-1 inline h-3 w-3 align-[-1px]" />
+                            {b.trips?.buses ? `${b.trips.buses.name} (${b.trips.buses.registration_number})` : '—'}
+                          </p>
+                          <p className="text-[10px] text-[#A37683]">{b.trips ? formatDateTime(b.trips.departure_time) : '—'}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-[11px] font-bold text-[#6E2D41]">Seats {seats.join(', ') || '—'}</p>
+                          <p className="text-sm font-extrabold text-[#4A1F2D]">{formatLkr(b.total_amount_lkr)}</p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
+
+      <RouteChooserSheet
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelect={(id) => {
+          setCorridor(id);
+          setPickerOpen(false);
+        }}
+      />
 
       {/* Booking detail / action sheet */}
       <Sheet
