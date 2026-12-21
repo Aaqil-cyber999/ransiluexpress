@@ -118,7 +118,17 @@ export default function TicketPage() {
       ? 'Cancelled'
       : booking.status === 'expired'
         ? 'Expired'
-        : booking.status.replace('_', ' ');
+        : (() => {
+            const raw = booking.status.replace(/_/g, ' ');
+            return raw.charAt(0).toUpperCase() + raw.slice(1);
+          })();
+  const noticeMessage = isVoid
+    ? booking.status === 'cancelled'
+      ? 'This booking has been cancelled and is not valid for boarding.'
+      : 'This booking expired and is not valid for boarding.'
+    : booking.status === 'payment_verifying'
+      ? 'Payment verification is in progress. Do not board until this booking is confirmed.'
+      : 'Payment is still pending. Do not board until this booking is confirmed.';
 
   const statusPillClass = isConfirmed
     ? 'border-emerald-400/30 bg-emerald-400/15 text-emerald-300'
@@ -129,31 +139,31 @@ export default function TicketPage() {
   const seatCount = booking.seats.length;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 animate-fade-in">
-      {isConfirmed && <BookingStepper currentStep={7} />}
+    <div className="ticket-print-shell mx-auto max-w-3xl px-4 py-8 sm:px-6 animate-fade-in">
+      {isConfirmed && (
+        <div className="no-print">
+          <BookingStepper currentStep={7} />
+        </div>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2 no-print">
-        {isConfirmed && (
-          <button
-            type="button"
-            disabled={downloading}
-            onClick={handleDownload}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-4 py-2 text-xs font-bold text-[#FDE68A] shadow-sm transition-all hover:bg-[#1E3A5F] active:scale-95 disabled:opacity-60"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>{downloading ? 'Preparing…' : 'Download Ticket'}</span>
-          </button>
-        )}
-        {isConfirmed && (
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-4 py-2 text-xs font-bold text-[#2c3e50] hover:bg-white/60"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            <span>Print Ticket</span>
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={downloading}
+          onClick={handleDownload}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-4 py-2 text-xs font-bold text-[#FDE68A] shadow-sm transition-all hover:bg-[#1E3A5F] active:scale-95 disabled:opacity-60"
+        >
+          <Download className="h-3.5 w-3.5" />
+          <span>{downloading ? 'Preparing…' : 'Download Ticket'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-4 py-2 text-xs font-bold text-[#2c3e50] hover:bg-white/60"
+        >
+          <Printer className="h-3.5 w-3.5" />
+          <span>Print Ticket</span>
+        </button>
         {isConfirmed && (
           <button
             type="button"
@@ -167,7 +177,7 @@ export default function TicketPage() {
         )}
       </div>
 
-      <div className="relative mt-3 overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)] animate-fade-in">
+      <div className="ticket-print-card relative mt-3 overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)] animate-fade-in">
         {/* Top Midnight Sapphire Stub */}
         <div className="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] px-5 py-5 text-white sm:px-7 sm:py-6 [print-color-adjust:exact]">
           <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-sky-400/20 blur-3xl" />
@@ -388,6 +398,39 @@ export default function TicketPage() {
             </div>
           )}
 
+          {/* Status notice for non-confirmed bookings */}
+          {!isConfirmed && (
+            <div
+              className={`flex items-start gap-3 rounded-2xl border p-4 [print-color-adjust:exact] ${
+                isVoid ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50'
+              }`}
+            >
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  isVoid ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-700'
+                }`}
+              >
+                <AlertTriangle className="h-5 w-5" />
+              </span>
+              <div>
+                <p
+                  className={`text-[11px] font-extrabold uppercase tracking-[0.16em] ${
+                    isVoid ? 'text-red-800' : 'text-amber-800'
+                  }`}
+                >
+                  {statusLabel}
+                </p>
+                <p
+                  className={`mt-1 text-xs font-medium leading-relaxed ${
+                    isVoid ? 'text-red-700' : 'text-amber-700'
+                  }`}
+                >
+                  {noticeMessage}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Fare Summary */}
           <div className="rounded-2xl bg-[#0F172A] px-5 py-4 text-[#ECF0F1] [print-color-adjust:exact]">
             <div className="flex items-center justify-between text-xs text-[#94A3B8]">
@@ -413,7 +456,7 @@ export default function TicketPage() {
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#64748B]">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#64748B] no-print">
         <span className="flex items-center gap-1.5">
           <Phone className="h-3.5 w-3.5 text-[#0F172A]" />
           Need help? Call Ransilu Express Support: +94 11 234 5678

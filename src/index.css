@@ -633,11 +633,30 @@ html.dark .hover\:bg-blue-50:hover {
 }
 
 @media print {
+  @page {
+    margin: 10mm;
+  }
   .no-print {
     display: none !important;
   }
+  html,
   body {
     background: #ffffff !important;
+  }
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  main {
+    padding-top: 0 !important;
+  }
+  .ticket-print-card,
+  .ticket-print-shell {
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 }
 

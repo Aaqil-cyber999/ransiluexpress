@@ -85,8 +85,11 @@ function toSlimTicket(b: AdminBooking): SlimTicketData {
     booking_ref: b.booking_ref,
     status: b.status,
     customer_name: b.customer_name || 'Passenger',
+    customer_phone: b.customer_phone,
     boarding_stop: b.boarding_stop || null,
     dropping_stop: b.dropping_stop || null,
+    subtotal_lkr: b.subtotal_lkr,
+    service_fee_lkr: b.service_fee_lkr,
     total_amount_lkr: b.total_amount_lkr,
     trip: {
       departure_time: b.trips?.departure_time || b.created_at,
@@ -100,6 +103,7 @@ function toSlimTicket(b: AdminBooking): SlimTicketData {
       passenger_name: s.passenger_name,
       passenger_gender: s.passenger_gender === 'male' || s.passenger_gender === 'female' ? s.passenger_gender : null,
       price_lkr: s.price_lkr,
+      status: s.status,
     })),
   };
 }
