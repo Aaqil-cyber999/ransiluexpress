@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { RefreshCw, X } from 'lucide-react';
 
-export const mCard = 'rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_6px_20px_rgba(15,23,42,0.05)]';
+export const mCard = 'rounded-2xl border border-white/75 bg-white/82 p-4 backdrop-blur-xl shadow-[0_8px_28px_rgba(30,58,138,0.08)]';
 export const mInput =
   'h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/10';
 export const mSelect = mInput + ' pr-8';
