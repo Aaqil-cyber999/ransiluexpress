@@ -231,7 +231,7 @@ export default function HomePage() {
             <span className="text-white">
               Your journey,{' '}
             </span>
-            <span className="font-editorial italic font-normal bg-gradient-to-r from-[#E0F2FE] via-[#7DD3FC] to-[#38BDF8] bg-clip-text text-transparent">
+            <span className="font-editorial italic font-normal bg-gradient-to-r from-[#FEF9C3] via-[#FDE047] to-[#F59E0B] bg-clip-text text-transparent">
               your seat.
             </span>
           </h1>
