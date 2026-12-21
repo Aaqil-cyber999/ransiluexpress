@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  BusFront,
+  CalendarDays,
   Clock,
   Lock,
+  MapPin,
   RefreshCw,
   ShieldCheck,
   User,
+  Users,
 } from 'lucide-react';
 import {
   getBookingSessionToken,
@@ -33,6 +38,35 @@ import type {
   TripSearchResult,
 } from '../types/booking';
 
+function TripDetail({
+  icon,
+  label,
+  value,
+  sub,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  sub?: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-2 backdrop-blur-md">
+      <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-sky-200/90">
+        {icon}
+        {label}
+      </p>
+      <p className="mt-0.5 truncate text-sm font-bold text-white" title={value}>
+        {value}
+      </p>
+      {sub && (
+        <p className="truncate text-[10px] font-medium text-slate-300" title={sub}>
+          {sub}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function TripBookingPage() {
   const { tripId } = useParams<{ tripId: string }>();
   const navigate = useNavigate();
@@ -40,6 +74,7 @@ export default function TripBookingPage() {
   const sessionToken = useMemo(() => getBookingSessionToken(), []);
 
   const [trip, setTrip] = useState<TripSearchResult | null>(null);
+  const [busReg, setBusReg] = useState<string>('');
   const [stops, setStops] = useState<RouteStop[]>([]);
   const [seatMap, setSeatMap] = useState<SeatMapItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,6 +140,7 @@ export default function TripBookingPage() {
     async function load() {
       setLoading(true);
       setError(null);
+      setBusReg('');
 
       // Load trip via search_trips + filter or direct query
       const { data: tripsData, error: tErr } = await supabase.rpc('search_trips', {
@@ -129,6 +165,15 @@ export default function TripBookingPage() {
         return;
       }
       setTrip(found);
+
+      const { data: busData } = await supabase
+        .from('buses')
+        .select('registration_number')
+        .eq('id', found.bus_id)
+        .maybeSingle();
+      if (mounted && busData) {
+        setBusReg((busData as { registration_number: string }).registration_number || '');
+      }
 
       // Load route stops
       const { data: stopsData } = await supabase
@@ -471,8 +516,8 @@ export default function TripBookingPage() {
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-12 left-10 h-36 w-36 rounded-full bg-[#fde68a]/15 blur-3xl" />
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="hidden sm:block h-16 w-24 shrink-0 overflow-hidden rounded-2xl border border-white/25 bg-white/10 shadow-md">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <div className="h-16 w-24 shrink-0 overflow-hidden rounded-2xl border border-white/25 bg-white/10 shadow-md sm:h-20 sm:w-28">
                 <img
                   src={trip.bus_image_url || `${import.meta.env.BASE_URL}images/hero-bus.jpg`}
                   alt={trip.bus_name}
@@ -485,21 +530,84 @@ export default function TripBookingPage() {
                     {trip.bus_type}
                   </span>
                   <span className="text-xs font-semibold text-slate-300 truncate">{trip.bus_name}</span>
+                  {busReg && (
+                    <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] font-bold tracking-wide text-[#FDE68A]">
+                      {busReg}
+                    </span>
+                  )}
                 </div>
                 <h1 className="mt-1.5 font-display text-xl font-extrabold text-white sm:text-2xl">
                   {trip.origin} → {trip.destination}
                 </h1>
                 <p className="mt-0.5 text-xs font-medium text-slate-300">
-                  {formatColomboDate(trip.departure_time)} · Departs {formatColomboTime(trip.departure_time)} ·{' '}
-                  {formatDuration(trip.estimated_duration_mins)}
+                  {formatColomboDate(trip.departure_time)} · Departs {formatColomboTime(trip.departure_time)}
+                  {trip.arrival_time ? ` · Arrives ${formatColomboTime(trip.arrival_time)}` : ''} · {formatDuration(trip.estimated_duration_mins)}
                 </p>
               </div>
             </div>
             <div className="rounded-2xl border border-amber-300/30 bg-white/10 px-4 py-2.5 text-right backdrop-blur-md">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-200/90">Fare per seat</p>
               <p className="font-display text-xl font-extrabold text-[#FDE68A]">{formatLkr(trip.price_lkr)}</p>
+              <p className="text-[10px] font-medium text-slate-300">+ {formatLkr(trip.service_fee_lkr)} service fee</p>
             </div>
           </div>
+
+          <div className="relative z-10 mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <TripDetail
+              icon={<Clock className="h-3.5 w-3.5" />}
+              label="Departs"
+              value={formatColomboTime(trip.departure_time)}
+              sub={`${trip.origin} · ${formatColomboDate(trip.departure_time)}`}
+            />
+            <TripDetail
+              icon={<MapPin className="h-3.5 w-3.5" />}
+              label="Arrives"
+              value={trip.arrival_time ? formatColomboTime(trip.arrival_time) : 'Scheduled'}
+              sub={
+                trip.arrival_time
+                  ? `${trip.destination} · ${formatColomboDate(trip.arrival_time)}`
+                  : trip.destination
+              }
+            />
+            <TripDetail
+              icon={<CalendarDays className="h-3.5 w-3.5" />}
+              label="Journey"
+              value={formatDuration(trip.estimated_duration_mins)}
+              sub={trip.distance_km ? `${trip.distance_km} km` : 'Intercity'}
+            />
+            <TripDetail
+              icon={<BusFront className="h-3.5 w-3.5" />}
+              label="Bus"
+              value={busReg || trip.bus_type}
+              sub={busReg ? `${trip.bus_name} · ${trip.bus_type}` : trip.bus_name}
+            />
+            <TripDetail
+              icon={<Users className="h-3.5 w-3.5" />}
+              label="Seats"
+              value={`${trip.available_seats} of ${trip.total_seats} left`}
+              sub={
+                trip.hold_duration_seconds
+                  ? `${Math.round(trip.hold_duration_seconds / 60)} min seat hold`
+                  : `${trip.total_seats} seats total`
+              }
+            />
+          </div>
+
+          {trip.amenities && trip.amenities.length > 0 && (
+            <div className="relative z-10 mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/15 pt-3">
+              <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.16em] text-sky-200/90">
+                Onboard
+              </span>
+              {trip.amenities.map((a) => (
+                <span
+                  key={a}
+                  className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-100"
+                >
+                  {a}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

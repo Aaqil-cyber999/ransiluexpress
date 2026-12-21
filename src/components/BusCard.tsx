@@ -26,9 +26,19 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
 
   return (
     <article
+      role="button"
+      tabIndex={0}
+      aria-label={`View full details for ${trip.bus_name} ${trip.origin} to ${trip.destination}`}
+      onClick={() => onSelect(trip)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(trip);
+        }
+      }}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setGlare((g) => ({ ...g, active: false }))}
-      className="relative group animate-fade-in md:min-h-[144px] flex flex-col justify-center rounded-2xl bg-gradient-to-br from-white/42 via-[#ecf0f1]/26 to-[#bdc3c7]/16 backdrop-blur-2xl border border-white/80 border-l-4 border-l-[#2c3e50] p-4 sm:p-5 shadow-[0_12px_34px_rgba(44,62,80,0.12),inset_0_1.5px_0_rgba(255,255,255,0.95)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_44px_rgba(44,62,80,0.18)]"
+      className="relative group cursor-pointer animate-fade-in md:min-h-[144px] flex flex-col justify-center rounded-2xl bg-gradient-to-br from-white/42 via-[#ecf0f1]/26 to-[#bdc3c7]/16 backdrop-blur-2xl border border-white/80 border-l-4 border-l-[#2c3e50] p-4 sm:p-5 shadow-[0_12px_34px_rgba(44,62,80,0.12),inset_0_1.5px_0_rgba(255,255,255,0.95)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_44px_rgba(44,62,80,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2c3e50]"
     >
       {/* Interactive Liquid Glass Spotlight */}
       <div
@@ -139,7 +149,10 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
           <button
             type="button"
             disabled={soldOut}
-            onClick={() => onSelect(trip)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(trip);
+            }}
             className={`min-h-[44px] shrink-0 rounded-xl px-5 py-2.5 text-sm font-bold transition-all ${
               soldOut
                 ? 'cursor-not-allowed bg-[#bdc3c7]/50 text-[#34495e]'
@@ -148,6 +161,9 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
           >
             {soldOut ? 'Full' : 'Select Seats'}
           </button>
+          <span className="hidden md:block text-[10px] font-medium text-[#737373]">
+            Tap the bus for full details
+          </span>
         </div>
       </div>
     </article>
