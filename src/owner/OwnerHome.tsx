@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarDays,
   Clock,
+  FileDown,
   Ticket,
   TrendingUp,
   Users,
@@ -98,7 +99,15 @@ function TripInfo({ label, value, sub }: { label: string; value: string; sub?: s
   );
 }
 
-export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void }) {
+export function OwnerHome({
+  onOpenTab,
+  onExportPdf,
+  exportingPdf,
+}: {
+  onOpenTab: (tab: OwnerTab) => void;
+  onExportPdf?: () => void;
+  exportingPdf?: boolean;
+}) {
   const [trips, setTrips] = useState<HomeTrip[]>([]);
   const [bookings, setBookings] = useState<HomeBooking[]>([]);
   const [payments, setPayments] = useState<HomePayment[]>([]);
@@ -288,47 +297,95 @@ export function OwnerHome({ onOpenTab }: { onOpenTab: (tab: OwnerTab) => void })
 
       <MError message={error} />
 
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <div className={mCard}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-            <TrendingUp className="h-4 w-4" />
-          </span>
-          <p className="mt-2 text-xl font-extrabold tracking-tight text-slate-900">{formatLkr(data.todayMoney)}</p>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Money received today</p>
-          <p className="mt-0.5 text-[10px] text-slate-400">{formatLkr(data.monthMoney)} this month</p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 p-4 text-white shadow-[0_10px_24px_rgba(16,185,129,0.28)]">
+          <div className="flex items-center justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+              <TrendingUp className="h-4 w-4 text-white" />
+            </span>
+            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">Today</span>
+          </div>
+          <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.todayMoney)}</p>
+          <p className="text-[11px] font-semibold text-emerald-50">Money received</p>
+          <p className="mt-0.5 text-[10px] text-emerald-100/90">{formatLkr(data.monthMoney)} this month</p>
         </div>
-        <div className={mCard}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-            <Ticket className="h-4 w-4" />
-          </span>
-          <p className="mt-2 text-xl font-extrabold tracking-tight text-slate-900">{data.todaysBookings}</p>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Bookings today</p>
-          <button type="button" onClick={() => onOpenTab('bookings')} className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold text-[#0B1F3A] hover:underline">
-            View bookings <ArrowRight className="h-3 w-3" />
-          </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenTab('bookings')}
+          className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 p-4 text-left text-white shadow-[0_10px_24px_rgba(59,130,246,0.28)] transition hover:brightness-105 active:scale-[0.98]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+              <Ticket className="h-4 w-4 text-white" />
+            </span>
+            <ArrowRight className="h-4 w-4 text-white/80" />
+          </div>
+          <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{data.todaysBookings}</p>
+          <p className="text-[11px] font-semibold text-blue-50">Bookings today</p>
+          <p className="mt-0.5 text-[10px] text-blue-100/90">Tap to open bookings</p>
+        </button>
+
+        <div className="rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 p-4 text-white shadow-[0_10px_24px_rgba(245,158,11,0.28)]">
+          <div className="flex items-center justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+              <Wallet className="h-4 w-4 text-white" />
+            </span>
+            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">{data.unpaidCount} unpaid</span>
+          </div>
+          <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.unpaidAmount)}</p>
+          <p className="text-[11px] font-semibold text-amber-50">Still to be paid</p>
+          <p className="mt-0.5 text-[10px] text-amber-100/90">Collect on boarding</p>
         </div>
-        <div className={mCard}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <Wallet className="h-4 w-4" />
-          </span>
-          <p className="mt-2 text-xl font-extrabold tracking-tight text-slate-900">{formatLkr(data.unpaidAmount)}</p>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Still to be paid</p>
-          <p className="mt-0.5 text-[10px] text-slate-400">{data.unpaidCount} unpaid booking{data.unpaidCount === 1 ? '' : 's'}</p>
-        </div>
-        <div className={mCard}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
-            <CalendarClock className="h-4 w-4" />
-          </span>
-          <p className="mt-2 text-xl font-extrabold tracking-tight text-slate-900">
+
+        <button
+          type="button"
+          onClick={() => onOpenTab('trips')}
+          className="rounded-2xl bg-gradient-to-br from-violet-600 to-purple-700 p-4 text-left text-white shadow-[0_10px_24px_rgba(124,58,237,0.28)] transition hover:brightness-105 active:scale-[0.98]"
+        >
+          <div className="flex items-center justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
+              <CalendarClock className="h-4 w-4 text-white" />
+            </span>
+            <ArrowRight className="h-4 w-4 text-white/80" />
+          </div>
+          <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">
             {data.todayTrips.length > 0 ? data.todayTrips.length : data.upcoming.length}
           </p>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="text-[11px] font-semibold text-violet-50">
             {data.todayTrips.length > 0 ? "Today's trips" : 'Upcoming trips'}
           </p>
-          <button type="button" onClick={() => onOpenTab('trips')} className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold text-[#0B1F3A] hover:underline">
-            See trips & seats <ArrowRight className="h-3 w-3" />
-          </button>
-        </div>
+          <p className="mt-0.5 text-[10px] text-violet-100/90">See trips &amp; seat counts</p>
+        </button>
+      </div>
+
+      {/* Minimal One-Tap Owner Actions */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <button
+          type="button"
+          disabled={exportingPdf}
+          onClick={() => onExportPdf?.()}
+          className="flex items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-3 text-xs font-extrabold text-rose-700 shadow-2xs transition hover:bg-rose-100 active:scale-[0.97] disabled:opacity-60"
+        >
+          <FileDown className="h-4 w-4 shrink-0" />
+          <span className="truncate">{exportingPdf ? 'Exporting…' : 'Export PDF'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenTab('bookings')}
+          className="flex items-center justify-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-3 py-3 text-xs font-extrabold text-sky-700 shadow-2xs transition hover:bg-sky-100 active:scale-[0.97]"
+        >
+          <Ticket className="h-4 w-4 shrink-0" />
+          <span className="truncate">Bookings</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenTab('buses')}
+          className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-xs font-extrabold text-emerald-700 shadow-2xs transition hover:bg-emerald-100 active:scale-[0.97]"
+        >
+          <Bus className="h-4 w-4 shrink-0" />
+          <span className="truncate">Buses On/Off</span>
+        </button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
