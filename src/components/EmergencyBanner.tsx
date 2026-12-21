@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface NoticeRow {
@@ -10,7 +10,6 @@ interface NoticeRow {
 
 export function EmergencyBanner() {
   const [notice, setNotice] = useState<NoticeRow | null>(null);
-  const [dismissedMsg, setDismissedMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -38,7 +37,6 @@ export function EmergencyBanner() {
           const next = payload.new as NoticeRow | undefined;
           if (next) {
             setNotice(next);
-            setDismissedMsg(null);
           }
         }
       )
@@ -51,7 +49,7 @@ export function EmergencyBanner() {
   }, []);
 
   const text = (notice?.message || '').trim();
-  if (!notice?.is_active || !text || dismissedMsg === text) return null;
+  if (!notice?.is_active || !text) return null;
 
   return (
     <div
@@ -71,14 +69,6 @@ export function EmergencyBanner() {
             {text}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setDismissedMsg(text)}
-          aria-label="Dismiss notice"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white/90 transition hover:bg-white/25 active:scale-90"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
       </div>
     </div>
   );

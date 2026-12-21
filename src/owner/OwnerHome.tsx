@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   Bus,
   CalendarClock,
   CalendarDays,
   Clock,
+  EyeOff,
   FileDown,
   Ticket,
   TrendingUp,
@@ -116,6 +118,35 @@ export function OwnerHome({
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
+  const [emergencyMsg, setEmergencyMsg] = useState('');
+  const [emergencyActive, setEmergencyActive] = useState(false);
+  const [stoppingEmergency, setStoppingEmergency] = useState(false);
+
+  const loadEmergency = useCallback(async () => {
+    const { data } = await supabase
+      .from('emergency_notices')
+      .select('message, is_active')
+      .eq('id', 1)
+      .maybeSingle();
+    if (data) {
+      setEmergencyMsg(data.message || '');
+      setEmergencyActive(Boolean(data.is_active));
+    }
+  }, []);
+
+  const stopEmergencyNotice = async () => {
+    setStoppingEmergency(true);
+    const { error: err } = await supabase
+      .from('emergency_notices')
+      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .eq('id', 1);
+    setStoppingEmergency(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    setEmergencyActive(false);
+  };
 
   const load = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true);
@@ -168,7 +199,8 @@ export function OwnerHome({
 
   useEffect(() => {
     load();
-  }, [load]);
+    void loadEmergency();
+  }, [load, loadEmergency]);
 
   useEffect(() => {
     const channel = supabase
@@ -176,11 +208,14 @@ export function OwnerHome({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => load(true))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => load(true))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trips' }, () => load(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'emergency_notices' }, () => {
+        void loadEmergency();
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [load]);
+  }, [load, loadEmergency]);
 
   const data = useMemo(() => {
     const today = colomboDay(new Date().toISOString());
@@ -314,6 +349,34 @@ export function OwnerHome({
       </div>
 
       <MError message={error} />
+
+      {/* Live Emergency Notice Control Card (shown when active) */}
+      {emergencyActive && emergencyMsg.trim() && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-[#7f1d1d] via-[#991b1b] to-[#b45309] p-4 text-white shadow-[0_10px_28px_rgba(127,29,29,0.28)]">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-300/20 text-amber-200">
+              <AlertTriangle className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-200">
+                Emergency Message · Live on Front Page
+              </p>
+              <p className="mt-0.5 text-xs sm:text-sm font-bold leading-snug text-white break-words">
+                {emergencyMsg.trim()}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={stoppingEmergency}
+            onClick={() => void stopEmergencyNotice()}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-extrabold text-[#7f1d1d] shadow-sm transition hover:bg-amber-50 active:scale-95 disabled:opacity-60"
+          >
+            <EyeOff className="h-3.5 w-3.5" />
+            <span>{stoppingEmergency ? 'Hiding…' : 'Stop / Hide'}</span>
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {/* Column 1: Card Payments Money Received */}
