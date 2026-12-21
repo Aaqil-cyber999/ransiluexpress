@@ -276,12 +276,12 @@ function statusInfo(status: string): StatusInfo {
 
 export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElement {
   const scale = 2;
-  const W = 446; // 4.65in at 96 DPI (matches preview & print width)
+  const cardW = 446; // 4.65in at 96 DPI (matches preview & print width)
   const M = 12;
+  const W = cardW + M * 2;
   const cardX = M;
-  const cardW = W - M * 2;
-  const padX = cardX + 18;
-  const innerRight = cardX + cardW - 18;
+  const padX = cardX + 20;
+  const innerRight = cardX + cardW - 20;
   const innerW = innerRight - padX;
 
   const canvas = document.createElement('canvas');
@@ -497,9 +497,19 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
   ctx.stroke();
 
   const infoCols = [
-    { x: padX, w: 118, label: 'Date', icon: 'calendar' as const },
-    { x: padX + 118, w: 92, label: 'Departs', icon: 'clock' as const },
-    { x: padX + 210, w: innerW - 210, label: 'Coach', icon: 'bus' as const },
+    { x: padX, w: Math.round(innerW * 0.31), label: 'Date', icon: 'calendar' as const },
+    {
+      x: padX + Math.round(innerW * 0.31),
+      w: Math.round(innerW * 0.24),
+      label: 'Departs',
+      icon: 'clock' as const,
+    },
+    {
+      x: padX + Math.round(innerW * 0.55),
+      w: innerW - Math.round(innerW * 0.55),
+      label: 'Coach',
+      icon: 'bus' as const,
+    },
   ];
   const infoValues = [
     formatColomboDate(booking.trip.departure_time),
@@ -541,12 +551,8 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
   const refText = booking.booking_ref;
   ctx.font = `800 8.5px ${FONT_MONO}`;
   const refW = ctx.measureText(refText).width + 18;
-  const countText = `${seatCount}/10 ${seatCount === 1 ? 'seat' : 'seats'}`;
-  ctx.font = `700 7.6px ${FONT_SANS}`;
-  const countW = ctx.measureText(countText).width + 16;
   const pillTop = titleRowTop + 5;
   const refX = innerRight - refW;
-  const countX = refX - 6 - countW;
   roundRectPath(ctx, refX, pillTop, refW, 20, 10);
   ctx.fillStyle = INK;
   ctx.fill();
@@ -554,18 +560,27 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
   ctx.font = `800 8.5px ${FONT_MONO}`;
   ctx.textAlign = 'center';
   ctx.fillText(refText, refX + refW / 2, pillTop + 13.3);
-  roundRectPath(ctx, countX, pillTop, countW, 20, 10);
-  ctx.fillStyle = '#F8FAFC';
-  ctx.fill();
-  ctx.strokeStyle = '#E2E8F0';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = '#334155';
-  ctx.font = `700 7.6px ${FONT_SANS}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(countText, countX + countW / 2, pillTop + 13.1);
 
-  const titleMaxW = countX - 10 - (padX + 40);
+  let titleRightEdge = refX - 10;
+  if (seatCount > 1) {
+    const countText = `${seatCount} seats`;
+    ctx.font = `700 7.6px ${FONT_SANS}`;
+    const countW = ctx.measureText(countText).width + 16;
+    const countX = refX - 6 - countW;
+    roundRectPath(ctx, countX, pillTop, countW, 20, 10);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.font = `700 7.6px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(countText, countX + countW / 2, pillTop + 13.1);
+    titleRightEdge = countX - 10;
+  }
+
+  const titleMaxW = titleRightEdge - (padX + 40);
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;
   ctx.font = `800 11px ${FONT_SANS}`;
@@ -788,10 +803,48 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
   return canvas;
 }
 
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i];
+    for (let j = 0; j < 8; j++) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+async function setPngDpi(blob: Blob, dpi: number): Promise<Blob> {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  // PNG signature is 8 bytes; IHDR chunk is 25 bytes (len 4 + type 4 + data 13 + crc 4)
+  if (buf.length < 33 || buf[0] !== 0x89 || buf[1] !== 0x50) return blob;
+  const ppm = Math.round(dpi * 39.37007874015748);
+  const phys = new Uint8Array(21);
+  const view = new DataView(phys.buffer);
+  view.setUint32(0, 9); // chunk data length
+  phys[4] = 0x70; // 'p'
+  phys[5] = 0x48; // 'H'
+  phys[6] = 0x59; // 'Y'
+  phys[7] = 0x73; // 's'
+  view.setUint32(8, ppm); // pixels per meter X
+  view.setUint32(12, ppm); // pixels per meter Y
+  phys[16] = 1; // unit: meter
+  view.setUint32(17, crc32(phys.subarray(4, 17)));
+
+  const out = new Uint8Array(buf.length + phys.length);
+  out.set(buf.subarray(0, 33), 0);
+  out.set(phys, 33);
+  out.set(buf.subarray(33), 33 + phys.length);
+  return new Blob([out], { type: 'image/png' });
+}
+
 export async function downloadSlimTicket(booking: SlimTicketData): Promise<void> {
   const canvas = buildSlimTicketCanvas(booking);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('Unable to create the ticket image');
+  const rawBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!rawBlob) throw new Error('Unable to create the ticket image');
+  // Embed exact DPI metadata so viewers/printers size the downloaded PNG to 4.65 inches wide
+  const dpi = Math.round(canvas.width / 4.65);
+  const blob = await setPngDpi(rawBlob, dpi);
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
