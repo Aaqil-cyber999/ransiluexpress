@@ -58,8 +58,14 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-slate-400 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-slate-400 sm:flex-row">
           <p>© {new Date().getFullYear()} Ransilu Express. All rights reserved.</p>
+          <p className="font-semibold text-slate-300">
+            Software by <span className="text-[#FDE68A]">Fortexa</span> -{' '}
+            <a href="tel:0779560026" className="hover:text-white underline-offset-2 hover:underline">
+              0779560026
+            </a>
+          </p>
           <p>Prices in Sri Lankan Rupees (LKR) · Server-verified reservations</p>
         </div>
       </div>
