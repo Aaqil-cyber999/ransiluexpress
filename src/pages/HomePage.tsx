@@ -159,11 +159,20 @@ export default function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const scrollToResults = () => {
-    document.getElementById('results-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToResults = (target: 'section' | 'buses' = 'section') => {
+    window.requestAnimationFrame(() => {
+      const el =
+        (target === 'buses' ? document.getElementById('results-list') : null) ||
+        document.getElementById('results-section');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const scrollToBuses = () => {
+    window.setTimeout(() => scrollToResults('buses'), 60);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (origin && destination && origin.toLowerCase() === destination.toLowerCase()) {
       setError('Origin and destination cannot be the same.');
@@ -174,11 +183,11 @@ export default function HomePage() {
     if (destination) params.to = destination;
     if (date) params.date = date;
     setSearchParams(params);
-    runSearch(origin, destination, date, limit);
-    scrollToResults();
+    await runSearch(origin, destination, date, limit);
+    scrollToBuses();
   };
 
-  const handleSwap = () => {
+  const handleSwap = async () => {
     const nextOrigin = !origin && !destination ? 'Colombo' : destination;
     const nextDest = !origin && !destination ? 'Gampola' : origin;
     setOrigin(nextOrigin);
@@ -190,11 +199,12 @@ export default function HomePage() {
       if (nextDest) params.to = nextDest;
       if (date) params.date = date;
       setSearchParams(params);
-      runSearch(nextOrigin, nextDest, date, limit);
+      await runSearch(nextOrigin, nextDest, date, limit);
+      scrollToBuses();
     }
   };
 
-  const handleQuickRoute = (from: string, to: string) => {
+  const handleQuickRoute = async (from: string, to: string) => {
     setOrigin(from);
     setDestination(to);
     if (from && to) {
@@ -202,8 +212,8 @@ export default function HomePage() {
     } else {
       setSearchParams(date ? { date } : {});
     }
-    runSearch(from, to, date, limit);
-    scrollToResults();
+    await runSearch(from, to, date, limit);
+    scrollToBuses();
   };
 
   return (
@@ -340,7 +350,7 @@ export default function HomePage() {
           <div className="mt-4 flex items-center justify-center">
             <button
               type="button"
-              onClick={scrollToResults}
+              onClick={() => scrollToResults('buses')}
               className="inline-flex items-center gap-1 rounded-full bg-white/18 hover:bg-white/30 backdrop-blur-xl border border-[#FDE68A]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A] transition-all"
             >
               <ChevronDown className="h-3.5 w-3.5" />
@@ -405,7 +415,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="mt-5 space-y-3">
+        <div id="results-list" className="mt-5 space-y-3 scroll-mt-24">
           {usingCache && (
             <div className="rounded-xl border border-amber-300/60 bg-amber-50/90 px-4 py-2 text-xs font-medium text-amber-900">
               Showing saved schedules from mobile cache. Reconnect to view live seat availability.
