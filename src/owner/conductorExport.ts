@@ -133,7 +133,9 @@ export function exportOwnerBookingsPdf(
   subtitle: string,
   rows: OwnerPdfBookingRow[]
 ): void {
+  const BOOKING_CHARGE_LKR = 50;
   const totalAmount = rows.reduce((sum, r) => sum + (Number(r.amountLkr) || 0), 0);
+  const totalBookingCharge = rows.length * BOOKING_CHARGE_LKR;
   const paidRows = rows.filter((r) => r.paid);
   const paidAmount = paidRows.reduce((sum, r) => sum + (Number(r.amountLkr) || 0), 0);
   const unpaidAmount = totalAmount - paidAmount;
@@ -149,6 +151,7 @@ export function exportOwnerBookingsPdf(
           <div style="font-size:10.5px;color:#64748b">${escapeHtml(r.phone)}</div>
         </td>
         <td style="font-weight:700;color:#0f172a;padding:8px 9px;border-bottom:1px solid #e2e8f0">${escapeHtml(r.seats || '—')}</td>
+        <td style="font-weight:700;color:#1F7A8C;padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap">${escapeHtml(formatLkr(BOOKING_CHARGE_LKR))}</td>
         <td style="font-weight:700;color:#0f172a;padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap">${escapeHtml(formatLkr(r.amountLkr))}</td>
         <td style="padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:center">
           <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:${
@@ -178,8 +181,12 @@ export function exportOwnerBookingsPdf(
         <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;">Bookings</div>
         <div style="font-size:18px;font-weight:800;color:#0f172a;">${rows.length}</div>
       </div>
+      <div style="flex:1;background:#E1E5F2;border:1px solid #BFDBF7;border-radius:10px;padding:8px 12px;">
+        <div style="font-size:10px;font-weight:700;color:#1F7A8C;text-transform:uppercase;">Booking Charge</div>
+        <div style="font-size:16px;font-weight:800;color:#022B3A;">${escapeHtml(formatLkr(totalBookingCharge))}</div>
+      </div>
       <div style="flex:1;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:8px 12px;">
-        <div style="font-size:10px;font-weight:700;color:#047857;text-transform:uppercase;">Paid Total</div>
+        <div style="font-size:10px;font-weight:700;color:#047857;text-transform:uppercase;">Card Received</div>
         <div style="font-size:16px;font-weight:800;color:#065f46;">${escapeHtml(formatLkr(paidAmount))}</div>
       </div>
       <div style="flex:1;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;">
@@ -200,11 +207,12 @@ export function exportOwnerBookingsPdf(
           <th style="padding:9px;border-bottom:2px solid #cbd5e1;">Departure</th>
           <th style="padding:9px;border-bottom:2px solid #cbd5e1;">Passenger</th>
           <th style="padding:9px;border-bottom:2px solid #cbd5e1;">Seats</th>
+          <th style="padding:9px;border-bottom:2px solid #cbd5e1;text-align:right;">Charge (50)</th>
           <th style="padding:9px;border-bottom:2px solid #cbd5e1;text-align:right;">Amount</th>
           <th style="padding:9px;border-bottom:2px solid #cbd5e1;text-align:center;">Status</th>
         </tr>
       </thead>
-      <tbody>${bodyHtml || '<tr><td colspan="7" style="padding:24px;text-align:center;color:#64748b;">No active bookings found.</td></tr>'}</tbody>
+      <tbody>${bodyHtml || '<tr><td colspan="8" style="padding:24px;text-align:center;color:#64748b;">No active bookings found.</td></tr>'}</tbody>
     </table>
 
     <div style="padding:12px 22px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;">

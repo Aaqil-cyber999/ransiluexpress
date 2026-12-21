@@ -187,16 +187,30 @@ export function OwnerHome({
     const month = today.slice(0, 7);
     const now = Date.now();
 
+    const BOOKING_CHARGE_LKR = 50;
+
     let todayMoney = 0;
     let monthMoney = 0;
+    let totalCardMoney = 0;
     for (const p of payments) {
       const amt = p.amount_lkr || 0;
+      const prov = (p.provider || '').toLowerCase();
+      const isCardOrOnline = !prov || prov === 'card' || prov === 'payhere' || prov === 'stripe' || prov === 'webxpay' || prov === 'online';
+      if (!isCardOrOnline) continue;
+      totalCardMoney += amt;
       const day = colomboDay(p.verified_at || p.created_at);
       if (day === today) todayMoney += amt;
       if (day.slice(0, 7) === month) monthMoney += amt;
     }
 
-    const todaysBookings = bookings.filter((b) => colomboDay(b.created_at) === today && b.status !== 'cancelled');
+    const activeBookings = bookings.filter((b) =>
+      ['confirmed', 'awaiting_payment', 'payment_verifying', 'held'].includes(b.status)
+    );
+    const todaysBookings = activeBookings.filter((b) => colomboDay(b.created_at) === today);
+    const monthBookings = activeBookings.filter((b) => colomboDay(b.created_at).slice(0, 7) === month);
+    const todayBookingCharge = todaysBookings.length * BOOKING_CHARGE_LKR;
+    const monthBookingCharge = monthBookings.length * BOOKING_CHARGE_LKR;
+
     const unpaid = bookings.filter(
       (b) =>
         ['confirmed', 'awaiting_payment', 'payment_verifying'].includes(b.status) &&
@@ -230,7 +244,11 @@ export function OwnerHome({
     return {
       todayMoney,
       monthMoney,
+      totalCardMoney,
+      todayBookingCharge,
+      monthBookingCharge,
       todaysBookings: todaysBookings.length,
+      monthBookingsCount: monthBookings.length,
       unpaidCount: unpaid.length,
       unpaidAmount,
       seatMap,
@@ -298,18 +316,35 @@ export function OwnerHome({
       <MError message={error} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {/* Column 1: Card Payments Money Received */}
         <div className="rounded-2xl bg-gradient-to-br from-[#022B3A] to-[#1F7A8C] p-4 text-white shadow-[0_10px_24px_rgba(2,43,58,0.2)]">
           <div className="flex items-center justify-between">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
               <TrendingUp className="h-4 w-4 text-[#BFDBF7]" />
             </span>
-            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#E1E5F2]">Today</span>
+            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#E1E5F2]">Card</span>
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.todayMoney)}</p>
-          <p className="text-[11px] font-semibold text-[#BFDBF7]">Money received</p>
+          <p className="text-[11px] font-semibold text-[#BFDBF7]">Money received (card)</p>
           <p className="mt-0.5 text-[10px] text-[#E1E5F2]/85">{formatLkr(data.monthMoney)} this month</p>
         </div>
 
+        {/* Column 2: Booking Charge (Rs. 50 per booking) */}
+        <div className="rounded-2xl bg-gradient-to-br from-[#1F7A8C] to-[#022B3A] p-4 text-white shadow-[0_10px_24px_rgba(31,122,140,0.22)]">
+          <div className="flex items-center justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
+              <Wallet className="h-4 w-4 text-[#BFDBF7]" />
+            </span>
+            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#E1E5F2]">Rs. 50 / bk</span>
+          </div>
+          <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.todayBookingCharge)}</p>
+          <p className="text-[11px] font-semibold text-[#BFDBF7]">Booking charge today</p>
+          <p className="mt-0.5 text-[10px] text-[#E1E5F2]/85">
+            {formatLkr(data.monthBookingCharge)} this month ({data.monthBookingsCount} bk)
+          </p>
+        </div>
+
+        {/* Column 3: Bookings Today */}
         <button
           type="button"
           onClick={() => onOpenTab('bookings')}
@@ -326,18 +361,7 @@ export function OwnerHome({
           <p className="mt-0.5 text-[10px] text-[#022B3A]/60">Tap to open bookings</p>
         </button>
 
-        <div className="rounded-2xl bg-gradient-to-br from-[#1F7A8C] to-[#022B3A] p-4 text-white shadow-[0_10px_24px_rgba(31,122,140,0.22)]">
-          <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
-              <Wallet className="h-4 w-4 text-[#BFDBF7]" />
-            </span>
-            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#E1E5F2]">{data.unpaidCount} unpaid</span>
-          </div>
-          <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.unpaidAmount)}</p>
-          <p className="text-[11px] font-semibold text-[#BFDBF7]">Still to be paid</p>
-          <p className="mt-0.5 text-[10px] text-[#E1E5F2]/85">Collect on boarding</p>
-        </div>
-
+        {/* Column 4: Upcoming / Today's Trips */}
         <button
           type="button"
           onClick={() => onOpenTab('trips')}
