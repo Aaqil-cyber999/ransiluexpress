@@ -168,52 +168,39 @@ export default function HomePage() {
     });
   };
 
-  const scrollToBuses = () => {
-    window.setTimeout(() => scrollToResults('buses'), 60);
+  const goToSearch = (from: string, to: string, journeyDate: string) => {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    if (journeyDate) params.set('date', journeyDate);
+    const qs = params.toString();
+    navigate(`/search${qs ? `?${qs}` : ''}`);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (origin && destination && origin.toLowerCase() === destination.toLowerCase()) {
       setError('Origin and destination cannot be the same.');
       return;
     }
-    const params: Record<string, string> = {};
-    if (origin) params.from = origin;
-    if (destination) params.to = destination;
-    if (date) params.date = date;
-    setSearchParams(params);
-    await runSearch(origin, destination, date, limit);
-    scrollToBuses();
+    goToSearch(origin, destination, date);
   };
 
-  const handleSwap = async () => {
+  const handleSwap = () => {
     const nextOrigin = !origin && !destination ? 'Colombo' : destination;
     const nextDest = !origin && !destination ? 'Gampola' : origin;
     setOrigin(nextOrigin);
     setDestination(nextDest);
     setSwapped((s) => !s);
     if (nextOrigin || nextDest) {
-      const params: Record<string, string> = {};
-      if (nextOrigin) params.from = nextOrigin;
-      if (nextDest) params.to = nextDest;
-      if (date) params.date = date;
-      setSearchParams(params);
-      await runSearch(nextOrigin, nextDest, date, limit);
-      scrollToBuses();
+      goToSearch(nextOrigin, nextDest, date);
     }
   };
 
-  const handleQuickRoute = async (from: string, to: string) => {
+  const handleQuickRoute = (from: string, to: string) => {
     setOrigin(from);
     setDestination(to);
-    if (from && to) {
-      setSearchParams({ from, to, date });
-    } else {
-      setSearchParams(date ? { date } : {});
-    }
-    await runSearch(from, to, date, limit);
-    scrollToBuses();
+    goToSearch(from, to, date);
   };
 
   return (

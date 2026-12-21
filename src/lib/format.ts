@@ -21,6 +21,10 @@ export function formatColomboDate(iso: string): string {
   }).format(new Date(iso));
 }
 
+export function formatYmdColomboDate(ymd: string): string {
+  return formatColomboDate(`${ymd}T12:00:00+05:30`);
+}
+
 export function formatDuration(mins: number | null): string {
   if (!mins || mins <= 0) return '—';
   const h = Math.floor(mins / 60);

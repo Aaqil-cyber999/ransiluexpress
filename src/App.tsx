@@ -12,6 +12,7 @@ import { PwaInstallPrompt } from './components/PwaInstallPrompt';
 import HomePage from './pages/HomePage';
 
 const TripBookingPage = lazy(() => import('./pages/TripBookingPage'));
+const SearchResultsPage = lazy(() => import('./pages/SearchResultsPage'));
 const TicketPage = lazy(() => import('./pages/TicketPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const MyBookingsPage = lazy(() => import('./pages/MyBookingsPage'));
@@ -98,6 +99,7 @@ function AppShell() {
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/search" element={<SearchResultsPage />} />
               <Route path="/trips/:tripId" element={<TripBookingPage />} />
               <Route path="/ticket/:bookingId" element={<TicketPage />} />
               <Route path="/auth" element={<AuthPage />} />

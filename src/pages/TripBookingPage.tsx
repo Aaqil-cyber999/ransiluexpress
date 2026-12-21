@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  CalendarDays,
   Clock,
   Lock,
   RefreshCw,
@@ -20,6 +21,7 @@ import {
   formatCountdown,
   formatDuration,
   formatLkr,
+  formatYmdColomboDate,
 } from '../lib/format';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
@@ -35,6 +37,7 @@ import type {
 
 export default function TripBookingPage() {
   const { tripId } = useParams<{ tripId: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
   const sessionToken = useMemo(() => getBookingSessionToken(), []);
@@ -423,6 +426,22 @@ export default function TripBookingPage() {
   const total = subtotal + serviceFee;
   const stepperStep = step === 'seats' ? (allGendersAssigned ? 4 : 3) : 6;
 
+  const searchedFrom = searchParams.get('from') || '';
+  const searchedTo = searchParams.get('to') || '';
+  const searchedDate = searchParams.get('date') || '';
+  const tripDateYmd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(
+    new Date(trip.departure_time)
+  );
+  const confirmFrom = searchedFrom || trip.origin;
+  const confirmTo = searchedTo || trip.destination;
+  const confirmDate = searchedDate
+    ? formatYmdColomboDate(searchedDate)
+    : formatColomboDate(trip.departure_time);
+  const changeSearchParams = new URLSearchParams();
+  if (confirmFrom) changeSearchParams.set('from', confirmFrom);
+  if (confirmTo) changeSearchParams.set('to', confirmTo);
+  changeSearchParams.set('date', searchedDate || tripDateYmd);
+
   return (
     <div className="relative min-h-[calc(100vh-5rem)]">
       {/* Subtle blurred coach backdrop for immersive depth */}
@@ -500,6 +519,38 @@ export default function TripBookingPage() {
               <p className="font-display text-xl font-extrabold text-[#FDE68A]">{formatLkr(trip.price_lkr)}</p>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Confirm searched details before picking seats */}
+      {step === 'seats' && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-[#2c3e50]/25 bg-white/75 px-4 py-3.5 shadow-sm backdrop-blur-md sm:px-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2c3e50] text-[#FDE68A]">
+              <CalendarDays className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#34495e]">
+                Confirm your search before selecting seats
+              </p>
+              <p className="mt-0.5 text-base font-extrabold text-[#2c3e50] sm:text-lg">
+                {confirmFrom} → {confirmTo}{' '}
+                <span className="text-[#34495e]/60">·</span>{' '}
+                <span className="text-[#1e3a5f]">{confirmDate}</span>
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#34495e]/85">
+                {trip.bus_name} · {trip.bus_type} · Departs {formatColomboTime(trip.departure_time)} ·{' '}
+                {formatLkr(trip.price_lkr)} per seat
+              </p>
+            </div>
+          </div>
+          <Link
+            to={`/search?${changeSearchParams.toString()}`}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#2c3e50]/20 bg-white/85 px-3.5 text-xs font-bold text-[#2c3e50] transition hover:bg-white active:scale-95"
+          >
+            <CalendarDays className="h-3.5 w-3.5" />
+            <span>Change Date</span>
+          </Link>
         </div>
       )}
 
