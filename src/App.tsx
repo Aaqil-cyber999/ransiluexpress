@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -17,6 +17,14 @@ const TicketPage = lazy(() => import('./pages/TicketPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const MyBookingsPage = lazy(() => import('./pages/MyBookingsPage'));
 const AdminPage = lazy(() => import('./admin/AdminApp'));
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [pathname]);
+  return null;
+}
 
 function PageLoader() {
   return <BusLoader message="Loading page…" fullScreen />;
@@ -116,6 +124,7 @@ function AppShell() {
 export default function App() {
   return (
     <HashRouter>
+      <ScrollToTop />
       <ThemeProvider>
         <AuthProvider>
           <AppSplashLoader />
