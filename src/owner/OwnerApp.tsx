@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bus, CalendarClock, Check, FileDown, Home, MapPin, MoreHorizontal, Ticket } from 'lucide-react';
 import type { UserProfile } from '../types/booking';
 import { supabase } from '../lib/supabase';
-import { formatDateTime } from '../admin/adminUtils';
 import { exportOwnerBookingsPdf, type OwnerPdfBookingRow } from './conductorExport';
 import { Sheet } from './OwnerUi';
 import { OwnerHome } from './OwnerHome';
@@ -24,6 +23,7 @@ interface RawExportBooking {
   booking_ref: string;
   customer_name: string | null;
   customer_phone: string | null;
+  boarding_stop: string | null;
   total_amount_lkr: number;
   status: string;
   created_at: string;
@@ -77,7 +77,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
       supabase
         .from('bookings')
         .select(
-          'booking_ref, customer_name, customer_phone, total_amount_lkr, status, created_at, trips!bookings_trip_id_fkey(departure_time, routes(id, origin, destination)), seat_reservations(seat_number, status), payments(status)'
+          'booking_ref, customer_name, customer_phone, boarding_stop, total_amount_lkr, status, created_at, trips!bookings_trip_id_fkey(departure_time, routes(id, origin, destination)), seat_reservations(seat_number, status), payments(status)'
         )
         .in('status', ['confirmed', 'awaiting_payment', 'payment_verifying', 'held'])
         .order('created_at', { ascending: false })
@@ -156,7 +156,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
       return {
         ref: b.booking_ref || '—',
         route,
-        departure: trip?.departure_time ? formatDateTime(trip.departure_time) : '—',
+        boardingPoint: b.boarding_stop || '—',
         passenger: b.customer_name || 'Guest',
         phone: b.customer_phone || '—',
         seats,

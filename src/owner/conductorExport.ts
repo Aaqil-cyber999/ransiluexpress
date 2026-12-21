@@ -19,7 +19,7 @@ export interface ConductorTripSheet {
 export interface OwnerPdfBookingRow {
   ref: string;
   route: string;
-  departure: string;
+  boardingPoint: string;
   passenger: string;
   phone: string;
   seats: string;
@@ -143,18 +143,12 @@ export function exportOwnerBookingsPdf(
   const bodyHtml = rows
     .map(
       (r, idx) => `<tr style="background:${idx % 2 === 1 ? '#f8fafc' : '#ffffff'}">
-        <td style="font-family:monospace;font-weight:700;color:#0f172a;padding:8px 9px;border-bottom:1px solid #e2e8f0">${escapeHtml(r.ref)}</td>
-        <td style="font-weight:600;color:#1e293b;padding:8px 9px;border-bottom:1px solid #e2e8f0">${escapeHtml(r.route)}</td>
-        <td style="color:#475569;padding:8px 9px;border-bottom:1px solid #e2e8f0;white-space:nowrap">${escapeHtml(r.departure)}</td>
-        <td style="color:#1e293b;padding:8px 9px;border-bottom:1px solid #e2e8f0">
-          <div style="font-weight:600">${escapeHtml(r.passenger)}</div>
-          <div style="font-size:10.5px;color:#64748b">${escapeHtml(r.phone)}</div>
-        </td>
-        <td style="font-weight:700;color:#0f172a;padding:8px 9px;border-bottom:1px solid #e2e8f0">${escapeHtml(r.seats || '—')}</td>
-        <td style="font-weight:700;color:#1F7A8C;padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap">${escapeHtml(formatLkr(BOOKING_CHARGE_LKR))}</td>
-        <td style="font-weight:700;color:#0f172a;padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap">${escapeHtml(formatLkr(r.amountLkr))}</td>
-        <td style="padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:center">
-          <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:${
+        <td style="font-weight:700;color:#022B3A;padding:9px 10px;border-bottom:1px solid #e2e8f0">${escapeHtml(r.passenger)}</td>
+        <td style="font-weight:800;color:#1F7A8C;padding:9px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap">${escapeHtml(r.seats || '—')}</td>
+        <td style="color:#334155;padding:9px 10px;border-bottom:1px solid #e2e8f0">${escapeHtml(r.boardingPoint || '—')}</td>
+        <td style="color:#334155;padding:9px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap">${escapeHtml(r.phone || '—')}</td>
+        <td style="padding:9px 10px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap">
+          <span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:700;background:${
             r.paid ? '#dcfce7' : '#E1E5F2'
           };color:${r.paid ? '#166534' : '#022B3A'}">${r.paid ? 'Card Paid' : 'Pending'}</span>
         </td>
@@ -199,20 +193,17 @@ export function exportOwnerBookingsPdf(
       </div>
     </div>
 
-    <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
       <thead>
         <tr style="background:#f8fafc;text-align:left;color:#475569;font-size:10.5px;text-transform:uppercase;letter-spacing:0.4px;">
-          <th style="padding:9px;border-bottom:2px solid #cbd5e1;">Ref</th>
-          <th style="padding:9px;border-bottom:2px solid #cbd5e1;">Route</th>
-          <th style="padding:9px;border-bottom:2px solid #cbd5e1;">Departure</th>
-          <th style="padding:9px;border-bottom:2px solid #cbd5e1;">Passenger</th>
-          <th style="padding:9px;border-bottom:2px solid #cbd5e1;">Seats</th>
-          <th style="padding:9px;border-bottom:2px solid #cbd5e1;text-align:right;">Charge (50)</th>
-          <th style="padding:9px;border-bottom:2px solid #cbd5e1;text-align:right;">Amount</th>
-          <th style="padding:9px;border-bottom:2px solid #cbd5e1;text-align:center;">Status</th>
+          <th style="padding:10px;border-bottom:2px solid #cbd5e1;">Passenger</th>
+          <th style="padding:10px;border-bottom:2px solid #cbd5e1;">Seat #</th>
+          <th style="padding:10px;border-bottom:2px solid #cbd5e1;">Boarding Point</th>
+          <th style="padding:10px;border-bottom:2px solid #cbd5e1;">Phone Number</th>
+          <th style="padding:10px;border-bottom:2px solid #cbd5e1;text-align:center;">Status</th>
         </tr>
       </thead>
-      <tbody>${bodyHtml || '<tr><td colspan="8" style="padding:24px;text-align:center;color:#64748b;">No active bookings found.</td></tr>'}</tbody>
+      <tbody>${bodyHtml || '<tr><td colspan="5" style="padding:24px;text-align:center;color:#64748b;">No active bookings found.</td></tr>'}</tbody>
     </table>
 
     <div style="padding:12px 22px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;">
