@@ -509,6 +509,43 @@ export default function TripBookingPage() {
               </button>
             </div>
 
+            {stops.length > 0 && (
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
+                    Boarding Point
+                  </label>
+                  <select
+                    value={boardingStop}
+                    onChange={(e) => setBoardingStop(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                  >
+                    {stops.filter((s) => s.is_boarding).map((s) => (
+                      <option key={s.id} value={s.stop_name}>
+                        {s.stop_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
+                    Dropping Point
+                  </label>
+                  <select
+                    value={droppingStop}
+                    onChange={(e) => setDroppingStop(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                  >
+                    {stops.filter((s) => s.is_dropping).map((s) => (
+                      <option key={s.id} value={s.stop_name}>
+                        {s.stop_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
             <SeatMap
               layout={trip.layout_config}
               seatMap={seatMap}
@@ -577,44 +614,6 @@ export default function TripBookingPage() {
                   {formatLkr(total)}
                 </span>
               </div>
-
-              {/* Boarding & Dropping Stops side-by-side */}
-              {stops.length > 0 && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
-                      Boarding Point
-                    </label>
-                    <select
-                      value={boardingStop}
-                      onChange={(e) => setBoardingStop(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-                    >
-                      {stops.filter((s) => s.is_boarding).map((s) => (
-                        <option key={s.id} value={s.stop_name}>
-                          {s.stop_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#34495e]">
-                      Dropping Point
-                    </label>
-                    <select
-                      value={droppingStop}
-                      onChange={(e) => setDroppingStop(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-white/80 bg-white/55 backdrop-blur-md px-3 text-xs font-semibold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-                    >
-                      {stops.filter((s) => s.is_dropping).map((s) => (
-                        <option key={s.id} value={s.stop_name}>
-                          {s.stop_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
 
               {/* Selected Seats & Passenger Gender Cards */}
               {selectedSeats.length === 0 ? (
