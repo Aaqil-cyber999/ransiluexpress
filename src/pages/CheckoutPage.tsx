@@ -6,7 +6,7 @@ import { formatColomboDate, formatColomboTime, formatCountdown, formatLkr } from
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { useAuth } from '../context/AuthContext';
-import type { BookingDetails } from '../types/booking';
+import type { BookingDetails, RouteStop } from '../types/booking';
 
 const ACTIVE_STATUSES = ['held', 'passenger_pending', 'awaiting_payment'];
 
@@ -27,6 +27,10 @@ export default function CheckoutPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
+  const [stops, setStops] = useState<RouteStop[]>([]);
+  const [boardingStop, setBoardingStop] = useState('');
+  const [droppingStop, setDroppingStop] = useState('');
+  const [savingStops, setSavingStops] = useState(false);
   const [submittingConfirm, setSubmittingConfirm] = useState(false);
 
   const seatQuery = useMemo(() => {
@@ -88,6 +92,26 @@ export default function CheckoutPage() {
       setCustomerName(details.customer_name || '');
       setCustomerPhone(details.customer_phone || '');
       setCustomerEmail(details.customer_email || '');
+      setBoardingStop(details.boarding_stop || '');
+      setDroppingStop(details.dropping_stop || '');
+
+      // Load selectable boarding/dropping stops for this trip's route
+      const { data: tripRow } = await supabase
+        .from('trips')
+        .select('route_id')
+        .eq('id', details.trip_id)
+        .maybeSingle();
+
+      if (mounted && tripRow?.route_id) {
+        const { data: stopRows } = await supabase
+          .from('route_stops')
+          .select('*')
+          .eq('route_id', tripRow.route_id)
+          .order('stop_order', { ascending: true });
+        if (mounted && stopRows) {
+          setStops(stopRows as RouteStop[]);
+        }
+      }
     }
 
     load();
@@ -123,6 +147,27 @@ export default function CheckoutPage() {
     const t = window.setInterval(updateTimer, 1000);
     return () => window.clearInterval(t);
   }, [holdExpiresAt]);
+
+  const handleStopChange = async (nextBoarding: string, nextDropping: string) => {
+    setBoardingStop(nextBoarding);
+    setDroppingStop(nextDropping);
+    if (!booking) return;
+    setSavingStops(true);
+    const { error: stopErr } = await supabase.rpc('update_booking_stops', {
+      p_booking_id: booking.id,
+      p_session_token: sessionToken,
+      p_boarding_stop: nextBoarding,
+      p_dropping_stop: nextDropping,
+    });
+    setSavingStops(false);
+    if (stopErr) {
+      setError(stopErr.message);
+    } else {
+      setBooking((prev) =>
+        prev ? { ...prev, boarding_stop: nextBoarding, dropping_stop: nextDropping } : prev
+      );
+    }
+  };
 
   const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -271,24 +316,79 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        {(booking.boarding_stop || booking.dropping_stop) && (
+        {(stops.length > 0 || booking.boarding_stop || booking.dropping_stop) && (
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {booking.boarding_stop && (
-              <div className="rounded-xl border border-white/70 bg-white/60 px-4 py-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#34495e]">
+            <div className="rounded-xl border border-white/75 bg-white/65 px-4 py-2.5 backdrop-blur-md">
+              <div className="mb-1 flex items-center justify-between">
+                <label
+                  htmlFor="checkout-boarding-stop"
+                  className="text-[10px] font-bold uppercase tracking-wider text-[#34495e]"
+                >
                   Boarding Point
-                </p>
-                <p className="text-xs font-bold text-[#2c3e50]">{booking.boarding_stop}</p>
+                </label>
+                {savingStops && (
+                  <span className="text-[10px] font-medium text-[#64748b]">Saving…</span>
+                )}
               </div>
-            )}
-            {booking.dropping_stop && (
-              <div className="rounded-xl border border-white/70 bg-white/60 px-4 py-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#34495e]">
+              {stops.some((s) => s.is_boarding) ? (
+                <select
+                  id="checkout-boarding-stop"
+                  value={boardingStop}
+                  onChange={(e) => handleStopChange(e.target.value, droppingStop)}
+                  className="h-9 w-full rounded-lg border border-[#cbd5e1]/80 bg-white/90 px-2.5 text-xs font-bold text-[#2c3e50] focus:border-[#2c3e50] focus:outline-none"
+                >
+                  {boardingStop &&
+                    !stops.some((s) => s.is_boarding && s.stop_name === boardingStop) && (
+                      <option value={boardingStop}>{boardingStop}</option>
+                    )}
+                  {stops
+                    .filter((s) => s.is_boarding)
+                    .map((s) => (
+                      <option key={s.id} value={s.stop_name}>
+                        {s.stop_name}
+                      </option>
+                    ))}
+                </select>
+              ) : (
+                <p className="text-xs font-bold text-[#2c3e50]">{boardingStop || '—'}</p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-white/75 bg-white/65 px-4 py-2.5 backdrop-blur-md">
+              <div className="mb-1 flex items-center justify-between">
+                <label
+                  htmlFor="checkout-dropping-stop"
+                  className="text-[10px] font-bold uppercase tracking-wider text-[#34495e]"
+                >
                   Dropping Point
-                </p>
-                <p className="text-xs font-bold text-[#2c3e50]">{booking.dropping_stop}</p>
+                </label>
+                {savingStops && (
+                  <span className="text-[10px] font-medium text-[#64748b]">Saving…</span>
+                )}
               </div>
-            )}
+              {stops.some((s) => s.is_dropping) ? (
+                <select
+                  id="checkout-dropping-stop"
+                  value={droppingStop}
+                  onChange={(e) => handleStopChange(boardingStop, e.target.value)}
+                  className="h-9 w-full rounded-lg border border-[#cbd5e1]/80 bg-white/90 px-2.5 text-xs font-bold text-[#2c3e50] focus:border-[#2c3e50] focus:outline-none"
+                >
+                  {droppingStop &&
+                    !stops.some((s) => s.is_dropping && s.stop_name === droppingStop) && (
+                      <option value={droppingStop}>{droppingStop}</option>
+                    )}
+                  {stops
+                    .filter((s) => s.is_dropping)
+                    .map((s) => (
+                      <option key={s.id} value={s.stop_name}>
+                        {s.stop_name}
+                      </option>
+                    ))}
+                </select>
+              ) : (
+                <p className="text-xs font-bold text-[#2c3e50]">{droppingStop || '—'}</p>
+              )}
+            </div>
           </div>
         )}
 
