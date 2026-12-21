@@ -14,7 +14,7 @@ export interface BusLayoutConfig {
   aisleCol: number;
   driverSide: 'left' | 'right';
   doorRow: number;
-  preset?: 'standard_45' | 'large_49' | 'rosa_35' | 'short_25' | 'custom';
+  preset?: 'standard_45' | 'super_luxury_45' | 'large_49' | 'rosa_35' | 'short_25' | 'custom';
   seats: SeatLayoutItem[];
 }
 

@@ -9,6 +9,7 @@ import {
   buildRosa35Layout,
   buildShort25Layout,
   buildStandardBusLayout,
+  buildSuperLuxury45Layout,
   inferLayoutOptions,
   type BusLayoutPresetId,
   type CustomLayoutOptions,
@@ -38,6 +39,7 @@ import {
 
 function buildLayoutFromSelection(preset: BusLayoutPresetId, custom: CustomLayoutOptions): BusLayoutConfig {
   if (preset === 'standard_45') return buildStandardBusLayout(45);
+  if (preset === 'super_luxury_45') return buildSuperLuxury45Layout();
   if (preset === 'large_49') return buildStandardBusLayout(49);
   if (preset === 'rosa_35') return buildRosa35Layout();
   if (preset === 'short_25') return buildShort25Layout();

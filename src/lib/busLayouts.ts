@@ -1,6 +1,6 @@
 import type { BusLayoutConfig, SeatLayoutItem } from '../types/booking';
 
-export type BusLayoutPresetId = 'standard_45' | 'large_49' | 'rosa_35' | 'short_25' | 'custom';
+export type BusLayoutPresetId = 'standard_45' | 'super_luxury_45' | 'large_49' | 'rosa_35' | 'short_25' | 'custom';
 
 export interface CustomLayoutOptions {
   leftSeatsPerRow: 1 | 2;
@@ -26,6 +26,11 @@ export const BUS_LAYOUT_PRESETS: Array<{
     id: 'large_49',
     label: 'Large 49-Seat Coach',
     description: '2×2 across 11 rows + 5 rear bench seats',
+  },
+  {
+    id: 'super_luxury_45',
+    label: 'Super Luxury (45-Seat · 37 + 8 Jump)',
+    description: 'DOOR/Driver · 8 rows: 2 left + J1–J8 jump + 2 right · Rear: 37–33',
   },
   {
     id: 'rosa_35',
@@ -165,6 +170,48 @@ export function buildCustomBusLayout(opts: CustomLayoutOptions, preset: BusLayou
   };
 }
 
+export function buildSuperLuxury45Layout(): BusLayoutConfig {
+  const seats: SeatLayoutItem[] = [];
+
+  // Rows 1–8: [leftWindow, leftAisle, J1..J8, rightAisle, rightWindow]
+  // Exact numbering matches user diagram:
+  //   Row 1: 4, 3, J1, 2, 1
+  //   Row 2: 8, 7, J2, 6, 5
+  //   ...
+  //   Row 8: 32, 31, J8, 30, 29
+  for (let r = 1; r <= 8; r++) {
+    const base = (r - 1) * 4;
+    seats.push({ number: String(base + 4), row: r, col: 1, side: 'left', type: 'window' });
+    seats.push({ number: String(base + 3), row: r, col: 2, side: 'left', type: 'aisle' });
+    seats.push({ number: `J${r}`, row: r, col: 3, side: 'aisle', type: 'jumping' });
+    seats.push({ number: String(base + 2), row: r, col: 4, side: 'right', type: 'aisle' });
+    seats.push({ number: String(base + 1), row: r, col: 5, side: 'right', type: 'window' });
+  }
+
+  // Row 9 (Rear bench): 37, 36, 35, 34, 33
+  const rearNumbers = [37, 36, 35, 34, 33];
+  rearNumbers.forEach((n, idx) => {
+    const col = idx + 1;
+    seats.push({
+      number: String(n),
+      row: 9,
+      col,
+      side: 'rear',
+      type: col === 1 || col === 5 ? 'window' : 'middle',
+    });
+  });
+
+  return {
+    rows: 9,
+    cols: 5,
+    aisleCol: 3,
+    driverSide: 'right',
+    doorRow: 1,
+    preset: 'super_luxury_45',
+    seats,
+  };
+}
+
 export function buildRosa35Layout(): BusLayoutConfig {
   const seats: SeatLayoutItem[] = [
     // Row 1 (Front): Seat 25 (left) & Driver (right)
@@ -289,6 +336,20 @@ export function inferLayoutOptions(layout?: BusLayoutConfig | null): {
   }
   if (layout.preset === 'rosa_35') {
     return { preset: 'rosa_35', options: DEFAULT_ROSA_OPTIONS };
+  }
+  if (layout.preset === 'super_luxury_45') {
+    return {
+      preset: 'super_luxury_45',
+      options: {
+        leftSeatsPerRow: 2,
+        rightSeatsPerRow: 2,
+        leftRows: 8,
+        rightRows: 8,
+        jumpingSeats: 8,
+        rearSeats: 5,
+        driverSide: layout.driverSide || 'right',
+      },
+    };
   }
   if (layout.preset === 'short_25') {
     return { preset: 'short_25', options: DEFAULT_SHORT_25_OPTIONS };
