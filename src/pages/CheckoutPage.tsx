@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Clock, ShieldCheck, User } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, Clock, ShieldCheck, Smartphone, User } from 'lucide-react';
 import { getBookingSessionToken, invokeEdgeFunction, supabase } from '../lib/supabase';
+import {
+  OTP_RESEND_COOLDOWN_SECONDS,
+  isValidPhone,
+  normalizePhone,
+  sendPhoneOtp,
+  verifyPhoneOtp,
+} from '../lib/otp';
 import { formatColomboDate, formatColomboTime, formatCountdown, formatLkr } from '../lib/format';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
@@ -32,6 +39,16 @@ export default function CheckoutPage() {
   const [droppingStop, setDroppingStop] = useState('');
   const [savingStops, setSavingStops] = useState(false);
   const [submittingConfirm, setSubmittingConfirm] = useState(false);
+
+  // Mobile OTP verification state (modular — ready for SMS gateway later)
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpVerifiedPhone, setOtpVerifiedPhone] = useState<string | null>(null);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpPreviewCode, setOtpPreviewCode] = useState<string | null>(null);
 
   const seatQuery = useMemo(() => {
     const p = new URLSearchParams();
@@ -169,6 +186,58 @@ export default function CheckoutPage() {
     }
   };
 
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const t = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [otpCooldown]);
+
+  const normalizedPhone = normalizePhone(customerPhone);
+  const isPhoneVerified = Boolean(otpVerifiedPhone && otpVerifiedPhone === normalizedPhone);
+
+  const handlePhoneChange = (nextVal: string) => {
+    setCustomerPhone(nextVal);
+    setOtpError(null);
+    if (otpVerifiedPhone && normalizePhone(nextVal) !== otpVerifiedPhone) {
+      setOtpVerifiedPhone(null);
+      setOtpSent(false);
+      setOtpCode('');
+      setOtpPreviewCode(null);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    setOtpError(null);
+    setOtpSending(true);
+    const res = await sendPhoneOtp(customerPhone);
+    setOtpSending(false);
+    if (!res.ok) {
+      setOtpError(res.error || 'Could not send OTP.');
+      return;
+    }
+    setOtpSent(true);
+    setOtpCode('');
+    setOtpCooldown(OTP_RESEND_COOLDOWN_SECONDS);
+    setOtpPreviewCode(res.isPreview && res.previewCode ? res.previewCode : null);
+  };
+
+  const handleVerifyOtp = async () => {
+    setOtpError(null);
+    setOtpVerifying(true);
+    const res = await verifyPhoneOtp(customerPhone, otpCode);
+    setOtpVerifying(false);
+    if (!res.ok) {
+      setOtpError(res.error || 'Invalid OTP code.');
+      return;
+    }
+    setOtpVerifiedPhone(normalizedPhone);
+    setOtpSent(false);
+    setOtpPreviewCode(null);
+    setError(null);
+  };
+
   const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!booking || submittingConfirm || !holdExpiresAt) return;
@@ -177,8 +246,13 @@ export default function CheckoutPage() {
       setError('Please enter your full name.');
       return;
     }
-    if (customerPhone.trim().length < 7) {
+    if (!isValidPhone(customerPhone)) {
       setError('Please enter a valid Sri Lankan or international phone number.');
+      return;
+    }
+    if (!isPhoneVerified) {
+      setError('Please verify your mobile number with the OTP code before continuing.');
+      setOtpError('Verification required to proceed.');
       return;
     }
 
@@ -436,21 +510,95 @@ export default function CheckoutPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
-                    Mobile Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="e.g. 077 123 4567"
-                    className="h-11 w-full rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-                  />
+                <div className="sm:col-span-2">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="block text-xs font-bold text-[#34495e]">
+                      Mobile Number (OTP Verification Required) *
+                    </label>
+                    {isPhoneVerified && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Verified
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(e) => handlePhoneChange(e.target.value)}
+                      placeholder="e.g. 077 123 4567"
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-white/80 bg-white/65 backdrop-blur-md px-3.5 text-sm font-medium text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
+                    />
+                    {!isPhoneVerified && (
+                      <button
+                        type="button"
+                        disabled={otpSending || otpCooldown > 0 || !isValidPhone(customerPhone)}
+                        onClick={handleSendOtp}
+                        className="h-11 shrink-0 rounded-xl bg-[#2c3e50] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[#34495e] disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        {otpSending
+                          ? 'Sending…'
+                          : otpCooldown > 0
+                          ? `Resend (${otpCooldown}s)`
+                          : otpSent
+                          ? 'Resend OTP'
+                          : 'Send OTP'}
+                      </button>
+                    )}
+                  </div>
+
+                  {otpSent && !isPhoneVerified && (
+                    <div className="mt-2.5 rounded-2xl border border-[#2c3e50]/15 bg-white/75 p-3.5 backdrop-blur-md space-y-2.5 animate-fade-in">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2c3e50]">
+                          <Smartphone className="h-3.5 w-3.5 text-[#1e3a5f]" />
+                          Enter 6-digit OTP code
+                        </span>
+                        {otpPreviewCode && (
+                          <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                            Preview OTP: {otpPreviewCode}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          maxLength={6}
+                          value={otpCode}
+                          onChange={(e) => {
+                            setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                            setOtpError(null);
+                          }}
+                          placeholder="••••••"
+                          className="h-10 min-w-0 flex-1 rounded-xl border border-[#cbd5e1] bg-white px-3 text-center font-mono text-base font-extrabold tracking-[0.35em] text-[#2c3e50] focus:border-[#2c3e50] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={otpVerifying || otpCode.length !== 6}
+                          onClick={handleVerifyOtp}
+                          className="h-10 shrink-0 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          {otpVerifying ? 'Checking…' : 'Verify'}
+                        </button>
+                      </div>
+                      {otpPreviewCode && (
+                        <p className="text-[10px] font-medium text-[#64748b]">
+                          SMS gateway not connected yet — using preview OTP above so you can test the flow. Set <code className="font-mono">VITE_SMS_OTP_MODE=edge_function</code> once your SMS service is live.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {otpError && !isPhoneVerified && (
+                    <p className="mt-1.5 text-[11px] font-semibold text-red-600">{otpError}</p>
+                  )}
                 </div>
 
-                <div>
+                <div className="sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-bold text-[#34495e]">
                     Email Address (for e-ticket)
                   </label>
