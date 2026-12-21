@@ -50,7 +50,7 @@ import { TicketScannerModal } from '../components/TicketScannerModal';
 const BOOKING_SELECT =
   'id, booking_ref, trip_id, user_id, customer_name, customer_phone, customer_email, subtotal_lkr, service_fee_lkr, total_amount_lkr, status, payment_method, hold_expires_at, confirmed_at, cancelled_at, cancellation_reason, created_at, trips!bookings_trip_id_fkey(id, route_id, departure_time, arrival_time, price_lkr, status, routes(origin, destination), buses(name, registration_number)), seat_reservations(seat_number, status, passenger_name, passenger_gender, price_lkr), payments(id, booking_id, provider, provider_tx_id, amount_lkr, currency, status, verified_at, created_at)';
 
-type FilterId = 'all' | 'confirmed' | 'paid' | 'unpaid' | 'cancelled';
+type FilterId = 'all' | 'confirmed' | 'paid' | 'cancelled';
 
 function colomboYmd(iso: string | null | undefined): string {
   if (!iso) return '';
@@ -194,7 +194,6 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
         if (filter === 'confirmed') return b.status === 'confirmed';
         if (filter === 'paid') return b.status !== 'cancelled' && payState(b) === 'paid';
         if (filter === 'cancelled') return b.status === 'cancelled';
-        if (filter === 'unpaid') return b.status !== 'cancelled' && payState(b) === 'unpaid';
         return true;
       })
       .filter((b) => {
@@ -467,7 +466,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
       </div>
 
       {/* Quick summary */}
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5">
         <div className={mCard}>
           <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Today</p>
           <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{stats.today}</p>
@@ -477,11 +476,6 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
           <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Upcoming</p>
           <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{stats.upcoming}</p>
           <p className="text-[10px] text-[#022B3A]/60">confirmed trips</p>
-        </div>
-        <div className={mCard}>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Payment due</p>
-          <p className="mt-1 text-xl font-extrabold tracking-tight text-[#1F7A8C]">{stats.unpaid}</p>
-          <p className="text-[10px] text-[#022B3A]/60">unpaid bookings</p>
         </div>
       </div>
 
@@ -598,8 +592,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
             [
               ['all', `All ${corridorBookings.length}`],
               ['confirmed', 'Confirmed'],
-              ['paid', 'Paid'],
-              ['unpaid', 'Unpaid'],
+              ['paid', 'Card Paid'],
               ['cancelled', 'Cancelled'],
             ] as Array<[FilterId, string]>
           ).map(([id, label]) => (
@@ -660,8 +653,8 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>{st.label}</span>
-                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${ps === 'paid' ? 'border-[#1F7A8C]/35 bg-[#BFDBF7]/45 text-[#022B3A]' : ps === 'refunded' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
-                            {ps === 'paid' ? 'Paid' : ps === 'refunded' ? 'Refunded' : 'Unpaid'}
+                          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${ps === 'paid' ? 'border-[#1F7A8C]/35 bg-[#BFDBF7]/45 text-[#022B3A]' : ps === 'refunded' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-[#BFDBF7] bg-[#E1E5F2] text-[#1F7A8C]'}`}>
+                            {ps === 'paid' ? 'Card Paid' : ps === 'refunded' ? 'Refunded' : 'Pending'}
                           </span>
                         </div>
                       </div>

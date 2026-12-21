@@ -155,8 +155,8 @@ export function exportOwnerBookingsPdf(
         <td style="font-weight:700;color:#0f172a;padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap">${escapeHtml(formatLkr(r.amountLkr))}</td>
         <td style="padding:8px 9px;border-bottom:1px solid #e2e8f0;text-align:center">
           <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:${
-            r.paid ? '#dcfce7' : '#fef3c7'
-          };color:${r.paid ? '#166534' : '#92400e'}">${r.paid ? 'Paid' : 'Unpaid'}</span>
+            r.paid ? '#dcfce7' : '#E1E5F2'
+          };color:${r.paid ? '#166534' : '#022B3A'}">${r.paid ? 'Card Paid' : 'Pending'}</span>
         </td>
       </tr>`
     )

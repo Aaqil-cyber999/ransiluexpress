@@ -57,7 +57,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
   const [allBookings, setAllBookings] = useState<RawExportBooking[]>([]);
 
   const [selectedRouteId, setSelectedRouteId] = useState<string>('all');
-  const [payFilter, setPayFilter] = useState<'all' | 'paid' | 'unpaid'>('all');
+  const [payFilter, setPayFilter] = useState<'all' | 'paid'>('all');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'custom'>('all');
   const [customDate, setCustomDate] = useState(() => colomboYmd(new Date().toISOString()));
 
@@ -111,7 +111,6 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
       if (selectedRouteId !== 'all' && routeId !== selectedRouteId) return false;
       const isPaid = (b.payments || []).some((p) => p.status === 'verified');
       if (payFilter === 'paid' && !isPaid) return false;
-      if (payFilter === 'unpaid' && isPaid) return false;
       if (dateFilter !== 'all' && b.trips?.departure_time) {
         const depDay = colomboYmd(b.trips.departure_time);
         if (dateFilter === 'today' && depDay !== todayYmd) return false;
@@ -137,8 +136,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
         ? 'All Routes'
         : allRoutes.find((r) => r.id === selectedRouteId)?.label || 'Selected Route';
 
-    const payText =
-      payFilter === 'all' ? 'All payments' : payFilter === 'paid' ? 'Paid only' : 'Unpaid only';
+    const payText = payFilter === 'all' ? 'All active bookings' : 'Card paid only';
 
     const dateText =
       dateFilter === 'all'
@@ -384,14 +382,13 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
               {/* 3. Payment Filter */}
               <div>
                 <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-[#1F7A8C]">
-                  3. Payment Status
+                  3. Payment Filter
                 </p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {(
                     [
-                      { id: 'all', label: 'All' },
-                      { id: 'paid', label: 'Paid Only' },
-                      { id: 'unpaid', label: 'Unpaid Only' },
+                      { id: 'all', label: 'All Bookings' },
+                      { id: 'paid', label: 'Card Paid Only' },
                     ] as const
                   ).map((opt) => (
                     <button
