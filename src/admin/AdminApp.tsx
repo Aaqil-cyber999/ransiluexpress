@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { Bus, Eye, EyeOff, ShieldAlert, ShieldCheck, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { BusLoader } from '../components/BusLoader';
 import type { UserProfile } from '../types/booking';
 import { canAccess } from './adminUtils';
 import { AdminLayout } from './AdminLayout';
@@ -208,8 +207,66 @@ export default function AdminApp() {
     setPhase('login');
   };
 
+function AdminSkeleton({ fullScreen = false }: { fullScreen?: boolean }) {
+  return (
+    <div
+      className={`${fullScreen ? 'min-h-screen' : 'min-h-[60vh]'} w-full`}
+      style={
+        fullScreen
+          ? { background: 'linear-gradient(160deg, #FFFFFF 0%, #E1E5F2 50%, #BFDBF7 100%)' }
+          : undefined
+      }
+      aria-busy="true"
+      aria-label="Loading admin panel"
+    >
+      {fullScreen && (
+        <div className="h-16 w-full bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] px-4 py-3 sm:px-6">
+          <div className="mx-auto flex h-full max-w-5xl items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="h-10 w-10 animate-pulse rounded-2xl bg-[#BFDBF7]/60" />
+              <div className="space-y-1.5">
+                <div className="h-2.5 w-24 animate-pulse rounded-full bg-white/30" />
+                <div className="h-4 w-20 animate-pulse rounded-full bg-white/50" />
+              </div>
+            </div>
+            <div className="h-9 w-24 animate-pulse rounded-full bg-white/70" />
+          </div>
+        </div>
+      )}
+      <div className="mx-auto max-w-5xl space-y-4 px-4 py-5 sm:px-6">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="animate-pulse rounded-2xl border border-[#BFDBF7]/80 bg-white/90 p-4 shadow-2xs"
+            >
+              <div className="h-9 w-9 rounded-xl bg-[#BFDBF7]/70" />
+              <div className="mt-3 h-6 w-24 rounded-full bg-[#E1E5F2]" />
+              <div className="mt-2 h-3 w-28 rounded-full bg-[#E1E5F2]/80" />
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-2.5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-11 animate-pulse rounded-2xl border border-[#BFDBF7]/80 bg-white/85" />
+          ))}
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-28 animate-pulse rounded-2xl border border-[#BFDBF7]/80 bg-white/90 p-4">
+              <div className="h-4 w-40 rounded-full bg-[#BFDBF7]/60" />
+              <div className="mt-2.5 h-3 w-52 rounded-full bg-[#E1E5F2]" />
+              <div className="mt-4 h-2 w-full rounded-full bg-[#E1E5F2]" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
   if (phase === 'checking') {
-    return <BusLoader message="Checking admin session…" fullScreen />;
+    return <AdminSkeleton fullScreen />;
   }
 
   if (phase === 'login') {
@@ -249,7 +306,7 @@ export default function AdminApp() {
 
   if (profile.role === 'admin') {
     return (
-      <Suspense fallback={<BusLoader message="Loading Owner Portal…" fullScreen />}>
+      <Suspense fallback={<AdminSkeleton fullScreen />}>
         <OwnerApp profile={profile} onSignOut={handleSignOut} />
       </Suspense>
     );
@@ -257,7 +314,7 @@ export default function AdminApp() {
 
   return (
     <AdminLayout profile={profile} onSignOut={handleSignOut}>
-      <Suspense fallback={<BusLoader message="Loading section…" />}>
+      <Suspense fallback={<AdminSkeleton />}>
         <Routes>
         <Route index element={<Gate profile={profile} perm="dashboard"><AdminDashboard profile={profile} /></Gate>} />
         <Route path="buses" element={<Gate profile={profile} perm="manage_buses"><AdminBuses profile={profile} /></Gate>} />

@@ -95,9 +95,25 @@ export function MNotice({ message }: { message: string | null }) {
 
 export function MSkeleton() {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" aria-busy="true" aria-label="Loading content">
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+        <div
+          key={i}
+          className="animate-pulse rounded-2xl border border-[#BFDBF7]/80 bg-white/90 p-4 shadow-[0_6px_20px_rgba(2,43,58,0.05)]"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 w-28 rounded-full bg-[#BFDBF7]/70" />
+              <div className="h-4 w-44 rounded-full bg-[#E1E5F2]" />
+              <div className="h-3 w-32 rounded-full bg-[#E1E5F2]/80" />
+            </div>
+            <div className="h-6 w-16 rounded-full bg-[#BFDBF7]/60" />
+          </div>
+          <div className="mt-3 flex items-center justify-between border-t border-[#E1E5F2] pt-3">
+            <div className="h-3 w-36 rounded-full bg-[#E1E5F2]" />
+            <div className="h-4 w-20 rounded-full bg-[#BFDBF7]/70" />
+          </div>
+        </div>
       ))}
     </div>
   );
