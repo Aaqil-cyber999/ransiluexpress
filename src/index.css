@@ -815,3 +815,67 @@ select {
     font-size: 16px !important;
   }
 }
+
+/* Global full-device responsive polish (320px phones → 1440px+ desktops) */
+html, body, #root {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
+img, svg, video, canvas {
+  max-width: 100%;
+}
+
+/* Smooth touch scrolling on tables & horizontal chip bars */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Ultra-small phones (<= 359px, e.g. iPhone SE 1st gen, narrow Android) */
+@media (max-width: 359px) {
+  main {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  h1 {
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+  table {
+    font-size: 0.72rem;
+  }
+}
+
+/* All mobile phones (<= 639px) */
+@media (max-width: 639px) {
+  /* Keep bottom nav / fixed bars clear of iOS home indicator */
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Prevent long URLs, refs, or emails from breaking mobile cards */
+  p, span, a, td, th, h1, h2, h3, h4 {
+    overflow-wrap: break-word;
+  }
+}
+
+/* Tablets & iPads (640px – 1023px) */
+@media (min-width: 640px) and (max-width: 1023px) {
+  main {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+/* Wide screens & ultrawide desktops (1280px+) */
+@media (min-width: 1280px) {
+  .hero-section-responsive {
+    max-height: 860px;
+  }
+}
+
+/* Dynamic viewport height fix for mobile Safari/Chrome address bar */
+@supports (min-height: 100dvh) {
+  .min-h-screen {
+    min-height: 100dvh;
+  }
+}
