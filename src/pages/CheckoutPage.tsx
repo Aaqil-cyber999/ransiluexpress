@@ -109,11 +109,19 @@ export default function CheckoutPage() {
         return;
       }
       setHoldExpiresAt(details.hold_expires_at);
-      setCustomerName(details.customer_name || '');
-      setCustomerPhone(details.customer_phone || '');
-      setCustomerEmail(details.customer_email || '');
-      setBoardingStop(details.boarding_stop || '');
-      setDroppingStop(details.dropping_stop || '');
+      // Restore unsaved typed fields from sessionStorage on reload
+      let draft: { name?: string; phone?: string; email?: string; boarding?: string; dropping?: string } = {};
+      try {
+        const raw = sessionStorage.getItem(`ransilu_checkout_draft_${details.id}`);
+        if (raw) draft = JSON.parse(raw);
+      } catch {
+        // ignore storage errors
+      }
+      setCustomerName(draft.name || details.customer_name || '');
+      setCustomerPhone(draft.phone || details.customer_phone || '');
+      setCustomerEmail(draft.email || details.customer_email || '');
+      setBoardingStop(draft.boarding || details.boarding_stop || '');
+      setDroppingStop(draft.dropping || details.dropping_stop || '');
 
       // Load selectable boarding/dropping stops for this trip's route
       const { data: tripRow } = await supabase
@@ -300,11 +308,30 @@ export default function CheckoutPage() {
 
     try {
       sessionStorage.removeItem(`ransilu_hold_${booking.trip_id}`);
+      sessionStorage.removeItem(`ransilu_checkout_draft_${booking.id}`);
     } catch {
       // ignore storage error
     }
     navigate(`/ticket/${res.data.booking.booking_id}`);
   };
+
+  useEffect(() => {
+    if (!bookingId || !booking || loading || expired) return;
+    try {
+      sessionStorage.setItem(
+        `ransilu_checkout_draft_${bookingId}`,
+        JSON.stringify({
+          name: customerName,
+          phone: customerPhone,
+          email: customerEmail,
+          boarding: boardingStop,
+          dropping: droppingStop,
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [bookingId, booking, expired, customerName, customerPhone, customerEmail, boardingStop, droppingStop]);
 
   if (loading) {
     return <BusLoader message="Loading your seat hold…" fullScreen />;
