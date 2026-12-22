@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toBlob } from 'html-to-image';
 import {
   AlertTriangle,
@@ -34,6 +34,7 @@ const routeCode = (name: string) => name.trim().slice(0, 3).toUpperCase();
 
 export default function TicketPage() {
   const { bookingId } = useParams<{ bookingId: string }>();
+  const navigate = useNavigate();
   const sessionToken = useMemo(() => getBookingSessionToken(), []);
 
   const [booking, setBooking] = useState<BookingDetails | null>(null);
@@ -180,7 +181,16 @@ export default function TicketPage() {
         </div>
       )}
 
-      <div className="mx-auto mt-4 flex w-full max-w-[4.65in] flex-wrap items-center justify-end gap-2 no-print">
+      <div className="mx-auto mt-4 flex w-full max-w-[4.65in] flex-wrap items-center justify-between gap-2 no-print">
+        <button
+          type="button"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-3.5 py-2 text-xs font-bold text-[#0F172A] transition hover:bg-white/70 active:scale-95"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back</span>
+        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           disabled={downloading}
@@ -209,6 +219,7 @@ export default function TicketPage() {
             <span>{cancelling ? 'Cancelling…' : 'Cancel Booking'}</span>
           </button>
         )}
+        </div>
       </div>
 
       <div

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -20,6 +20,7 @@ const routeCode = (name: string) => name.trim().slice(0, 3).toUpperCase();
 
 export default function VerifyTicketPage() {
   const { bookingRef } = useParams<{ bookingRef: string }>();
+  const navigate = useNavigate();
   const [ticket, setTicket] = useState<VerifiedTicket | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +89,16 @@ export default function VerifyTicketPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-8 animate-fade-in">
+      <div className="mb-3 flex items-center">
+        <button
+          type="button"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-3.5 py-2 text-xs font-bold text-[#0F172A] transition hover:bg-white/70 active:scale-95"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back</span>
+        </button>
+      </div>
       <div className="relative overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)]">
         {/* Dark stub */}
         <div className="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] px-5 py-5 text-white">
