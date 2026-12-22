@@ -61,9 +61,9 @@ export function Navbar() {
         </div>
       )}
       <header className="pointer-events-auto mx-auto max-w-6xl rounded-2xl md:rounded-full bg-white/55 backdrop-blur-2xl border border-white/60 text-[#2c3e50] shadow-[0_8px_28px_rgba(44,62,80,0.14),inset_0_1px_0_rgba(255,255,255,0.75)]">
-        <div className="relative grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 px-2.5 min-[375px]:px-3.5 md:flex md:h-16 md:justify-between md:gap-3 md:px-5">
+        <div className="relative grid h-14 grid-cols-[1fr_auto_1fr] items-center content-center gap-2 px-2.5 min-[375px]:px-3.5 md:flex md:h-16 md:justify-between md:gap-3 md:px-5">
         {/* Brand */}
-        <Link to="/" className="justify-self-start flex items-center group shrink-0" onClick={() => setMobileOpen(false)}>
+        <Link to="/" className="justify-self-start self-center flex h-full items-center group shrink-0" onClick={() => setMobileOpen(false)}>
           <span className="flex items-center rounded-xl bg-white/95 px-2 min-[375px]:px-2.5 py-1 shadow-sm ring-1 ring-slate-200/70 transition-transform duration-200 group-hover:scale-[1.03]">
             <img
               src={`${import.meta.env.BASE_URL}images/ransilu-logo.webp`}
@@ -77,7 +77,7 @@ export function Navbar() {
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
-          className="md:hidden justify-self-center whitespace-nowrap font-display text-[14px] min-[360px]:text-[15px] min-[400px]:text-[16px] font-extrabold tracking-tight text-[#0F172A]"
+          className="md:hidden justify-self-center self-center flex h-full items-center justify-center whitespace-nowrap font-display text-[14px] min-[360px]:text-[15px] min-[400px]:text-[16px] font-extrabold leading-none tracking-tight text-[#0F172A]"
         >
           Ransilu Express
         </Link>
@@ -217,7 +217,7 @@ export function Navbar() {
           type="button"
           aria-label="Toggle menu"
           onClick={() => setMobileOpen((v) => !v)}
-          className="md:hidden justify-self-end rounded-xl border border-[#2c3e50]/20 bg-white/55 p-2 text-[#2c3e50] hover:bg-white/85"
+          className="md:hidden justify-self-end self-center flex items-center justify-center rounded-xl border border-[#2c3e50]/20 bg-white/55 p-2 text-[#2c3e50] hover:bg-white/85"
         >
           {mobileOpen ? <X className="h-5 w-5" strokeWidth={2.75} /> : <Menu className="h-5 w-5" strokeWidth={2.75} />}
         </button>
