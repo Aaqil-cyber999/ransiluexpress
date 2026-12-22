@@ -121,7 +121,7 @@ export function OtpModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="otp-modal-title"
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#022B3A]/50 p-4 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
     >
       <div
@@ -130,11 +130,11 @@ export function OtpModal({
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#0F172A] text-[#FDE68A]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1F7A8C] to-[#022B3A] text-white shadow-sm">
               <Smartphone className="h-5 w-5" />
             </span>
             <div>
-              <h2 id="otp-modal-title" className="font-display text-base font-extrabold text-[#0F172A]">
+              <h2 id="otp-modal-title" className="font-display text-base font-extrabold text-[#022B3A]">
                 Enter OTP Code
               </h2>
               <p className="text-[11px] font-medium text-slate-500">Sent to {phone}</p>
@@ -211,10 +211,10 @@ export function OtpModal({
                 onKeyDown={(e) => handleKeyDown(i, e)}
                 onPaste={handlePaste}
                 aria-label={`Digit ${i + 1}`}
-                className={`h-12 w-full rounded-xl border-2 text-center font-mono text-lg font-extrabold text-[#0F172A] transition-all focus:outline-none ${
+                className={`h-12 w-full rounded-xl border-2 text-center font-mono text-lg font-extrabold text-[#022B3A] transition-all focus:outline-none ${
                   d
-                    ? 'border-[#0F172A] bg-white shadow-xs'
-                    : 'border-slate-200 bg-slate-50 focus:border-[#1F7A8C] focus:bg-white'
+                    ? 'border-[#1F7A8C] bg-[#BFDBF7]/15 shadow-xs'
+                    : 'border-[#BFDBF7] bg-slate-50 focus:border-[#1F7A8C] focus:bg-white'
                 }`}
               />
             ))}
@@ -230,7 +230,7 @@ export function OtpModal({
             type="button"
             disabled={verifying || code.length !== LENGTH}
             onClick={() => onVerify(code)}
-            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] text-sm font-bold text-[#FDE68A] shadow-sm transition hover:bg-[#1E3A5F] active:scale-[0.99] disabled:opacity-45"
+            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1F7A8C] to-[#0E5A6A] text-sm font-bold text-white shadow-sm transition hover:brightness-110 active:scale-[0.99] disabled:opacity-45"
           >
             <ShieldCheck className="h-4 w-4" />
             <span>{verifying ? 'Verifying…' : submitLabel}</span>
