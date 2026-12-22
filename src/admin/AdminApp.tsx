@@ -8,6 +8,7 @@ import { AdminLayout } from './AdminLayout';
 import { btnPrimary } from './adminUi';
 
 const OwnerApp = lazy(() => import('../owner/OwnerApp').then((m) => ({ default: m.OwnerApp })));
+const ConductorApp = lazy(() => import('../conductor/ConductorApp').then((m) => ({ default: m.ConductorApp })));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 const AdminBuses = lazy(() => import('./pages/AdminBuses').then((m) => ({ default: m.AdminBuses })));
 const AdminRoutes = lazy(() => import('./pages/AdminRoutes').then((m) => ({ default: m.AdminRoutes })));
@@ -308,6 +309,17 @@ function AdminSkeleton({ fullScreen = false }: { fullScreen?: boolean }) {
     return (
       <Suspense fallback={<AdminSkeleton fullScreen />}>
         <OwnerApp profile={profile} onSignOut={handleSignOut} />
+      </Suspense>
+    );
+  }
+
+  if (
+    profile.role === 'staff' &&
+    Boolean((profile.permissions as Record<string, unknown> | null)?.conductor)
+  ) {
+    return (
+      <Suspense fallback={<AdminSkeleton fullScreen />}>
+        <ConductorApp profile={profile} onSignOut={handleSignOut} />
       </Suspense>
     );
   }

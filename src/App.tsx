@@ -87,7 +87,11 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundar
 function AppShell() {
   const location = useLocation();
   const isHome = location.pathname === '/';
-  const isAdmin = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+  const isAdmin =
+    location.pathname === '/admin' ||
+    location.pathname.startsWith('/admin/') ||
+    location.pathname === '/conductor' ||
+    location.pathname.startsWith('/conductor/');
 
   if (isAdmin) {
     return (
@@ -95,6 +99,7 @@ function AppShell() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/admin/*" element={<AdminPage />} />
+            <Route path="/conductor/*" element={<AdminPage />} />
           </Routes>
         </Suspense>
       </RouteErrorBoundary>
