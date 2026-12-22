@@ -9,8 +9,9 @@ import { OwnerBookings } from './OwnerBookings';
 import { OwnerTrips } from './OwnerTrips';
 import { OwnerMore } from './OwnerMore';
 import { OwnerBuses } from './OwnerBuses';
+import { OwnerBookingCharges } from './OwnerBookingCharges';
 
-type TabId = 'home' | 'bookings' | 'trips' | 'more' | 'buses';
+type TabId = 'home' | 'bookings' | 'trips' | 'more' | 'buses' | 'charges';
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof Ticket }> = [
   { id: 'home', label: 'Home', icon: Home },
@@ -62,7 +63,8 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
   const [customDate, setCustomDate] = useState(() => colomboYmd(new Date().toISOString()));
 
   const current = TABS.find((t) => t.id === tab) || TABS[0];
-  const headerLabel = tab === 'buses' ? 'Buses' : current.label;
+  const headerLabel =
+    tab === 'buses' ? 'Buses' : tab === 'charges' ? 'Booking Charges' : current.label;
   const initial = (profile.full_name || profile.email || 'A').trim().slice(0, 1).toUpperCase();
 
   const openPdfSheet = async () => {
@@ -241,6 +243,7 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
             <OwnerMore profile={profile} onSignOut={onSignOut} onOpenTab={(t) => setTab(t)} />
           )}
           {tab === 'buses' && <OwnerBuses profile={profile} onBack={() => setTab('more')} />}
+          {tab === 'charges' && <OwnerBookingCharges onBack={() => setTab('home')} />}
         </main>
 
         {/* Floating Bottom Navigation Pill */}
@@ -251,7 +254,10 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
           >
             {TABS.map((t) => {
               const Icon = t.icon;
-              const active = tab === t.id || (t.id === 'more' && tab === 'buses');
+              const active =
+                tab === t.id ||
+                (t.id === 'more' && tab === 'buses') ||
+                (t.id === 'home' && tab === 'charges');
               return (
                 <button
                   key={t.id}

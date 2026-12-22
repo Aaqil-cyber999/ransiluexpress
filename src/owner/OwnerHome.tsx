@@ -18,7 +18,7 @@ import { formatColomboDate, formatColomboTime, formatDuration, formatLkr } from 
 import { tripStatusMeta } from '../admin/adminUtils';
 import { MBadge, MEmpty, MError, MRefresh, MSkeleton, Sheet, mCard } from './OwnerUi';
 
-type OwnerTab = 'home' | 'bookings' | 'trips' | 'more' | 'buses';
+type OwnerTab = 'home' | 'bookings' | 'trips' | 'more' | 'buses' | 'charges';
 
 interface HomeTrip {
   id: string;
@@ -393,19 +393,23 @@ export function OwnerHome({
         </div>
 
         {/* Column 2: Booking Charge (Rs. 50 per booking) */}
-        <div className="rounded-2xl bg-gradient-to-br from-[#1F7A8C] to-[#022B3A] p-4 text-white shadow-[0_10px_24px_rgba(31,122,140,0.22)]">
+        <button
+          type="button"
+          onClick={() => onOpenTab('charges')}
+          className="rounded-2xl bg-gradient-to-br from-[#1F7A8C] to-[#022B3A] p-4 text-left text-white shadow-[0_10px_24px_rgba(31,122,140,0.22)] transition hover:brightness-105 active:scale-[0.98]"
+        >
           <div className="flex items-center justify-between">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
               <Wallet className="h-4 w-4 text-[#BFDBF7]" />
             </span>
-            <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#E1E5F2]">Rs. 50 / bk</span>
+            <ArrowRight className="h-4 w-4 text-[#BFDBF7]" />
           </div>
           <p className="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">{formatLkr(data.todayBookingCharge)}</p>
           <p className="text-[11px] font-semibold text-[#BFDBF7]">Booking charge today</p>
           <p className="mt-0.5 text-[10px] text-[#E1E5F2]/85">
-            {formatLkr(data.monthBookingCharge)} this month ({data.monthBookingsCount} bk)
+            {formatLkr(data.monthBookingCharge)} this month ({data.monthBookingsCount} bk) · Tap to view
           </p>
-        </div>
+        </button>
 
         {/* Column 3: Bookings Today */}
         <button
