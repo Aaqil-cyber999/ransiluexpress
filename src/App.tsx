@@ -108,6 +108,22 @@ function AppShell() {
     );
   }
 
+  const isVerifyOnly = location.pathname.startsWith('/verify/');
+
+  if (isVerifyOnly) {
+    return (
+      <div className="flex min-h-screen flex-col justify-center text-[#2c3e50]">
+        <RouteErrorBoundary>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/verify/:bookingRef" element={<VerifyTicketPage />} />
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col text-[#2c3e50]">
       <Navbar />
