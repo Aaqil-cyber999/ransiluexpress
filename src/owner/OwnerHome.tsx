@@ -80,6 +80,16 @@ interface SeatResRow {
   booking_id?: string | null;
 }
 
+interface WaitlistEntry {
+  id: string;
+  queue_position: number;
+  customer_name: string;
+  customer_phone: string;
+  seats_needed: number;
+  status: string;
+  offer_expires_at: string | null;
+}
+
 interface SeatStats {
   booked: number;
   total: number;
@@ -127,6 +137,8 @@ export function OwnerHome({
   const [emergencyMsg, setEmergencyMsg] = useState('');
   const [emergencyActive, setEmergencyActive] = useState(false);
   const [stoppingEmergency, setStoppingEmergency] = useState(false);
+  const [tripWaitlist, setTripWaitlist] = useState<WaitlistEntry[]>([]);
+  const [loadingWaitlist, setLoadingWaitlist] = useState(false);
 
   const loadEmergency = useCallback(async () => {
     const { data } = await supabase
@@ -306,6 +318,30 @@ export function OwnerHome({
     () => trips.find((t) => t.id === selectedTripId) || null,
     [trips, selectedTripId]
   );
+
+  useEffect(() => {
+    if (!selectedTripId) {
+      setTripWaitlist([]);
+      return;
+    }
+    let active = true;
+    setLoadingWaitlist(true);
+    supabase
+      .from('trip_waitlist')
+      .select('id, queue_position, customer_name, customer_phone, seats_needed, status, offer_expires_at')
+      .eq('trip_id', selectedTripId)
+      .in('status', ['waiting', 'offered'])
+      .order('queue_position', { ascending: true })
+      .then(({ data }) => {
+        if (active) {
+          setTripWaitlist((data || []) as WaitlistEntry[]);
+          setLoadingWaitlist(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedTripId]);
 
   const tripSeatInfo = useMemo(() => {
     if (!selectedTrip) return null;
@@ -732,6 +768,43 @@ export function OwnerHome({
                 />
               </div>
             )}
+
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                Waiting List ({tripWaitlist.length})
+              </p>
+              {loadingWaitlist ? (
+                <div className="mt-1.5 h-10 animate-pulse rounded-xl bg-slate-100" />
+              ) : tripWaitlist.length === 0 ? (
+                <div className="mt-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-3 text-center text-xs text-slate-500">
+                  No passengers waiting for this trip.
+                </div>
+              ) : (
+                <div className="mt-1.5 space-y-1.5">
+                  {tripWaitlist.map((w) => (
+                    <div
+                      key={w.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-bold text-slate-800">
+                          #{w.queue_position} · {w.customer_name}
+                        </p>
+                        <p className="text-[11px] text-slate-600">
+                          <a href={`tel:${w.customer_phone}`} className="font-semibold underline">
+                            {w.customer_phone}
+                          </a>{' '}
+                          · Needs {w.seats_needed} {w.seats_needed === 1 ? 'seat' : 'seats'}
+                        </p>
+                      </div>
+                      <MBadge tone={w.status === 'offered' ? 'green' : 'amber'}>
+                        {w.status === 'offered' ? 'Offered (15m)' : 'Waiting'}
+                      </MBadge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">

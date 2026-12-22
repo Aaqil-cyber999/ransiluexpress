@@ -18,6 +18,7 @@ const TicketPage = lazy(() => import('./pages/TicketPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const MyBookingsPage = lazy(() => import('./pages/MyBookingsPage'));
 const VerifyTicketPage = lazy(() => import('./pages/VerifyTicketPage'));
+const PolicyPage = lazy(() => import('./pages/PolicyPage'));
 const AdminPage = lazy(() => import('./admin/AdminApp'));
 
 function ScrollToTop() {
@@ -121,6 +122,9 @@ function AppShell() {
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/my-bookings" element={<MyBookingsPage />} />
               <Route path="/verify/:bookingRef" element={<VerifyTicketPage />} />
+              <Route path="/privacy" element={<PolicyPage kind="privacy" />} />
+              <Route path="/terms" element={<PolicyPage kind="terms" />} />
+              <Route path="/refund-policy" element={<PolicyPage kind="refund" />} />
             </Routes>
           </Suspense>
         </RouteErrorBoundary>

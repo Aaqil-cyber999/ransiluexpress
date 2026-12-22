@@ -32,8 +32,9 @@ export function Footer() {
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FBBF24]">Passenger Info</h3>
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li><Link to="/my-bookings" className="hover:text-white">Manage My Booking</Link></li>
-              <li><span>10-Minute Atomic Seat Hold</span></li>
-              <li><span>Cancellation & Boarding Rules</span></li>
+              <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
+              <li><Link to="/terms" className="hover:text-white">Terms &amp; Conditions</Link></li>
+              <li><Link to="/refund-policy" className="hover:text-white">Refund Policy</Link></li>
               <li><Link to="/auth" className="hover:text-white">Customer Account</Link></li>
               <li><Link to="/admin" className="hover:text-white">Operator Admin Portal</Link></li>
             </ul>
