@@ -242,9 +242,8 @@ export default function HomePage() {
         {/* TOP: Clean Floating Editorial Title */}
         <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-[calc(6rem+env(safe-area-inset-top))] sm:px-6 sm:pt-[calc(7rem+env(safe-area-inset-top))] text-center animate-fade-in">
           <EmergencyBanner />
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#FDE68A]/70 bg-[#0F172A]/45 px-4 py-1.5 backdrop-blur-md shadow-[0_4px_16px_rgba(0,0,0,0.28)]">
-            <span className="h-2 w-2 rounded-full bg-[#FDE047] shadow-[0_0_8px_rgba(253,224,71,0.9)]" />
-            <p className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.22em] text-[#FEF9C3] drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]">
+          <div className="inline-flex items-center justify-center rounded-lg border-y border-[#FDE68A]/75 bg-[#0F172A]/40 px-5 py-1.5 backdrop-blur-md shadow-[0_6px_20px_rgba(0,0,0,0.3)]">
+            <p className="font-display text-xs sm:text-sm font-extrabold uppercase tracking-[0.28em] text-[#FEF9C3] drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]">
               {t('hero_badge')}
             </p>
           </div>
@@ -262,7 +261,7 @@ export default function HomePage() {
         </div>
 
         {/* MIDDLE: Floating Liquid Glass Search Pill */}
-        <div className="relative z-10 mt-16 md:mt-16 lg:mt-28 mb-auto mx-auto w-full max-w-sm md:max-w-5xl px-7 md:px-6">
+        <div className="relative z-10 mt-7 md:mt-16 lg:mt-28 mb-auto mx-auto w-full max-w-sm md:max-w-5xl px-7 md:px-6">
           <form
             onSubmit={handleSubmit}
             className="hero-search-pill relative rounded-3xl md:rounded-full bg-transparent border border-white/30 p-2 md:p-1.5"

@@ -61,7 +61,7 @@ export function Navbar() {
         </div>
       )}
       <header className="pointer-events-auto mx-auto max-w-6xl rounded-2xl md:rounded-full bg-white/55 backdrop-blur-2xl border border-white/60 text-[#2c3e50] shadow-[0_8px_28px_rgba(44,62,80,0.14),inset_0_1px_0_rgba(255,255,255,0.75)]">
-        <div className="flex h-14 sm:h-16 items-center justify-between gap-3 px-3.5 sm:px-5">
+        <div className="relative flex h-14 sm:h-16 items-center justify-between gap-3 px-3.5 sm:px-5">
         {/* Brand */}
         <Link to="/" className="flex items-center group shrink-0" onClick={() => setMobileOpen(false)}>
           <span className="flex items-center rounded-xl bg-white/95 px-2.5 py-1 shadow-sm ring-1 ring-slate-200/70 transition-transform duration-200 group-hover:scale-[1.03]">
@@ -73,11 +73,11 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Mobile-only centered brand title */}
+        {/* Mobile-only mathematically centered brand title */}
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
-          className="md:hidden min-w-0 flex-1 text-center font-display text-sm font-extrabold tracking-tight text-[#2c3e50] truncate px-1"
+          className="md:hidden absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-editorial italic text-[22px] leading-none tracking-wide text-[#0F172A]"
         >
           Ransilu Express
         </Link>
