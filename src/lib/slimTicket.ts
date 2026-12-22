@@ -274,7 +274,10 @@ function statusInfo(status: string): StatusInfo {
   };
 }
 
-export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElement {
+export function buildSlimTicketCanvas(
+  booking: SlimTicketData,
+  logoImg?: HTMLImageElement | null
+): HTMLCanvasElement {
   const scale = 2;
   const cardW = 446; // 4.65in at 96 DPI (matches preview & print width)
   const M = 12;
@@ -396,23 +399,40 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
   ctx.fillRect(cardX, cardTop, cardW, stubH);
   ctx.restore();
 
-  // ── Stub header: brand + status pill ───────────────────────────────────────
+  // ── Stub header: brand logo + status pill ───────────────────────────────────
   const headerTop = cardTop + 16;
-  roundRectPath(ctx, padX, headerTop, 32, 32, 10);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  drawBusIcon(ctx, padX + 16, headerTop + 15.5, GOLD, 0.95);
+  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+    const logoH = 22;
+    const ratio = logoImg.naturalWidth / logoImg.naturalHeight;
+    const logoW = Math.min(92, Math.round(logoH * ratio));
+    const boxW = logoW + 16;
+    const boxH = 32;
+    roundRectPath(ctx, padX, headerTop, boxW, boxH, 10);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.drawImage(logoImg, padX + 8, headerTop + (boxH - logoH) / 2, logoW, logoH);
 
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `800 10.5px ${FONT_SANS}`;
-  ctx.fillText('RANSILU EXPRESS', padX + 40, headerTop + 14);
-  ctx.fillStyle = SKY_SOFT;
-  ctx.font = `700 7px ${FONT_SANS}`;
-  ctx.fillText('E-TICKET · DIGITAL PASS', padX + 40, headerTop + 26);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = SKY_SOFT;
+    ctx.font = `700 7.2px ${FONT_SANS}`;
+    ctx.fillText('E-TICKET · DIGITAL PASS', padX + boxW + 10, headerTop + 19);
+  } else {
+    roundRectPath(ctx, padX, headerTop, 32, 32, 10);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    drawBusIcon(ctx, padX + 16, headerTop + 15.5, GOLD, 0.95);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 10.5px ${FONT_SANS}`;
+    ctx.fillText('RANSILU EXPRESS', padX + 40, headerTop + 14);
+    ctx.fillStyle = SKY_SOFT;
+    ctx.font = `700 7px ${FONT_SANS}`;
+    ctx.fillText('E-TICKET · DIGITAL PASS', padX + 40, headerTop + 26);
+  }
 
   ctx.font = `700 8px ${FONT_SANS}`;
   const pillTextW = ctx.measureText(info.label).width;
@@ -841,8 +861,19 @@ export async function setPngDpi(blob: Blob, dpi: number): Promise<Blob> {
   return new Blob([out], { type: 'image/png' });
 }
 
+function loadLogoImage(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = `${import.meta.env.BASE_URL}images/ransilu-logo.png`;
+  });
+}
+
 export async function downloadSlimTicket(booking: SlimTicketData): Promise<void> {
-  const canvas = buildSlimTicketCanvas(booking);
+  const logoImg = await loadLogoImage();
+  const canvas = buildSlimTicketCanvas(booking, logoImg);
   const rawBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!rawBlob) throw new Error('Unable to create the ticket image');
   // Embed exact DPI metadata so viewers/printers size the downloaded PNG to 4.65 inches wide

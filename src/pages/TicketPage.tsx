@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { toBlob } from 'html-to-image';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -25,7 +24,7 @@ import {
   formatLkr,
 } from '../lib/format';
 import { ticketVerifyUrl } from '../lib/qr';
-import { downloadSlimTicket, setPngDpi } from '../lib/slimTicket';
+import { downloadSlimTicket } from '../lib/slimTicket';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { QrCode } from '../components/QrCode';
@@ -86,101 +85,13 @@ export default function TicketPage() {
   const handleDownload = async () => {
     if (!booking || downloading) return;
     setDownloading(true);
-    let wrapper: HTMLDivElement | null = null;
     try {
-      const node = ticketRef.current;
-      let blob: Blob | null = null;
-      const TARGET_W = 446; // Exact 4.65in at 96 DPI (matches ticket preview & print width)
-      const SCALE = 2;
-
-      if (node) {
-        try {
-          if (typeof document !== 'undefined' && document.fonts?.ready) {
-            await document.fonts.ready;
-          }
-
-          // Clone into an isolated offscreen container at exact designed 4.65in width
-          // so mobile & desktop produce the exact same unstretched, uncropped image.
-          wrapper = document.createElement('div');
-          wrapper.style.position = 'fixed';
-          wrapper.style.left = '-99999px';
-          wrapper.style.top = '0';
-          wrapper.style.width = `${TARGET_W}px`;
-          wrapper.style.margin = '0';
-          wrapper.style.padding = '0';
-          wrapper.style.background = 'transparent';
-          wrapper.style.pointerEvents = 'none';
-          wrapper.style.zIndex = '-1';
-
-          const clone = node.cloneNode(true) as HTMLDivElement;
-          clone.style.width = `${TARGET_W}px`;
-          clone.style.maxWidth = `${TARGET_W}px`;
-          clone.style.minWidth = `${TARGET_W}px`;
-          clone.style.margin = '0';
-          clone.style.boxShadow = 'none';
-          clone.style.transform = 'none';
-          clone.style.animation = 'none';
-          clone.style.opacity = '1';
-          wrapper.appendChild(clone);
-          document.body.appendChild(wrapper);
-
-          // Ensure every image inside the clone (e.g. Ransilu logo) is fully loaded
-          const imgs = Array.from(clone.querySelectorAll('img'));
-          await Promise.all(
-            imgs.map((img) =>
-              img.complete && img.naturalWidth > 0
-                ? Promise.resolve()
-                : new Promise<void>((resolve) => {
-                    img.onload = () => resolve();
-                    img.onerror = () => resolve();
-                  })
-            )
-          );
-
-          const measuredH = Math.ceil(clone.getBoundingClientRect().height || clone.scrollHeight);
-
-          blob = await toBlob(clone, {
-            cacheBust: false,
-            pixelRatio: SCALE,
-            width: TARGET_W,
-            height: measuredH,
-            canvasWidth: TARGET_W * SCALE,
-            canvasHeight: measuredH * SCALE,
-            style: {
-              margin: '0',
-              boxShadow: 'none',
-              transform: 'none',
-              width: `${TARGET_W}px`,
-              maxWidth: `${TARGET_W}px`,
-            },
-          });
-        } catch {
-          blob = null;
-        }
-      }
-
-      if (!blob) {
-        await downloadSlimTicket(booking);
-        return;
-      }
-
-      // Embed exact physical DPI metadata so viewers/printers size it to exact 4.65in width
-      const dpi = Math.round((TARGET_W * SCALE) / 4.65);
-      const sizedBlob = await setPngDpi(blob, dpi);
-      const url = URL.createObjectURL(sizedBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Ransilu-eTicket-${booking.booking_ref}.png`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      // Use direct HTML5 Canvas renderer so text, fonts, fare rows, logo & QR
+      // render pixel-accurately with zero SVG foreignObject scattering on mobile/desktop.
+      await downloadSlimTicket(booking);
     } catch {
       window.alert('Could not download the ticket. Please try again.');
     } finally {
-      if (wrapper && wrapper.parentNode) {
-        wrapper.parentNode.removeChild(wrapper);
-      }
       setDownloading(false);
     }
   };
