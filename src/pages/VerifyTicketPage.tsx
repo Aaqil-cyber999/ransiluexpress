@@ -105,15 +105,16 @@ export default function VerifyTicketPage() {
           <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-sky-400/20 blur-3xl" />
           <div className="relative flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10">
-                <Bus className="h-4.5 w-4.5 text-[#FDE68A]" />
+              <span className="inline-flex items-center rounded-xl bg-white px-2.5 py-1 shadow-sm">
+                <img
+                  src={`${import.meta.env.BASE_URL}images/ransilu-logo.png`}
+                  alt="Ransilu Express"
+                  className="h-6 w-auto object-contain"
+                />
               </span>
               <div>
-                <p className="font-display text-[11px] font-extrabold uppercase tracking-[0.2em] text-white">
-                  Ransilu Express
-                </p>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-200/70">
-                  QR Ticket Verification
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-sky-200/80">
+                  QR Verification
                 </p>
               </div>
             </div>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Bus } from 'lucide-react';
 
 const PRELOAD_IMAGES = [
   'https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/hero/user-highway-bus-hd.jpg',
@@ -116,8 +115,12 @@ export function AppSplashLoader() {
       }}
     >
       <div className="w-full max-w-[230px] rounded-2xl border border-white/20 bg-white/10 backdrop-blur-2xl px-5 py-5 shadow-[0_18px_50px_rgba(0,0,0,0.45)] flex flex-col items-center text-center gap-3.5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#ecf0f1] to-[#bdc3c7] text-[#2c3e50] shadow-md">
-          <Bus className="h-5 w-5" />
+        <div className="rounded-xl bg-white px-3 py-2 shadow-md">
+          <img
+            src={`${import.meta.env.BASE_URL}images/ransilu-logo.webp`}
+            alt="Ransilu Express"
+            className="h-10 w-auto object-contain"
+          />
         </div>
 
         <p className="font-display text-sm font-extrabold tracking-tight text-white">

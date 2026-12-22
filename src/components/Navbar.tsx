@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Ticket, ShieldCheck, User, LogOut, Bus, Phone, Map, Search, HelpCircle, Sun, Moon } from 'lucide-react';
+import { Menu, X, Ticket, ShieldCheck, User, LogOut, Phone, Map, Search, HelpCircle, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -55,18 +55,14 @@ export function Navbar() {
       <header className="pointer-events-auto mx-auto max-w-6xl rounded-2xl md:rounded-full bg-white/55 backdrop-blur-2xl border border-white/60 text-[#2c3e50] shadow-[0_8px_28px_rgba(44,62,80,0.14),inset_0_1px_0_rgba(255,255,255,0.75)]">
         <div className="flex h-14 sm:h-16 items-center justify-between gap-3 px-3.5 sm:px-5">
         {/* Brand */}
-        <Link to="/" className="flex items-center gap-2.5 group shrink-0" onClick={() => setMobileOpen(false)}>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2c3e50] to-[#34495e] text-[#FDE68A] shadow-sm transition-transform duration-200 group-hover:scale-105">
-            <Bus className="h-5 w-5" />
-          </div>
-          <div className="leading-tight">
-            <span className="block font-display text-base font-extrabold tracking-tight text-[#2c3e50]">
-              Ransilu Express
-            </span>
-            <span className="brand-subtitle-hide-xs block text-[10px] font-bold uppercase tracking-wider text-[#34495e]">
-              Intercity Coach Line
-            </span>
-          </div>
+        <Link to="/" className="flex items-center group shrink-0" onClick={() => setMobileOpen(false)}>
+          <span className="flex items-center rounded-xl bg-white/95 px-2.5 py-1 shadow-sm ring-1 ring-slate-200/70 transition-transform duration-200 group-hover:scale-[1.03]">
+            <img
+              src={`${import.meta.env.BASE_URL}images/ransilu-logo.webp`}
+              alt="Ransilu Express"
+              className="h-7 sm:h-8 w-auto object-contain"
+            />
+          </span>
         </Link>
 
         {/* Center Glass Pill Navigation */}

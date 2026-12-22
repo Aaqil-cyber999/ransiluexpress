@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Phone, Mail, MapPin, Bus } from 'lucide-react';
+import { Phone, Mail, MapPin } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -7,11 +7,12 @@ export function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#ecf0f1] text-[#2c3e50]">
-                <Bus className="h-4 w-4" />
-              </div>
-              <span className="text-base font-bold text-[#ecf0f1]">Ransilu Express</span>
+            <div className="inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-sm">
+              <img
+                src={`${import.meta.env.BASE_URL}images/ransilu-logo.webp`}
+                alt="Ransilu Express"
+                className="h-8 w-auto object-contain"
+              />
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
               Reliable intercity luxury and express bus reservations across Sri Lanka. Live seat availability, instant holds, and verified e-tickets.
