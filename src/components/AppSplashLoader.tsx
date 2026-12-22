@@ -114,29 +114,37 @@ export function AppSplashLoader() {
           'radial-gradient(circle at 25% 20%, rgba(56, 189, 248, 0.18) 0%, transparent 45%), radial-gradient(circle at 75% 80%, rgba(253, 230, 138, 0.12) 0%, transparent 45%), linear-gradient(155deg, #0b1120 0%, #1e293b 50%, #0f172a 100%)',
       }}
     >
-      <div className="w-full max-w-[230px] rounded-2xl border border-white/20 bg-white/10 backdrop-blur-2xl px-5 py-5 shadow-[0_18px_50px_rgba(0,0,0,0.45)] flex flex-col items-center text-center gap-3.5">
-        <div className="rounded-xl bg-white px-3 py-2 shadow-md">
+      <div className="w-full max-w-[260px] rounded-3xl border border-white/20 bg-white/10 backdrop-blur-2xl px-6 py-6 shadow-[0_20px_60px_rgba(0,0,0,0.45)] flex flex-col items-center text-center gap-4">
+        {/* Progressive Logo Color-Fill Reveal */}
+        <div className="relative rounded-2xl bg-white px-4 py-3 shadow-lg overflow-hidden">
+          <img
+            src={`${import.meta.env.BASE_URL}images/ransilu-logo.webp`}
+            alt=""
+            aria-hidden="true"
+            className="h-12 w-auto object-contain opacity-20 grayscale select-none"
+          />
           <img
             src={`${import.meta.env.BASE_URL}images/ransilu-logo.webp`}
             alt="Ransilu Express"
-            className="h-10 w-auto object-contain"
+            className="absolute inset-0 m-auto h-12 w-auto object-contain transition-[clip-path] duration-300 ease-out"
+            style={{ clipPath: `inset(0 ${100 - progress}% 0 0)` }}
           />
         </div>
 
-        <p className="font-display text-sm font-extrabold tracking-tight text-white">
-          Ransilu Express
-        </p>
-
-        {/* Centered Compact Progress Bar */}
-        <div className="w-full space-y-1.5">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+        {/* Sleek Filling Track (no percentage numbers) */}
+        <div className="w-full space-y-2">
+          <div className="relative h-2 w-full overflow-hidden rounded-full bg-white/15 ring-1 ring-white/10">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#7DD3FC] via-white to-[#FDE68A] transition-all duration-200 ease-out"
+              className="h-full rounded-full bg-gradient-to-r from-[#EF4444] via-[#FDE68A] to-[#7DD3FC] transition-[width] duration-300 ease-out shadow-[0_0_12px_rgba(253,230,138,0.6)]"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="font-mono text-[11px] font-bold text-[#FDE68A]">
-            {progress < 100 ? `Loading ${progress}%` : 'Ready'}
+          <p className="text-[11px] font-semibold tracking-wide text-sky-100/85">
+            {progress < 40
+              ? 'Preparing your journey…'
+              : progress < 100
+                ? 'Loading live seats…'
+                : 'Ready to board'}
           </p>
         </div>
       </div>
