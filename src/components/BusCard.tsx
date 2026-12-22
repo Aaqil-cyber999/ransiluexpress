@@ -68,7 +68,7 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
             <span className="text-xs font-medium text-[#737373] truncate">{trip.bus_name}</span>
           </div>
 
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:max-w-lg">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3 sm:max-w-lg">
             <div>
               <p className="text-lg sm:text-xl font-bold tracking-tight text-[#171717]">
                 {formatColomboTime(trip.departure_time)}
@@ -84,7 +84,7 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
               </span>
               <div className="my-1 flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#94A3B8]" />
-                <span className="h-px w-10 sm:w-16 bg-[#94A3B8]" />
+                <span className="h-px w-6 min-[380px]:w-10 sm:w-16 bg-[#94A3B8]" />
                 <ArrowRight className="h-3.5 w-3.5 text-[#525252]" />
               </div>
               {trip.distance_km && (
@@ -118,7 +118,7 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
         </div>
 
         {/* Right: Price, Seats & CTA */}
-        <div className="flex flex-row items-center justify-between gap-4 border-t border-[#bdc3c7]/60 pt-3 md:flex-col md:items-end md:border-t-0 md:border-l md:pl-6 md:pt-0">
+        <div className="flex flex-row flex-wrap items-center justify-between gap-3 sm:gap-4 border-t border-[#bdc3c7]/60 pt-3 md:flex-col md:flex-nowrap md:items-end md:border-t-0 md:border-l md:pl-6 md:pt-0">
           <div className="md:text-right">
             <p className="text-xs font-medium text-[#737373]">Per Seat</p>
             <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717]">

@@ -218,17 +218,17 @@ export default function TicketPage() {
         <button
           type="button"
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-          className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-3.5 py-2 text-xs font-bold text-[#0F172A] transition hover:bg-white/70 active:scale-95"
+          className="inline-flex items-center gap-1 rounded-full liquid-glass px-3 py-1.5 text-[11px] sm:px-3.5 sm:py-2 sm:text-xs font-bold text-[#0F172A] transition hover:bg-white/70 active:scale-95"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back</span>
         </button>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-1.5 sm:gap-2">
         <button
           type="button"
           disabled={downloading}
           onClick={handleDownload}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-4 py-2 text-xs font-bold text-[#FDE68A] shadow-sm transition-all hover:bg-[#1E3A5F] active:scale-95 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-xs font-bold text-[#FDE68A] shadow-sm transition-all hover:bg-[#1E3A5F] active:scale-95 disabled:opacity-60"
         >
           <Download className="h-3.5 w-3.5" />
           <span>{downloading ? 'Preparing…' : 'Download Ticket'}</span>
@@ -236,7 +236,7 @@ export default function TicketPage() {
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 active:scale-95"
+          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[11px] sm:px-3.5 sm:py-2 sm:text-xs font-bold text-emerald-800 hover:bg-emerald-100 active:scale-95"
         >
           <Share2 className="h-3.5 w-3.5" />
           <span>Share</span>
@@ -245,7 +245,7 @@ export default function TicketPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-4 py-2 text-xs font-bold text-[#2c3e50] hover:bg-white/60"
+          className="inline-flex items-center gap-1.5 rounded-full liquid-glass px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-xs font-bold text-[#2c3e50] hover:bg-white/60"
         >
           <Printer className="h-3.5 w-3.5" />
           <span>Print Ticket</span>
@@ -255,7 +255,7 @@ export default function TicketPage() {
             type="button"
             disabled={cancelling}
             onClick={handleCancel}
-            className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50/90 px-4 py-2 text-xs font-bold text-red-700 backdrop-blur-md hover:bg-red-100 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50/90 px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-xs font-bold text-red-700 backdrop-blur-md hover:bg-red-100 disabled:opacity-50"
           >
             <XCircle className="h-3.5 w-3.5" />
             <span>{cancelling ? 'Cancelling…' : 'Cancel Booking'}</span>
@@ -275,11 +275,11 @@ export default function TicketPage() {
 
           <div className="relative flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center rounded-xl bg-white px-2.5 py-1 shadow-sm">
+              <span className="inline-flex items-center rounded-xl bg-white px-2 sm:px-2.5 py-1 shadow-sm">
                 <img
                   src={`${import.meta.env.BASE_URL}images/ransilu-logo.png`}
                   alt="Ransilu Express"
-                  className="h-7 w-auto object-contain"
+                  className="h-6 sm:h-7 w-auto object-contain"
                 />
               </span>
               <div>
@@ -304,9 +304,9 @@ export default function TicketPage() {
             </div>
           </div>
 
-          <div className="relative mt-5 flex items-center gap-4">
+          <div className="relative mt-5 flex items-center gap-2 sm:gap-4">
             <div className="min-w-0">
-              <p className="font-display text-3xl font-extrabold leading-none tracking-tight sm:text-4xl">
+              <p className="font-display text-2xl min-[380px]:text-3xl font-extrabold leading-none tracking-tight sm:text-4xl">
                 {routeCode(booking.trip.origin)}
               </p>
               <p className="mt-1.5 truncate text-[11px] font-semibold text-sky-200/80">
