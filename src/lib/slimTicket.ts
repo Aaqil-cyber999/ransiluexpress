@@ -871,14 +871,18 @@ function loadLogoImage(): Promise<HTMLImageElement | null> {
   });
 }
 
-export async function downloadSlimTicket(booking: SlimTicketData): Promise<void> {
+export async function buildSlimTicketPngBlob(booking: SlimTicketData): Promise<Blob> {
   const logoImg = await loadLogoImage();
   const canvas = buildSlimTicketCanvas(booking, logoImg);
   const rawBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!rawBlob) throw new Error('Unable to create the ticket image');
-  // Embed exact DPI metadata so viewers/printers size the downloaded PNG to 4.65 inches wide
+  // Embed exact DPI metadata so viewers/printers size the PNG to 4.65 inches wide
   const dpi = Math.round(canvas.width / 4.65);
-  const blob = await setPngDpi(rawBlob, dpi);
+  return setPngDpi(rawBlob, dpi);
+}
+
+export async function downloadSlimTicket(booking: SlimTicketData): Promise<void> {
+  const blob = await buildSlimTicketPngBlob(booking);
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

@@ -24,7 +24,7 @@ import {
   formatLkr,
 } from '../lib/format';
 import { ticketVerifyUrl } from '../lib/qr';
-import { downloadSlimTicket } from '../lib/slimTicket';
+import { buildSlimTicketPngBlob, downloadSlimTicket } from '../lib/slimTicket';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { QrCode } from '../components/QrCode';
@@ -42,6 +42,7 @@ export default function TicketPage() {
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const ticketRef = useRef<HTMLDivElement | null>(null);
 
   const loadBooking = async () => {
@@ -97,35 +98,41 @@ export default function TicketPage() {
   };
 
   const handleShare = async () => {
-    if (!booking) return;
-    const seatList = booking.seats.map((s) => s.seat_number).join(', ');
-    const verifyUrl = ticketVerifyUrl(booking.booking_ref);
-    const text = [
-      `Ransilu Express E-Ticket`,
-      `Ref: ${booking.booking_ref}`,
-      `Route: ${booking.trip.origin} → ${booking.trip.destination}`,
-      `Date: ${formatColomboDate(booking.trip.departure_time)} · ${formatColomboTime(booking.trip.departure_time)}`,
-      `Seat(s): ${seatList}`,
-      booking.boarding_stop ? `Boarding: ${booking.boarding_stop}` : '',
-      `Total: ${formatLkr(booking.total_amount_lkr)}`,
-      `Verify: ${verifyUrl}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    if (!booking || sharing) return;
+    setSharing(true);
+    try {
+      const blob = await buildSlimTicketPngBlob(booking);
+      const fileName = `Ransilu-eTicket-${booking.booking_ref}.png`;
+      const file = new File([blob], fileName, { type: 'image/png' });
 
-    if (typeof navigator.share === 'function') {
-      try {
+      if (
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [file] })
+      ) {
         await navigator.share({
-          title: `Ransilu Express Ticket ${booking.booking_ref}`,
-          text,
-          url: verifyUrl,
+          title: `Ransilu Express E-Ticket (${booking.booking_ref})`,
+          files: [file],
         });
         return;
-      } catch {
-        // user cancelled or share unavailable — fall through to WhatsApp
       }
+
+      // Desktop/unsupported browser fallback: download the ticket image directly
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (err) {
+      if ((err as { name?: string })?.name !== 'AbortError') {
+        window.alert('Could not share the ticket image. Please try Download Ticket instead.');
+      }
+    } finally {
+      setSharing(false);
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   if (loading) {
@@ -204,11 +211,12 @@ export default function TicketPage() {
         </button>
         <button
           type="button"
+          disabled={sharing}
           onClick={handleShare}
-          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[11px] sm:px-3.5 sm:py-2 sm:text-xs font-bold text-emerald-800 hover:bg-emerald-100 active:scale-95"
+          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[11px] sm:px-3.5 sm:py-2 sm:text-xs font-bold text-emerald-800 hover:bg-emerald-100 active:scale-95 disabled:opacity-60"
         >
           <Share2 className="h-3.5 w-3.5" />
-          <span>Share</span>
+          <span>{sharing ? 'Preparing…' : 'Share'}</span>
         </button>
 
         <button
