@@ -12,6 +12,7 @@ import {
   MapPin,
   Phone,
   Printer,
+  Share2,
   ShieldCheck,
   Ticket,
   XCircle,
@@ -126,6 +127,38 @@ export default function TicketPage() {
     }
   };
 
+  const handleShare = async () => {
+    if (!booking) return;
+    const seatList = booking.seats.map((s) => s.seat_number).join(', ');
+    const verifyUrl = ticketVerifyUrl(booking.booking_ref);
+    const text = [
+      `Ransilu Express E-Ticket`,
+      `Ref: ${booking.booking_ref}`,
+      `Route: ${booking.trip.origin} → ${booking.trip.destination}`,
+      `Date: ${formatColomboDate(booking.trip.departure_time)} · ${formatColomboTime(booking.trip.departure_time)}`,
+      `Seat(s): ${seatList}`,
+      booking.boarding_stop ? `Boarding: ${booking.boarding_stop}` : '',
+      `Total: ${formatLkr(booking.total_amount_lkr)}`,
+      `Verify: ${verifyUrl}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `Ransilu Express Ticket ${booking.booking_ref}`,
+          text,
+          url: verifyUrl,
+        });
+        return;
+      } catch {
+        // user cancelled or share unavailable — fall through to WhatsApp
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
   if (loading) {
     return <BusLoader message="Loading your e-ticket…" fullScreen />;
   }
@@ -200,6 +233,15 @@ export default function TicketPage() {
           <Download className="h-3.5 w-3.5" />
           <span>{downloading ? 'Preparing…' : 'Download Ticket'}</span>
         </button>
+        <button
+          type="button"
+          onClick={handleShare}
+          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 active:scale-95"
+        >
+          <Share2 className="h-3.5 w-3.5" />
+          <span>Share</span>
+        </button>
+
         <button
           type="button"
           onClick={() => window.print()}

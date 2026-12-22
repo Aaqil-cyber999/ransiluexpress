@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ClickRipple } from './components/ClickRipple';
@@ -139,6 +140,7 @@ export default function App() {
     <HashRouter>
       <ScrollToTop />
       <ThemeProvider>
+        <LanguageProvider>
         <AuthProvider>
           <AppSplashLoader />
           <ClickRipple />
@@ -146,6 +148,7 @@ export default function App() {
           <PwaInstallPrompt />
           <AppShell />
         </AuthProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </HashRouter>
   );

@@ -3,12 +3,20 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, Ticket, ShieldCheck, User, LogOut, Phone, Map, Search, HelpCircle, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage, type Lang } from '../context/LanguageContext';
 import { isSupabaseConfigured } from '../lib/supabase';
+
+const LANG_OPTIONS: Array<{ id: Lang; label: string }> = [
+  { id: 'en', label: 'EN' },
+  { id: 'si', label: 'සිං' },
+  { id: 'ta', label: 'தமி' },
+];
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, profile, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { lang, setLang, t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -77,7 +85,7 @@ export function Navbar() {
             }`}
           >
             <Search className="h-3.5 w-3.5" />
-            <span>Book Seats</span>
+            <span>{t('nav_book')}</span>
           </Link>
           <button
             type="button"
@@ -89,7 +97,7 @@ export function Navbar() {
             }`}
           >
             <Map className="h-3.5 w-3.5" />
-            <span>Departures</span>
+            <span>{t('nav_departures')}</span>
           </button>
           <Link
             to="/my-bookings"
@@ -101,7 +109,7 @@ export function Navbar() {
             }`}
           >
             <Ticket className="h-3.5 w-3.5" />
-            <span>My Bookings</span>
+            <span>{t('nav_my_bookings')}</span>
           </Link>
           <button
             type="button"
@@ -113,7 +121,7 @@ export function Navbar() {
             }`}
           >
             <HelpCircle className="h-3.5 w-3.5" />
-            <span>Help</span>
+            <span>{t('nav_help')}</span>
           </button>
           {isAdminOrStaff && (
             <Link
@@ -125,13 +133,30 @@ export function Navbar() {
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Admin</span>
+              <span>{t('nav_admin')}</span>
             </Link>
           )}
         </nav>
 
-        {/* Right: Theme Toggle + Hotline + Auth */}
+        {/* Right: Language + Theme Toggle + Hotline + Auth */}
         <div className="hidden md:flex items-center gap-2 shrink-0">
+          <div className="flex items-center rounded-full border border-[#2c3e50]/20 bg-white/55 p-0.5">
+            {LANG_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setLang(opt.id)}
+                className={`rounded-full px-2 py-1 text-[10px] font-extrabold transition-all ${
+                  lang === opt.id
+                    ? 'bg-[#2c3e50] text-white shadow-xs'
+                    : 'text-[#2c3e50] hover:bg-white/70'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={toggleTheme}
@@ -173,7 +198,7 @@ export function Navbar() {
               to="/auth"
               className="rounded-full bg-[#2c3e50] px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#34495e] transition-all"
             >
-              Sign In
+              {t('nav_signin')}
             </Link>
           )}
         </div>
@@ -192,6 +217,22 @@ export function Navbar() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="md:hidden border-t border-white/50 px-4 py-3 space-y-1 rounded-b-2xl">
+          <div className="flex items-center gap-1.5 pb-2 mb-1 border-b border-white/50">
+            {LANG_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setLang(opt.id)}
+                className={`flex-1 rounded-xl py-2 text-xs font-extrabold transition ${
+                  lang === opt.id
+                    ? 'bg-[#2c3e50] text-white shadow-xs'
+                    : 'bg-white/60 text-[#2c3e50] hover:bg-white'
+                }`}
+              >
+                {opt.label === 'EN' ? 'English' : opt.label === 'සිං' ? 'සිංහල' : 'தமிழ்'}
+              </button>
+            ))}
+          </div>
           <Link
             to="/"
             onClick={() => setMobileOpen(false)}

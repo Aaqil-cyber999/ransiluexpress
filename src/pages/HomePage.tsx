@@ -19,9 +19,11 @@ import { getColomboTodayIso } from '../lib/format';
 import { BusCard } from '../components/BusCard';
 import { BusLoader } from '../components/BusLoader';
 import { EmergencyBanner } from '../components/EmergencyBanner';
+import { useLanguage } from '../context/LanguageContext';
 import type { RouteRecord, TripSearchResult } from '../types/booking';
 
 export default function HomePage() {
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -241,18 +243,18 @@ export default function HomePage() {
         <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-[calc(6rem+env(safe-area-inset-top))] sm:px-6 sm:pt-[calc(7rem+env(safe-area-inset-top))] text-center animate-fade-in">
           <EmergencyBanner />
           <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
-            Ransilu Express · Sri Lanka
+            {t('hero_badge')}
           </p>
           <h1 className="hero-title-fluid mt-3 font-display font-extrabold tracking-tight drop-shadow-[0_2px_12px_rgba(15,23,42,0.5)]">
             <span className="text-white">
-              Your journey,{' '}
+              {t('hero_title_1')}{' '}
             </span>
             <span className="font-editorial italic font-normal bg-gradient-to-r from-[#FEF9C3] via-[#FDE047] to-[#F59E0B] bg-clip-text text-transparent">
-              your seat.
+              {t('hero_title_2')}
             </span>
           </h1>
           <p className="hero-subtitle-fluid mx-auto mt-3 max-w-xl font-bold text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
-            Comfortable intercity journeys between Gampola, Kandy &amp; Colombo.
+            {t('hero_subtitle')}
           </p>
         </div>
 
@@ -267,7 +269,7 @@ export default function HomePage() {
               <div className="hero-field-shell relative flex h-10 sm:h-12 w-full items-center rounded-2xl md:rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] pl-3.5 pr-2">
                 <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-white drop-shadow" />
                 <span className="ml-1.5 shrink-0 text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]">
-                  From:
+                  {t('search_from')}:
                 </span>
                 <select
                   id="from-select"
@@ -338,7 +340,7 @@ export default function HomePage() {
                 className="flex h-10 sm:h-12 w-full md:w-auto items-center justify-center gap-2 rounded-2xl md:rounded-full bg-white/25 hover:bg-white/40 backdrop-blur-md border border-white/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] px-7 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] disabled:opacity-60 transition-all"
               >
                 <Search className="h-4 w-4" />
-                <span>{loading ? 'Searching…' : 'Search'}</span>
+                <span>{loading ? 'Searching…' : t('search_btn')}</span>
               </button>
             </div>
           </form>

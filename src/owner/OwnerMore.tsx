@@ -311,6 +311,48 @@ function EmergencySheet({
           </div>
 
           <div>
+            <label className={mLabel}>Quick Emergency Templates</label>
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {[
+                {
+                  label: 'Heavy Rain Delay',
+                  text: 'Heavy rain causing traffic — buses are delayed by approximately 30 minutes. Call +94 11 234 5678 for updates.',
+                },
+                {
+                  label: 'Road Closure',
+                  text: 'Road closure reported — coach is taking an alternate route. Please allow extra travel time.',
+                },
+                {
+                  label: 'Breakdown / Backup',
+                  text: 'Minor mechanical delay — a backup coach has been dispatched. All confirmed seats remain valid.',
+                },
+                {
+                  label: 'Trip Cancelled',
+                  text: "Today's trip is cancelled due to safety/weather conditions. Please contact +94 11 234 5678 for refunds or rescheduling.",
+                },
+                {
+                  label: 'Boarding Change',
+                  text: 'Temporary boarding point change today. Please check your SMS or call support before arriving.',
+                },
+                {
+                  label: 'Traffic Delay',
+                  text: 'Heavy traffic on the Colombo corridor — expected arrival delayed by 20–40 minutes.',
+                },
+              ].map((tpl) => (
+                <button
+                  key={tpl.label}
+                  type="button"
+                  onClick={() => {
+                    setMessage(tpl.text);
+                    setError(null);
+                  }}
+                  className="rounded-full border border-[#BFDBF7] bg-[#E1E5F2]/60 px-2.5 py-1 text-[11px] font-bold text-[#022B3A] transition hover:border-[#1F7A8C] hover:bg-[#BFDBF7]/60"
+                >
+                  {tpl.label}
+                </button>
+              ))}
+            </div>
+
             <label className={mLabel}>Emergency Alert Text</label>
             <textarea
               rows={3}

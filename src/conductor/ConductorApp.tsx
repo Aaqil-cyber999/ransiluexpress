@@ -86,6 +86,7 @@ export function ConductorApp({
 
   const [scanOpen, setScanOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offlineCachedAt, setOfflineCachedAt] = useState<string | null>(null);
 
   const assignedBusId = useMemo(() => {
     const perms = profile.permissions as Record<string, unknown> | null | undefined;
@@ -119,11 +120,35 @@ export function ConductorApp({
 
     const { data, error: err } = await query;
 
+    const tripsCacheKey = `ransilu_cond_trips_${assignedBusId || 'all'}`;
     if (err) {
+      try {
+        const raw = localStorage.getItem(tripsCacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          setTrips(parsed.trips || []);
+          setOfflineCachedAt(parsed.savedAt || null);
+          setError('Offline mode — showing saved trips cache.');
+          setLoadingTrips(false);
+          return;
+        }
+      } catch {
+        // ignore cache error
+      }
       setError(err.message);
       setTrips([]);
     } else {
-      setTrips((data || []) as unknown as ConductorTrip[]);
+      const nextTrips = (data || []) as unknown as ConductorTrip[];
+      setTrips(nextTrips);
+      setOfflineCachedAt(null);
+      try {
+        localStorage.setItem(
+          tripsCacheKey,
+          JSON.stringify({ trips: nextTrips, savedAt: new Date().toISOString() })
+        );
+      } catch {
+        // ignore storage quota errors
+      }
     }
     setLoadingTrips(false);
   }, [assignedBusId]);
@@ -177,7 +202,21 @@ export function ConductorApp({
       .eq('trip_id', trip.id)
       .in('status', ['confirmed', 'held']);
 
+    const seatCacheKey = `ransilu_cond_seats_${trip.id}`;
     if (err) {
+      try {
+        const raw = localStorage.getItem(seatCacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          setSeatDetails(parsed.seats || {});
+          setOfflineCachedAt(parsed.savedAt || null);
+          setError('Offline mode — showing saved passenger manifest.');
+          setLoadingSeats(false);
+          return;
+        }
+      } catch {
+        // ignore cache error
+      }
       setError(err.message);
       setLoadingSeats(false);
       return;
@@ -219,6 +258,15 @@ export function ConductorApp({
     }
 
     setSeatDetails(map);
+    setOfflineCachedAt(null);
+    try {
+      localStorage.setItem(
+        seatCacheKey,
+        JSON.stringify({ seats: map, savedAt: new Date().toISOString() })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
     setLoadingSeats(false);
   }, []);
 
@@ -354,8 +402,9 @@ export function ConductorApp({
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700">
+          <div className={`rounded-xl border px-4 py-2.5 text-xs font-semibold ${offlineCachedAt ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
             {error}
+            {offlineCachedAt ? ` (Last synced ${formatColomboTime(offlineCachedAt)})` : ''}
           </div>
         )}
 
