@@ -472,11 +472,16 @@ function VerifiedResult({ ticket }: { ticket: VerifiedTicket }) {
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className={`inline-flex h-7 min-w-[32px] shrink-0 items-center justify-center rounded-lg px-2 text-[11px] font-extrabold text-white ${
+                    className={`inline-flex h-10 min-w-[46px] shrink-0 flex-col items-center justify-center rounded-xl px-2 text-white shadow-sm ${
                       isFemale ? 'bg-[#DB2777]' : 'bg-[#2563EB]'
                     }`}
                   >
-                    #{s.seat_number}
+                    <span className="text-[7.5px] font-bold uppercase leading-none tracking-[0.12em] opacity-85">
+                      Seat
+                    </span>
+                    <span className="mt-0.5 font-display text-sm font-extrabold leading-none tabular-nums">
+                      {s.seat_number}
+                    </span>
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-slate-900">
