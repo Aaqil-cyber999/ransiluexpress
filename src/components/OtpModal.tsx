@@ -17,6 +17,8 @@ interface OtpModalProps {
   submitLabel?: string;
 }
 
+const LENGTH = 6;
+
 export function OtpModal({
   open,
   phone,
@@ -32,15 +34,74 @@ export function OtpModal({
   previewCode = null,
   submitLabel = 'Verify OTP',
 }: OtpModalProps) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const digits = Array.from({ length: LENGTH }, (_, i) => code[i] || '');
 
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => inputRef.current?.focus(), 120);
+    const t = window.setTimeout(() => {
+      inputRefs.current[Math.min(code.length, LENGTH - 1)]?.focus();
+    }, 120);
     return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   if (!open) return null;
+
+  const setDigit = (index: number, value: string) => {
+    const clean = value.replace(/\D/g, '');
+    if (!clean) {
+      const next = digits.slice();
+      next[index] = '';
+      onChangeCode(next.join(''));
+      return;
+    }
+    // Support pasting multiple digits at once
+    if (clean.length > 1) {
+      const next = digits.slice();
+      for (let i = 0; i < clean.length && index + i < LENGTH; i++) {
+        next[index + i] = clean[i];
+      }
+      onChangeCode(next.join('').slice(0, LENGTH));
+      const focusIdx = Math.min(index + clean.length, LENGTH - 1);
+      inputRefs.current[focusIdx]?.focus();
+      return;
+    }
+    const next = digits.slice();
+    next[index] = clean[0];
+    onChangeCode(next.join(''));
+    if (index < LENGTH - 1) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace') {
+      if (digits[index]) {
+        const next = digits.slice();
+        next[index] = '';
+        onChangeCode(next.join(''));
+      } else if (index > 0) {
+        inputRefs.current[index - 1]?.focus();
+        const next = digits.slice();
+        next[index - 1] = '';
+        onChangeCode(next.join(''));
+      }
+      e.preventDefault();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < LENGTH - 1) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, LENGTH);
+    if (!pasted) return;
+    e.preventDefault();
+    onChangeCode(pasted);
+    inputRefs.current[Math.min(pasted.length, LENGTH - 1)]?.focus();
+  };
 
   return (
     <div
@@ -90,21 +151,35 @@ export function OtpModal({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (code.length === 6 && !verifying) onVerify();
+            if (code.length === LENGTH && !verifying) onVerify();
           }}
-          className="mt-4 space-y-3"
+          className="mt-4 space-y-3.5"
         >
-          <input
-            ref={inputRef}
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={(e) => onChangeCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="••••••"
-            className="h-12 w-full rounded-2xl border-2 border-slate-200 bg-slate-50 px-3 text-center font-mono text-xl font-extrabold tracking-[0.4em] text-[#0F172A] focus:border-[#0F172A] focus:bg-white focus:outline-none"
-          />
+          {/* 6 Individual OTP Digit Boxes */}
+          <div className="grid grid-cols-6 gap-2" aria-label="6-digit OTP code">
+            {digits.map((d, i) => (
+              <input
+                key={i}
+                ref={(el) => {
+                  inputRefs.current[i] = el;
+                }}
+                type="text"
+                inputMode="numeric"
+                autoComplete={i === 0 ? 'one-time-code' : 'off'}
+                maxLength={1}
+                value={d}
+                onChange={(e) => setDigit(i, e.target.value)}
+                onKeyDown={(e) => handleKeyDown(i, e)}
+                onPaste={handlePaste}
+                aria-label={`Digit ${i + 1}`}
+                className={`h-12 w-full rounded-xl border-2 text-center font-mono text-lg font-extrabold text-[#0F172A] transition-all focus:outline-none ${
+                  d
+                    ? 'border-[#0F172A] bg-white shadow-xs'
+                    : 'border-slate-200 bg-slate-50 focus:border-[#1F7A8C] focus:bg-white'
+                }`}
+              />
+            ))}
+          </div>
 
           {error && (
             <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-semibold text-red-700">
@@ -114,7 +189,7 @@ export function OtpModal({
 
           <button
             type="submit"
-            disabled={verifying || code.length !== 6}
+            disabled={verifying || code.length !== LENGTH}
             className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] text-sm font-bold text-[#FDE68A] shadow-sm transition hover:bg-[#1E3A5F] active:scale-[0.99] disabled:opacity-45"
           >
             <ShieldCheck className="h-4 w-4" />
