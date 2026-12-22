@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, CalendarDays, Clock, Lock, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarDays, Clock, ListOrdered, Lock, RefreshCw } from 'lucide-react';
 import {
   getBookingSessionToken,
   invokeEdgeFunction,
@@ -17,6 +17,7 @@ import {
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { SeatMap } from '../components/SeatMap';
+import { WaitlistModal } from '../components/WaitlistModal';
 import type {
   BookingDetails,
   PassengerInput,
@@ -48,6 +49,39 @@ export default function TripBookingPage() {
   const [genderModalSeat, setGenderModalSeat] = useState<string | null>(null);
   const [boardingStop, setBoardingStop] = useState('');
   const [droppingStop, setDroppingStop] = useState('');
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const waitlistToken = searchParams.get('waitlist') || '';
+  const [waitlistOffer, setWaitlistOffer] = useState<{
+    customer_name: string;
+    seats_needed: number;
+    status: string;
+    seconds_left: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!waitlistToken) return;
+    let active = true;
+    supabase.rpc('get_waitlist_offer', { p_offer_token: waitlistToken }).then(({ data }) => {
+      if (active && data) {
+        setWaitlistOffer(data as { customer_name: string; seats_needed: number; status: string; seconds_left: number });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [waitlistToken]);
+
+  useEffect(() => {
+    if (!waitlistOffer || waitlistOffer.status !== 'offered' || waitlistOffer.seconds_left <= 0) return;
+    const t = window.setInterval(() => {
+      setWaitlistOffer((prev) => {
+        if (!prev) return prev;
+        const next = Math.max(0, prev.seconds_left - 1);
+        return { ...prev, seconds_left: next, status: next === 0 ? 'expired' : prev.status };
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [waitlistOffer?.status, waitlistOffer?.seconds_left]);
 
   // Hold & Checkout State
   const [holdExpiresAt, setHoldExpiresAt] = useState<string | null>(null);
@@ -521,6 +555,46 @@ export default function TripBookingPage() {
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-5 pb-32 sm:px-6 sm:pb-16">
+      {waitlistOffer && (
+        <div
+          className={`mb-3 rounded-2xl border px-4 py-3 text-xs font-semibold ${
+            waitlistOffer.status === 'offered'
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+              : waitlistOffer.status === 'accepted'
+                ? 'border-blue-200 bg-blue-50 text-blue-900'
+                : 'border-amber-300 bg-amber-50 text-amber-900'
+          }`}
+        >
+          {waitlistOffer.status === 'offered' ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Welcome back, <strong>{waitlistOffer.customer_name}</strong>! Your waiting-list offer
+                for <strong>{waitlistOffer.seats_needed}</strong>{' '}
+                {waitlistOffer.seats_needed === 1 ? 'seat' : 'seats'} is active. Select &amp; pay
+                now to confirm.
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 font-mono text-xs font-bold text-white">
+                <Clock className="h-3.5 w-3.5" />
+                {formatCountdown(waitlistOffer.seconds_left)}
+              </span>
+            </div>
+          ) : waitlistOffer.status === 'accepted' ? (
+            <span>This waiting-list offer has already been used and confirmed.</span>
+          ) : (
+            <span>
+              Your 15-minute waiting-list offer has expired and moved to the next passenger in the
+              queue.
+            </span>
+          )}
+        </div>
+      )}
+      <WaitlistModal
+        open={waitlistOpen}
+        onClose={() => setWaitlistOpen(false)}
+        tripId={trip.trip_id}
+        routeLabel={`${trip.origin} → ${trip.destination}`}
+        departureTime={trip.departure_time}
+      />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
@@ -530,6 +604,17 @@ export default function TripBookingPage() {
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Buses</span>
         </button>
+
+        {trip.available_seats <= 0 && (
+          <button
+            type="button"
+            onClick={() => setWaitlistOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-900 shadow-sm hover:bg-amber-100"
+          >
+            <ListOrdered className="h-3.5 w-3.5" />
+            <span>Join Waiting List</span>
+          </button>
+        )}
 
         {holdExpiresAt && secondsLeft > 0 && (
           <div

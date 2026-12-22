@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowRight, Clock, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, Clock, ListOrdered, ShieldCheck, Users } from 'lucide-react';
 import { formatColomboDate, formatColomboTime, formatDuration, formatLkr } from '../lib/format';
 import type { TripSearchResult } from '../types/booking';
+import { WaitlistModal } from './WaitlistModal';
 
 interface BusCardProps {
   trip: TripSearchResult;
@@ -11,6 +12,7 @@ interface BusCardProps {
 export function BusCard({ trip, onSelect }: BusCardProps) {
   const soldOut = trip.available_seats <= 0;
   const lowSeats = trip.available_seats > 0 && trip.available_seats < 10;
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
   const [glare, setGlare] = useState<{ x: number; y: number; active: boolean }>({
     x: 50,
     y: 50,
@@ -138,20 +140,34 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={soldOut}
-            onClick={() => onSelect(trip)}
-            className={`min-h-[44px] shrink-0 rounded-xl px-5 py-2.5 text-sm font-bold transition-all ${
-              soldOut
-                ? 'cursor-not-allowed bg-[#bdc3c7]/50 text-[#34495e]'
-                : 'bg-[#2c3e50] text-[#ecf0f1] shadow-sm hover:bg-[#34495e] active:scale-95'
-            }`}
-          >
-            {soldOut ? 'Full' : 'Select Seats'}
-          </button>
+          {soldOut ? (
+            <button
+              type="button"
+              onClick={() => setWaitlistOpen(true)}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-amber-400 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-900 shadow-sm transition-all hover:bg-amber-100 active:scale-95"
+            >
+              <ListOrdered className="h-4 w-4" />
+              <span>Join Waiting List</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onSelect(trip)}
+              className="min-h-[44px] shrink-0 rounded-xl bg-[#2c3e50] px-5 py-2.5 text-sm font-bold text-[#ecf0f1] shadow-sm transition-all hover:bg-[#34495e] active:scale-95"
+            >
+              Select Seats
+            </button>
+          )}
         </div>
       </div>
+
+      <WaitlistModal
+        open={waitlistOpen}
+        onClose={() => setWaitlistOpen(false)}
+        tripId={trip.trip_id}
+        routeLabel={`${trip.origin} → ${trip.destination}`}
+        departureTime={trip.departure_time}
+      />
     </article>
   );
 }
