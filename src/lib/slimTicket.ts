@@ -814,7 +814,7 @@ function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-async function setPngDpi(blob: Blob, dpi: number): Promise<Blob> {
+export async function setPngDpi(blob: Blob, dpi: number): Promise<Blob> {
   const buf = new Uint8Array(await blob.arrayBuffer());
   // PNG signature is 8 bytes; IHDR chunk is 25 bytes (len 4 + type 4 + data 13 + crc 4)
   if (buf.length < 33 || buf[0] !== 0x89 || buf[1] !== 0x50) return blob;

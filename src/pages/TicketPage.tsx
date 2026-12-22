@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { toBlob } from 'html-to-image';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -23,7 +24,7 @@ import {
   formatLkr,
 } from '../lib/format';
 import { ticketVerifyUrl } from '../lib/qr';
-import { downloadSlimTicket } from '../lib/slimTicket';
+import { downloadSlimTicket, setPngDpi } from '../lib/slimTicket';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { QrCode } from '../components/QrCode';
@@ -40,6 +41,7 @@ export default function TicketPage() {
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const ticketRef = useRef<HTMLDivElement | null>(null);
 
   const loadBooking = async () => {
     if (!bookingId) return;
@@ -83,7 +85,39 @@ export default function TicketPage() {
     if (!booking || downloading) return;
     setDownloading(true);
     try {
-      await downloadSlimTicket(booking);
+      const node = ticketRef.current;
+      let blob: Blob | null = null;
+      if (node) {
+        try {
+          blob = await toBlob(node, {
+            cacheBust: true,
+            pixelRatio: 2,
+            backgroundColor: '#ffffff',
+            style: {
+              margin: '0',
+              boxShadow: 'none',
+            },
+          });
+        } catch {
+          blob = null;
+        }
+      }
+      if (!blob) {
+        await downloadSlimTicket(booking);
+        return;
+      }
+      // Embed exact physical DPI metadata so downloaded PNG matches 4.65in print width
+      const renderedPxWidth = (node?.offsetWidth || 446) * 2;
+      const dpi = Math.round(renderedPxWidth / 4.65);
+      const sizedBlob = await setPngDpi(blob, dpi);
+      const url = URL.createObjectURL(sizedBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Ransilu-eTicket-${booking.booking_ref}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch {
       window.alert('Could not download the ticket. Please try again.');
     } finally {
@@ -177,7 +211,10 @@ export default function TicketPage() {
         )}
       </div>
 
-      <div className="ticket-print-card relative mx-auto mt-3 w-full max-w-[4.65in] overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)] animate-fade-in print:w-[4.65in] print:max-w-[4.65in]">
+      <div
+        ref={ticketRef}
+        className="ticket-print-card relative mx-auto mt-3 w-full max-w-[4.65in] overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)] animate-fade-in print:w-[4.65in] print:max-w-[4.65in]"
+      >
         {/* Top Midnight Sapphire Stub */}
         <div className="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] px-5 py-5 text-white sm:px-7 sm:py-6 [print-color-adjust:exact]">
           <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-sky-400/20 blur-3xl" />

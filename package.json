@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
+    "html-to-image": "^2.2.2",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.94.0",
     "qrcode": "^1.5.4",
