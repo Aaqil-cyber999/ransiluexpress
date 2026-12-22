@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export function Footer() {
+  const { t } = useLanguage();
   return (
     <footer className="mt-auto liquid-glass-dark text-[#bdc3c7] no-print">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -15,12 +17,12 @@ export function Footer() {
               />
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Reliable intercity luxury and express bus reservations across Sri Lanka. Live seat availability, instant holds, and verified e-tickets.
+              {t('footer_desc')}
             </p>
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FBBF24]">Popular Corridors</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FBBF24]">{t('footer_corridors')}</h3>
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li><Link to="/?from=Gampola&to=Colombo" className="hover:text-white">Gampola → Colombo</Link></li>
               <li><Link to="/?from=Kandy&to=Colombo" className="hover:text-white">Kandy → Colombo</Link></li>
@@ -30,19 +32,19 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FBBF24]">Passenger Info</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FBBF24]">{t('footer_info')}</h3>
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              <li><Link to="/my-bookings" className="hover:text-white">Manage My Booking</Link></li>
-              <li><Link to="/privacy" className="hover:text-white">Privacy Policy</Link></li>
-              <li><Link to="/terms" className="hover:text-white">Terms &amp; Conditions</Link></li>
-              <li><Link to="/refund-policy" className="hover:text-white">Refund Policy</Link></li>
-              <li><Link to="/auth" className="hover:text-white">Customer Account</Link></li>
-              <li><Link to="/admin" className="hover:text-white">Operator Admin Portal</Link></li>
+              <li><Link to="/my-bookings" className="hover:text-white">{t('nav_my_bookings')}</Link></li>
+              <li><Link to="/privacy" className="hover:text-white">{t('footer_privacy')}</Link></li>
+              <li><Link to="/terms" className="hover:text-white">{t('footer_terms')}</Link></li>
+              <li><Link to="/refund-policy" className="hover:text-white">{t('footer_refund')}</Link></li>
+              <li><Link to="/auth" className="hover:text-white">{t('footer_account')}</Link></li>
+              <li><Link to="/admin" className="hover:text-white">{t('footer_admin')}</Link></li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FBBF24]">Customer Support</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FBBF24]">{t('footer_support')}</h3>
             <ul className="mt-3 space-y-2.5 text-sm text-slate-300">
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-[#FBBF24]" />

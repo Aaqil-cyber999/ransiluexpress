@@ -3,6 +3,7 @@ import { ArrowRight, Clock, ListOrdered, ShieldCheck, Users } from 'lucide-react
 import { formatColomboDate, formatColomboTime, formatDuration, formatLkr } from '../lib/format';
 import type { TripSearchResult } from '../types/booking';
 import { WaitlistModal } from './WaitlistModal';
+import { useLanguage } from '../context/LanguageContext';
 
 interface BusCardProps {
   trip: TripSearchResult;
@@ -10,6 +11,7 @@ interface BusCardProps {
 }
 
 export function BusCard({ trip, onSelect }: BusCardProps) {
+  const { t } = useLanguage();
   const soldOut = trip.available_seats <= 0;
   const lowSeats = trip.available_seats > 0 && trip.available_seats < 10;
   const [waitlistOpen, setWaitlistOpen] = useState(false);
@@ -120,7 +122,7 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
         {/* Right: Price, Seats & CTA */}
         <div className="flex flex-row flex-wrap items-center justify-between gap-3 sm:gap-4 border-t border-[#bdc3c7]/60 pt-3 md:flex-col md:flex-nowrap md:items-end md:border-t-0 md:border-l md:pl-6 md:pt-0">
           <div className="md:text-right">
-            <p className="text-xs font-medium text-[#737373]">Per Seat</p>
+            <p className="text-xs font-medium text-[#737373]">{t('per_seat')}</p>
             <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717]">
               {formatLkr(trip.price_lkr)}
             </p>
@@ -132,10 +134,10 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
                 }`}
               >
                 {soldOut
-                  ? 'Sold Out'
+                  ? t('sold_out')
                   : lowSeats
-                    ? `Only ${trip.available_seats} ${trip.available_seats === 1 ? 'seat' : 'seats'} left!`
-                    : `${trip.available_seats} of ${trip.total_seats} seats left`}
+                    ? `${t('only_left_prefix')} ${trip.available_seats} ${t('left_suffix')}`
+                    : `${trip.available_seats} / ${trip.total_seats} ${t('seats_left_suffix')}`}
               </span>
             </div>
           </div>
@@ -147,7 +149,7 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
               className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-amber-400 bg-amber-50 px-4 py-2.5 text-sm font-bold text-amber-900 shadow-sm transition-all hover:bg-amber-100 active:scale-95"
             >
               <ListOrdered className="h-4 w-4" />
-              <span>Join Waiting List</span>
+              <span>{t('join_waitlist')}</span>
             </button>
           ) : (
             <button
@@ -155,7 +157,7 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
               onClick={() => onSelect(trip)}
               className="min-h-[44px] shrink-0 rounded-xl bg-[#2c3e50] px-5 py-2.5 text-sm font-bold text-[#ecf0f1] shadow-sm transition-all hover:bg-[#34495e] active:scale-95"
             >
-              Select Seats
+              {t('select_seats')}
             </button>
           )}
         </div>

@@ -306,7 +306,7 @@ export default function HomePage() {
               <div className="hero-field-shell relative flex h-10 sm:h-12 w-full items-center rounded-2xl md:rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] pl-3.5 pr-2">
                 <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-white drop-shadow" />
                 <span className="ml-1.5 shrink-0 text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]">
-                  To:
+                  {t('search_to')}:
                 </span>
                 <select
                   id="to-select"
@@ -342,7 +342,7 @@ export default function HomePage() {
                 className="flex h-10 sm:h-12 w-full md:w-auto items-center justify-center gap-2 rounded-2xl md:rounded-full bg-white/25 hover:bg-white/40 backdrop-blur-md border border-white/65 shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] px-7 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] disabled:opacity-60 transition-all"
               >
                 <Search className="h-4 w-4" />
-                <span>{loading ? 'Searching…' : t('search_btn')}</span>
+                <span>{loading ? t('searching') : t('search_btn')}</span>
               </button>
             </div>
           </form>
@@ -359,7 +359,7 @@ export default function HomePage() {
               className="inline-flex items-center gap-1 rounded-full bg-white/18 hover:bg-white/30 backdrop-blur-xl border border-[#FDE68A]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A] transition-all"
             >
               <ChevronDown className="h-3.5 w-3.5" />
-              <span>{searched ? `View Buses (${trips.length})` : 'View Departures'}</span>
+              <span>{searched ? `${t('view_buses')} (${trips.length})` : t('view_departures')}</span>
             </button>
           </div>
         </div>
@@ -432,10 +432,10 @@ export default function HomePage() {
           ) : trips.length === 0 ? (
             <div className="rounded-2xl liquid-glass p-10 text-center">
               <p className="text-base font-semibold text-[#2c3e50]">
-                No scheduled buses match this filter
+                {t('no_buses')}
               </p>
               <p className="mt-1 text-sm text-[#34495e]">
-                Clear the date or pick another corridor above.
+                {t('no_buses_sub')}
               </p>
               <button
                 type="button"
@@ -448,7 +448,7 @@ export default function HomePage() {
                 }}
                 className="mt-4 rounded-xl bg-[#2c3e50] px-5 py-2 text-xs font-semibold text-[#ecf0f1]"
               >
-                Show All Departures
+                {t('show_all_departures')}
               </button>
             </div>
           ) : (
@@ -471,7 +471,7 @@ export default function HomePage() {
                     }}
                     className="rounded-xl liquid-glass px-5 py-2.5 text-sm font-semibold text-[#2c3e50] hover:border-[#2c3e50]"
                   >
-                    Load More Departures
+                    {t('load_more')}
                   </button>
                 </div>
               )}
@@ -484,10 +484,10 @@ export default function HomePage() {
       {popularRoutes.length > 0 && (
         <section className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
           <h2 className="font-display text-lg font-bold tracking-tight text-[#2c3e50]">
-            Popular Sri Lankan Routes
+            {t('popular_routes')}
           </h2>
           <p className="mt-0.5 text-xs text-[#34495e]">
-            Quickly view departures on our busiest intercity corridors.
+            {t('popular_routes_sub')}
           </p>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {popularRoutes.map((r) => (
@@ -507,7 +507,7 @@ export default function HomePage() {
                   </p>
                 </div>
                 <span className="rounded-lg bg-[#2c3e50] px-2.5 py-1 text-xs font-semibold text-[#ecf0f1]">
-                  View
+                  {t('view')}
                 </span>
               </button>
             ))}
@@ -519,34 +519,34 @@ export default function HomePage() {
       <section id="help-section" className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 scroll-mt-20">
         <div className="rounded-2xl liquid-glass p-6 sm:p-8">
           <h2 className="font-display text-lg font-bold tracking-tight text-[#2c3e50]">
-            How booking works
+            {t('how_it_works')}
           </h2>
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-3">
             <div className="space-y-2">
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2c3e50] text-xs font-bold text-[#ecf0f1]">
                 1
               </span>
-              <h3 className="text-sm font-semibold text-[#2c3e50]">Search &amp; Choose Your Bus</h3>
+              <h3 className="text-sm font-semibold text-[#2c3e50]">{t('step1_title')}</h3>
               <p className="text-xs leading-relaxed text-[#34495e]">
-                Pick your origin, destination, and date to see live seat counts and departure schedules.
+                {t('step1_desc')}
               </p>
             </div>
             <div className="space-y-2">
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2c3e50] text-xs font-bold text-[#ecf0f1]">
                 2
               </span>
-              <h3 className="text-sm font-semibold text-[#2c3e50]">Select Seats &amp; Passenger Gender</h3>
+              <h3 className="text-sm font-semibold text-[#2c3e50]">{t('step2_title')}</h3>
               <p className="text-xs leading-relaxed text-[#34495e]">
-                Tap your exact seats on the bus layout, assign Male (♂) or Female (♀), and lock them for 10 minutes.
+                {t('step2_desc')}
               </p>
             </div>
             <div className="space-y-2">
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2c3e50] text-xs font-bold text-[#ecf0f1]">
                 3
               </span>
-              <h3 className="text-sm font-semibold text-[#2c3e50]">Confirm &amp; Board</h3>
+              <h3 className="text-sm font-semibold text-[#2c3e50]">{t('step3_title')}</h3>
               <p className="text-xs leading-relaxed text-[#34495e]">
-                Receive your unique booking reference (<code className="font-mono font-semibold">RE-XXXXXX</code>) and printable e-ticket to show at boarding.
+                {t('step3_desc')}
               </p>
             </div>
           </div>
@@ -557,9 +557,9 @@ export default function HomePage() {
       <section className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="rounded-2xl liquid-glass p-6">
-            <h2 className="font-display text-base font-bold text-[#2c3e50]">Onboard Fleet Standards</h2>
+            <h2 className="font-display text-base font-bold text-[#2c3e50]">{t('fleet_title')}</h2>
             <p className="mt-1 text-xs text-[#34495e]">
-              Designed for comfortable long-distance &amp; expressway travel.
+              {t('fleet_sub')}
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
               <div className="flex items-center gap-2 rounded-xl border border-white/70 bg-white/50 p-3">
@@ -584,7 +584,7 @@ export default function HomePage() {
           <div className="rounded-2xl liquid-glass-dark p-6 text-[#ecf0f1]">
             <div className="flex items-center gap-2">
               <HelpCircle className="h-4 w-4 text-[#FDE68A]" />
-              <h2 className="font-display text-base font-bold text-[#ecf0f1]">Passenger Guidelines</h2>
+              <h2 className="font-display text-base font-bold text-[#ecf0f1]">{t('guidelines_title')}</h2>
             </div>
             <ul className="mt-3 space-y-2 text-xs text-[#ecf0f1]/90">
               <li>• Arrive at your selected boarding point at least 15 minutes before departure.</li>
