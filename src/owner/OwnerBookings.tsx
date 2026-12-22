@@ -23,7 +23,7 @@ import {
   providerLabel,
   type AdminBooking,
 } from '../admin/adminUtils';
-import { downloadSlimTicket, printSlimTicket, slimTicketFromBooking } from '../lib/slimTicket';
+import { dedupeSeatReservations, downloadSlimTicket, printSlimTicket, slimTicketFromBooking } from '../lib/slimTicket';
 import {
   MBadge,
   MChip,
@@ -634,8 +634,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
                 {group.items.map((b) => {
                   const st = bookingStatusMeta(b.status);
                   const ps = payState(b);
-                  const activeSeats = (b.seat_reservations || []).filter((s) => s.status === 'confirmed');
-                  const seats = (activeSeats.length > 0 ? activeSeats : b.seat_reservations || []).map((s) => s.seat_number);
+                  const seats = dedupeSeatReservations(b.seat_reservations).map((s) => s.seat_number);
                   return (
                     <button
                       key={b.id}
@@ -723,7 +722,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
                     </p>
                   )}
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {(selected.seat_reservations || []).map((s) => (
+                    {dedupeSeatReservations(selected.seat_reservations).map((s) => (
                       <span key={s.seat_number} className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700">
                         {s.seat_number}
                         {s.passenger_name ? ` · ${s.passenger_name}` : ''}

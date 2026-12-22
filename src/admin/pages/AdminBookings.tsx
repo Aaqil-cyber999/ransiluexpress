@@ -20,7 +20,7 @@ import { formatLkr } from '../../lib/format';
 import type { BusLayoutConfig, UserProfile } from '../../types/booking';
 import { AdminSeatMap, type AdminSeatInfo } from '../AdminSeatMap';
 import { TicketScannerModal } from '../../components/TicketScannerModal';
-import { downloadSlimTicket, printSlimTicket, slimTicketFromBooking } from '../../lib/slimTicket';
+import { dedupeSeatReservations, downloadSlimTicket, printSlimTicket, slimTicketFromBooking } from '../../lib/slimTicket';
 import {
   bookingStatusMeta,
   formatDateTime,
@@ -535,7 +535,7 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
                 {filtered.map((b) => {
                   const sm = bookingStatusMeta(b.status);
                   const pm = paymentSummary(b);
-                  const seats = (b.seat_reservations || []).map((s) => s.seat_number);
+                  const seats = dedupeSeatReservations(b.seat_reservations).map((s) => s.seat_number);
                   const canReschedule = b.status === 'confirmed';
                   const canCancel = b.status !== 'cancelled' && b.status !== 'expired';
                   return (
@@ -648,7 +648,7 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {(details.seat_reservations || []).map((s) => (
+                    {dedupeSeatReservations(details.seat_reservations).map((s) => (
                       <tr key={s.seat_number} className="border-b border-slate-50 last:border-0">
                         <td className="px-3 py-2 font-bold text-slate-800">{s.seat_number}</td>
                         <td className="px-3 py-2 text-slate-700">{s.passenger_name || '—'}</td>

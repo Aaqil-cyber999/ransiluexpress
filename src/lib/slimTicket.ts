@@ -925,6 +925,22 @@ interface SlimTicketSource {
   }> | null;
 }
 
+export function dedupeSeatReservations<
+  T extends { seat_number: string; status?: string | null }
+>(rows: T[] | null | undefined): T[] {
+  if (!rows || rows.length === 0) return [];
+  const rank = (s?: string | null) =>
+    s === 'confirmed' ? 4 : s === 'held' ? 3 : s === 'expired' ? 2 : 1;
+  const best = new Map<string, T>();
+  for (const r of rows) {
+    const prev = best.get(r.seat_number);
+    if (!prev || rank(r.status) > rank(prev.status)) {
+      best.set(r.seat_number, r);
+    }
+  }
+  return Array.from(best.values());
+}
+
 export function slimTicketFromBooking(b: SlimTicketSource): SlimTicketData {
   return {
     booking_ref: b.booking_ref,
@@ -943,7 +959,7 @@ export function slimTicketFromBooking(b: SlimTicketSource): SlimTicketData {
       bus_name: b.trips?.buses?.name || null,
       registration_number: b.trips?.buses?.registration_number || null,
     },
-    seats: (b.seat_reservations || []).map((s) => ({
+    seats: dedupeSeatReservations(b.seat_reservations).map((s) => ({
       seat_number: s.seat_number,
       passenger_name: s.passenger_name,
       passenger_gender: s.passenger_gender === 'male' || s.passenger_gender === 'female' ? s.passenger_gender : null,
