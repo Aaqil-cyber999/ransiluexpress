@@ -242,9 +242,12 @@ export default function HomePage() {
         {/* TOP: Clean Floating Editorial Title */}
         <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-[calc(6rem+env(safe-area-inset-top))] sm:px-6 sm:pt-[calc(7rem+env(safe-area-inset-top))] text-center animate-fade-in">
           <EmergencyBanner />
-          <p className="text-xs font-extrabold uppercase tracking-[0.28em] text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
-            {t('hero_badge')}
-          </p>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#FDE68A]/70 bg-[#0F172A]/45 px-4 py-1.5 backdrop-blur-md shadow-[0_4px_16px_rgba(0,0,0,0.28)]">
+            <span className="h-2 w-2 rounded-full bg-[#FDE047] shadow-[0_0_8px_rgba(253,224,71,0.9)]" />
+            <p className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.22em] text-[#FEF9C3] drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]">
+              {t('hero_badge')}
+            </p>
+          </div>
           <h1 className="hero-title-fluid mt-3 font-display font-extrabold tracking-tight drop-shadow-[0_2px_12px_rgba(15,23,42,0.5)]">
             <span className="text-white">
               {t('hero_title_1')}{' '}

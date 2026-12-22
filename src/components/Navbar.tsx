@@ -73,6 +73,15 @@ export function Navbar() {
           </span>
         </Link>
 
+        {/* Mobile-only centered brand title */}
+        <Link
+          to="/"
+          onClick={() => setMobileOpen(false)}
+          className="md:hidden min-w-0 flex-1 text-center font-display text-sm font-extrabold tracking-tight text-[#2c3e50] truncate px-1"
+        >
+          Ransilu Express
+        </Link>
+
         {/* Center Glass Pill Navigation */}
         <nav className="hidden md:flex items-center gap-1 rounded-full bg-[#2c3e50]/10 backdrop-blur-md border border-white/60 p-1">
           <Link
