@@ -1,5 +1,5 @@
-const CACHE_NAME = 'ransilu-express-v2';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './favicon.svg'];
+const CACHE_NAME = 'ransilu-express-v3';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

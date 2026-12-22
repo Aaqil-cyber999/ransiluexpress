@@ -685,9 +685,10 @@ html.dark .hover\:bg-blue-50:hover {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     margin-top: 0 !important;
+    width: 4.65in !important;
+    max-width: 4.65in !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
-    zoom: 0.9;
   }
 }
 
