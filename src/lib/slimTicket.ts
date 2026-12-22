@@ -278,7 +278,7 @@ export function buildSlimTicketCanvas(
   booking: SlimTicketData,
   logoImg?: HTMLImageElement | null
 ): HTMLCanvasElement {
-  const scale = 2;
+  const scale = 1; // Exact preview size (4.65in at 96 DPI)
   const cardW = 446; // 4.65in at 96 DPI (matches preview & print width)
   const M = 12;
   const W = cardW + M * 2;
@@ -884,22 +884,22 @@ function loadLogoImage(): Promise<HTMLImageElement | null> {
   });
 }
 
-export async function buildSlimTicketPngBlob(booking: SlimTicketData): Promise<Blob> {
+export async function buildSlimTicketJpgBlob(booking: SlimTicketData): Promise<Blob> {
   const logoImg = await loadLogoImage();
   const canvas = buildSlimTicketCanvas(booking, logoImg);
-  const rawBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!rawBlob) throw new Error('Unable to create the ticket image');
-  // Embed exact DPI metadata so viewers/printers size the PNG to 4.65 inches wide
-  const dpi = Math.round(canvas.width / 4.65);
-  return setPngDpi(rawBlob, dpi);
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/jpeg', 0.94)
+  );
+  if (!blob) throw new Error('Unable to create the ticket image');
+  return blob;
 }
 
 export async function downloadSlimTicket(booking: SlimTicketData): Promise<void> {
-  const blob = await buildSlimTicketPngBlob(booking);
+  const blob = await buildSlimTicketJpgBlob(booking);
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `Ransilu-eTicket-${booking.booking_ref}.png`;
+  link.download = `Ransilu-eTicket-${booking.booking_ref}.jpg`;
   document.body.appendChild(link);
   link.click();
   link.remove();

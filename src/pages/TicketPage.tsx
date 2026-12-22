@@ -24,7 +24,7 @@ import {
   formatLkr,
 } from '../lib/format';
 import { ticketVerifyUrl } from '../lib/qr';
-import { buildSlimTicketPngBlob, downloadSlimTicket } from '../lib/slimTicket';
+import { buildSlimTicketJpgBlob, downloadSlimTicket } from '../lib/slimTicket';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { QrCode } from '../components/QrCode';
@@ -101,9 +101,9 @@ export default function TicketPage() {
     if (!booking || sharing) return;
     setSharing(true);
     try {
-      const blob = await buildSlimTicketPngBlob(booking);
-      const fileName = `Ransilu-eTicket-${booking.booking_ref}.png`;
-      const file = new File([blob], fileName, { type: 'image/png' });
+      const blob = await buildSlimTicketJpgBlob(booking);
+      const fileName = `Ransilu-eTicket-${booking.booking_ref}.jpg`;
+      const file = new File([blob], fileName, { type: 'image/jpeg' });
 
       if (
         typeof navigator.share === 'function' &&
