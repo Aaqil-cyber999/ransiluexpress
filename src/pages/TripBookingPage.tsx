@@ -969,7 +969,7 @@ export default function TripBookingPage() {
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#2c3e50] text-sm font-bold text-[#ecf0f1] shadow-md hover:bg-[#34495e] disabled:cursor-not-allowed disabled:opacity-45 transition-all"
               >
                 <Lock className="h-4 w-4" />
-                <span>{submittingHold ? 'Reserving seats…' : 'Digital Pass'}</span>
+                <span>{submittingHold ? 'Reserving seats…' : 'Details & Pay'}</span>
               </button>
               {selectedSeats.length > 0 && !allGendersAssigned && (
                 <p className="text-center text-[11px] font-bold text-amber-800">
@@ -1036,8 +1036,8 @@ export default function TripBookingPage() {
         </div>
       )}
 
-      {/* Sticky Mobile Seat Summary Bar (hidden once scrolled to bottom Digital Pass button) */}
-      {selectedSeats.length > 0 && !summaryVisible && (
+      {/* Sticky Mobile Seat Summary Bar */}
+      {selectedSeats.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/60 liquid-glass px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden no-print">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="min-w-0">
@@ -1050,7 +1050,9 @@ export default function TripBookingPage() {
               type="button"
               disabled={submittingHold || !allGendersAssigned}
               onClick={() => {
-                if (summaryBtnRef.current) {
+                if (summaryVisible) {
+                  handleHoldAndContinue();
+                } else if (summaryBtnRef.current) {
                   summaryBtnRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 } else {
                   handleHoldAndContinue();
@@ -1059,7 +1061,15 @@ export default function TripBookingPage() {
               className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#2c3e50] px-5 text-sm font-semibold text-[#ecf0f1] disabled:opacity-50"
             >
               <Lock className="h-3.5 w-3.5" />
-              <span>{submittingHold ? 'Please wait…' : allGendersAssigned ? 'Digital Pass' : 'Pick Gender'}</span>
+              <span>
+                {submittingHold
+                  ? 'Please wait…'
+                  : !allGendersAssigned
+                    ? 'Pick Gender'
+                    : summaryVisible
+                      ? 'Details & Pay'
+                      : 'Digital Pass'}
+              </span>
             </button>
           </div>
         </div>

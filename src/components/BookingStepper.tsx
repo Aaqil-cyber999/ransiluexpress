@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 
-const STEPS = ['Select Seats', 'Digital Pass', 'E-Ticket'];
+const STEPS = ['Select Seats', 'Details & Pay', 'E-Ticket'];
 
 export function BookingStepper({ currentStep }: { currentStep: number }) {
   // Map legacy 1..7 step numbers smoothly onto the 3 crisp steps
