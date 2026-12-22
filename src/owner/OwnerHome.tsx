@@ -16,6 +16,8 @@ import {
 import { supabase } from '../lib/supabase';
 import { formatColomboDate, formatColomboTime, formatDuration, formatLkr } from '../lib/format';
 import { tripStatusMeta } from '../admin/adminUtils';
+import { AdminSeatMap, type AdminSeatInfo } from '../admin/AdminSeatMap';
+import type { BusLayoutConfig } from '../types/booking';
 import { MBadge, MEmpty, MError, MRefresh, MSkeleton, Sheet, mCard } from './OwnerUi';
 
 type OwnerTab = 'home' | 'bookings' | 'trips' | 'more' | 'buses' | 'charges';
@@ -41,6 +43,7 @@ interface HomeTrip {
     total_seats: number;
     bus_type: string | null;
     amenities: string[] | null;
+    layout_config: BusLayoutConfig | null;
   } | null;
 }
 
@@ -72,6 +75,9 @@ interface SeatResRow {
   seat_number: string;
   status: string;
   expires_at: string | null;
+  passenger_name?: string | null;
+  passenger_gender?: string | null;
+  booking_id?: string | null;
 }
 
 interface SeatStats {
@@ -156,7 +162,7 @@ export function OwnerHome({
       supabase
         .from('trips')
         .select(
-          'id, departure_time, arrival_time, price_lkr, service_fee_lkr, hold_duration_seconds, status, blocked_seats, routes(origin, destination, distance_km, estimated_duration_mins), buses(name, registration_number, total_seats, bus_type, amenities)'
+          'id, departure_time, arrival_time, price_lkr, service_fee_lkr, hold_duration_seconds, status, blocked_seats, routes(origin, destination, distance_km, estimated_duration_mins), buses(name, registration_number, total_seats, bus_type, amenities, layout_config)'
         )
         .gte('departure_time', new Date(Date.now() - 3 * 3600 * 1000).toISOString())
         .neq('status', 'cancelled')
@@ -180,7 +186,7 @@ export function OwnerHome({
       if (ids.length > 0) {
         const { data: resData } = await supabase
           .from('seat_reservations')
-          .select('trip_id, seat_number, status, expires_at')
+          .select('trip_id, seat_number, status, expires_at, passenger_name, passenger_gender, booking_id')
           .in('trip_id', ids)
           .in('status', ['confirmed', 'held'])
           .limit(2000);
@@ -324,6 +330,33 @@ export function OwnerHome({
         : [],
     [bookings, selectedTrip]
   );
+
+  const selectedTripSeatMap = useMemo(() => {
+    const map: Record<string, AdminSeatInfo> = {};
+    if (!selectedTrip) return map;
+    for (const s of selectedTrip.blocked_seats || []) {
+      map[s] = { status: 'blocked' };
+    }
+    const bookingById = new Map<string, HomeBooking>();
+    for (const b of bookings) bookingById.set(b.id, b);
+    const now = Date.now();
+    for (const sr of seatRes) {
+      if (sr.trip_id !== selectedTrip.id) continue;
+      if (sr.status === 'held' && (!sr.expires_at || new Date(sr.expires_at).getTime() <= now)) continue;
+      const b = sr.booking_id ? bookingById.get(sr.booking_id) : undefined;
+      map[sr.seat_number] = {
+        status: sr.status === 'confirmed' ? 'confirmed' : 'held',
+        passenger_name: sr.passenger_name || b?.customer_name || null,
+        passenger_gender: sr.passenger_gender || null,
+        booking_ref: b?.booking_ref || null,
+        customer_name: b?.customer_name || null,
+        customer_phone: b?.customer_phone || null,
+        booking_status: b?.status || null,
+        expires_at: sr.expires_at || null,
+      };
+    }
+    return map;
+  }, [selectedTrip, seatRes, bookings]);
 
   if (loading) return <MSkeleton />;
 
@@ -673,6 +706,19 @@ export function OwnerHome({
                     </span>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {selectedTrip.buses?.layout_config && (
+              <div>
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                  Live Seat Map
+                </p>
+                <AdminSeatMap
+                  layout={selectedTrip.buses.layout_config}
+                  seats={selectedTripSeatMap}
+                  showLegend
+                />
               </div>
             )}
 
