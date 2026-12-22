@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import html2canvas from 'html2canvas-pro';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -24,7 +25,7 @@ import {
   formatLkr,
 } from '../lib/format';
 import { ticketVerifyUrl } from '../lib/qr';
-import { buildSlimTicketJpgBlob, downloadSlimTicket } from '../lib/slimTicket';
+import { buildSlimTicketJpgBlob } from '../lib/slimTicket';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { QrCode } from '../components/QrCode';
@@ -83,13 +84,93 @@ export default function TicketPage() {
     }
   };
 
+  const captureTicketJpgBlob = async (): Promise<Blob> => {
+    const node = ticketRef.current;
+    if (!node) {
+      return buildSlimTicketJpgBlob(booking!);
+    }
+
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+
+    const TARGET_W = 446; // Exact 4.65in at 96 DPI (matches preview & print width)
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'fixed';
+    wrapper.style.left = '-99999px';
+    wrapper.style.top = '0';
+    wrapper.style.width = `${TARGET_W}px`;
+    wrapper.style.padding = '0';
+    wrapper.style.margin = '0';
+    wrapper.style.background = '#ffffff';
+    wrapper.style.zIndex = '-1';
+    wrapper.style.pointerEvents = 'none';
+
+    const clone = node.cloneNode(true) as HTMLDivElement;
+    clone.style.width = `${TARGET_W}px`;
+    clone.style.maxWidth = `${TARGET_W}px`;
+    clone.style.minWidth = `${TARGET_W}px`;
+    clone.style.margin = '0';
+    clone.style.boxShadow = 'none';
+    clone.style.transform = 'none';
+    clone.style.animation = 'none';
+    clone.style.backdropFilter = 'none';
+    (clone.style as unknown as Record<string, string>).webkitBackdropFilter = 'none';
+    clone.style.backgroundColor = '#ffffff';
+    clone.style.opacity = '1';
+    wrapper.appendChild(clone);
+    document.body.appendChild(wrapper);
+
+    try {
+      const imgs = Array.from(clone.querySelectorAll('img'));
+      await Promise.all(
+        imgs.map((img) =>
+          img.complete && img.naturalWidth > 0
+            ? Promise.resolve()
+            : new Promise<void>((resolve) => {
+                img.onload = () => resolve();
+                img.onerror = () => resolve();
+              })
+        )
+      );
+
+      const canvas = await html2canvas(clone, {
+        scale: 1, // Exact preview size (446px = 4.65in)
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        width: TARGET_W,
+        windowWidth: 1024,
+      });
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.94)
+      );
+      if (!blob) throw new Error('Unable to generate JPG');
+      return blob;
+    } finally {
+      wrapper.remove();
+    }
+  };
+
   const handleDownload = async () => {
     if (!booking || downloading) return;
     setDownloading(true);
     try {
-      // Use direct HTML5 Canvas renderer so text, fonts, fare rows, logo & QR
-      // render pixel-accurately with zero SVG foreignObject scattering on mobile/desktop.
-      await downloadSlimTicket(booking);
+      let blob: Blob;
+      try {
+        blob = await captureTicketJpgBlob();
+      } catch {
+        blob = await buildSlimTicketJpgBlob(booking);
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Ransilu-eTicket-${booking.booking_ref}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch {
       window.alert('Could not download the ticket. Please try again.');
     } finally {
@@ -101,7 +182,12 @@ export default function TicketPage() {
     if (!booking || sharing) return;
     setSharing(true);
     try {
-      const blob = await buildSlimTicketJpgBlob(booking);
+      let blob: Blob;
+      try {
+        blob = await captureTicketJpgBlob();
+      } catch {
+        blob = await buildSlimTicketJpgBlob(booking);
+      }
       const fileName = `Ransilu-eTicket-${booking.booking_ref}.jpg`;
       const file = new File([blob], fileName, { type: 'image/jpeg' });
 
