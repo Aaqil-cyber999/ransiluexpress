@@ -40,6 +40,7 @@ export function OwnerBookingCharges({ onBack }: { onBack: () => void }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scope, setScope] = useState<Scope>('today');
+  const [dateFilter, setDateFilter] = useState('');
 
   const load = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true);
@@ -92,12 +93,13 @@ export function OwnerBookingCharges({ onBack }: { onBack: () => void }) {
   const filtered = useMemo(() => {
     return rows.filter((r) => {
       const ymd = colomboYmd(r.created_at);
+      if (dateFilter) return ymd === dateFilter;
       if (scope === 'today') return ymd === todayYmd;
       if (scope === 'week') return ymd >= weekStartYmd;
       if (scope === 'month') return ymd.startsWith(monthPrefix);
       return true;
     });
-  }, [rows, scope, todayYmd, weekStartYmd, monthPrefix]);
+  }, [rows, scope, dateFilter, todayYmd, weekStartYmd, monthPrefix]);
 
   const filteredTotal = filtered.length * BOOKING_CHARGE_LKR;
 
@@ -153,12 +155,15 @@ export function OwnerBookingCharges({ onBack }: { onBack: () => void }) {
               ['all', 'All time', summary.all],
             ] as const
           ).map(([id, label, count]) => {
-            const active = scope === id;
+            const active = !dateFilter && scope === id;
             return (
               <button
                 key={id}
                 type="button"
-                onClick={() => setScope(id)}
+                onClick={() => {
+                  setDateFilter('');
+                  setScope(id);
+                }}
                 className={`rounded-2xl px-3 py-2.5 text-left transition active:scale-[0.98] ${
                   active
                     ? 'bg-white text-[#022B3A] shadow-sm'
@@ -180,11 +185,47 @@ export function OwnerBookingCharges({ onBack }: { onBack: () => void }) {
 
       {error && <MError message={error} />}
 
+      {/* Search by Date */}
+      <div className={`${mCard} flex flex-wrap items-center justify-between gap-2.5`}>
+        <label className="flex items-center gap-2 text-xs font-bold text-[#022B3A]">
+          <CalendarDays className="h-4 w-4 text-[#1F7A8C]" />
+          <span>Search by date</span>
+        </label>
+        <div className="flex flex-1 items-center justify-end gap-2 sm:flex-initial">
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            aria-label="Filter booking charges by date"
+            className="h-9 min-w-0 flex-1 rounded-xl border border-[#BFDBF7] bg-[#F8FAFC] px-3 text-xs font-semibold text-[#022B3A] focus:border-[#1F7A8C] focus:outline-none sm:w-44 sm:flex-initial"
+          />
+          {dateFilter ? (
+            <button
+              type="button"
+              onClick={() => setDateFilter('')}
+              className="rounded-xl border border-[#BFDBF7] bg-white px-3 py-2 text-[11px] font-bold text-[#1F7A8C] hover:bg-[#E1E5F2]/60"
+            >
+              Clear
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setDateFilter(todayYmd)}
+              className="rounded-xl border border-[#BFDBF7] bg-[#E1E5F2]/60 px-3 py-2 text-[11px] font-bold text-[#022B3A] hover:bg-[#BFDBF7]/60"
+            >
+              Today
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Booking Charge Entries */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#022B3A]">
-            Confirmed Bookings ({filtered.length})
+            {dateFilter
+              ? `Bookings on ${dateFilter} (${filtered.length})`
+              : `Confirmed Bookings (${filtered.length})`}
           </h2>
           <span className="text-[11px] font-semibold text-[#1F7A8C]">Rs. 50 / booking</span>
         </div>
