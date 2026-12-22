@@ -350,7 +350,11 @@ export function buildSlimTicketCanvas(
   const verifyTop = cur;
   cur += verifyCardH;
 
-  const cardBottom = cur + 18;
+  const rulesTop = cur + 10;
+  const rulesH = 34;
+  cur = rulesTop + rulesH;
+
+  const cardBottom = cur + 14;
 
   const footerY = cardBottom + 16;
   const H = footerY + 10;
@@ -816,6 +820,15 @@ export function buildSlimTicketCanvas(
     ctx.font = `500 8px ${FONT_SANS}`;
     ctx.fillText(fitText(ctx, info.message, innerW - 24 - 40 - 12), padX + 52, verifyTop + 39);
   }
+
+  // ── Boarding rules & safety notice under QR ────────────────────────────────
+  dashedLine(ctx, padX, innerRight, rulesTop - 1, '#CBD5E1', [3, 3], 1);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#64748B';
+  ctx.font = `600 6.1px ${FONT_SANS}`;
+  ctx.fillText('PLEASE ARRIVE AT THE BUS STOP 15 MINUTES BEFORE DEPARTURE.', W / 2, rulesTop + 10);
+  ctx.fillText('CARRYING ILLEGAL DRUGS, WEAPONS, OR BANNED ITEMS IS STRICTLY PROHIBITED.', W / 2, rulesTop + 20);
+  ctx.fillText('REFUND AVAILABLE UP TO 3 HOURS BEFORE DEPARTURE.', W / 2, rulesTop + 30);
 
   // ── Support footer below the card ───────────────────────────────────────────
   ctx.textAlign = 'center';

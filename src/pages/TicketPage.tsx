@@ -523,6 +523,13 @@ export default function TicketPage() {
               </div>
             </div>
           )}
+
+          {/* Boarding Rules & Safety Notice */}
+          <div className="border-t border-dashed border-[#CBD5E1] pt-3 text-center text-[9px] font-semibold uppercase leading-relaxed tracking-[0.06em] text-[#64748B]">
+            <p>Please arrive at the bus stop 15 minutes before departure.</p>
+            <p>Carrying illegal drugs, weapons, or banned items is strictly prohibited.</p>
+            <p>Refund available up to 3 hours before departure.</p>
+          </div>
         </div>
       </div>
 
