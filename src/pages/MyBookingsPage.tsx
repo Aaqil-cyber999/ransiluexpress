@@ -127,10 +127,12 @@ export default function MyBookingsPage() {
     setOtpPreviewCode(res.isPreview && res.previewCode ? res.previewCode : null);
   };
 
-  const handleVerifyAndLookup = async () => {
+  const handleVerifyAndLookup = async (codeOverride?: string) => {
+    const codeToCheck = (codeOverride ?? otpCode).trim();
+    if (codeToCheck.length !== 6) return;
     setOtpError(null);
     setOtpVerifying(true);
-    const res = await verifyPhoneOtp(phoneInput, otpCode);
+    const res = await verifyPhoneOtp(phoneInput, codeToCheck);
     setOtpVerifying(false);
     setOtpVerifiedAnim(true);
     window.setTimeout(() => {

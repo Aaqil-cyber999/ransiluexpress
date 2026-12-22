@@ -6,7 +6,7 @@ interface OtpModalProps {
   phone: string;
   code: string;
   onChangeCode: (next: string) => void;
-  onVerify: () => void;
+  onVerify: (codeOverride?: string) => void;
   onResend: () => void;
   onClose: () => void;
   verifying?: boolean;
@@ -64,16 +64,24 @@ export function OtpModal({
       for (let i = 0; i < clean.length && index + i < LENGTH; i++) {
         next[index + i] = clean[i];
       }
-      onChangeCode(next.join('').slice(0, LENGTH));
+      const joined = next.join('').slice(0, LENGTH);
+      onChangeCode(joined);
       const focusIdx = Math.min(index + clean.length, LENGTH - 1);
       inputRefs.current[focusIdx]?.focus();
+      if (joined.length === LENGTH && !verifying && !verified) {
+        onVerify(joined);
+      }
       return;
     }
     const next = digits.slice();
     next[index] = clean[0];
-    onChangeCode(next.join(''));
+    const joined = next.join('');
+    onChangeCode(joined);
     if (index < LENGTH - 1) {
       inputRefs.current[index + 1]?.focus();
+    }
+    if (joined.length === LENGTH && !verifying && !verified) {
+      onVerify(joined);
     }
   };
 
@@ -103,6 +111,9 @@ export function OtpModal({
     e.preventDefault();
     onChangeCode(pasted);
     inputRefs.current[Math.min(pasted.length, LENGTH - 1)]?.focus();
+    if (pasted.length === LENGTH && !verifying && !verified) {
+      onVerify(pasted);
+    }
   };
 
   return (
@@ -182,13 +193,7 @@ export function OtpModal({
           </div>
         )}
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (code.length === LENGTH && !verifying) onVerify();
-          }}
-          className="mt-4 space-y-3.5"
-        >
+        <div className="mt-4 space-y-3.5">
           {/* 6 Individual OTP Digit Boxes */}
           <div className="grid grid-cols-6 gap-2" aria-label="6-digit OTP code">
             {digits.map((d, i) => (
@@ -222,8 +227,9 @@ export function OtpModal({
           )}
 
           <button
-            type="submit"
+            type="button"
             disabled={verifying || code.length !== LENGTH}
+            onClick={() => onVerify(code)}
             className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] text-sm font-bold text-[#FDE68A] shadow-sm transition hover:bg-[#1E3A5F] active:scale-[0.99] disabled:opacity-45"
           >
             <ShieldCheck className="h-4 w-4" />
@@ -241,7 +247,7 @@ export function OtpModal({
               {sending ? 'Sending…' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
             </button>
           </div>
-        </form>
+        </div>
         </>
         )}
       </div>

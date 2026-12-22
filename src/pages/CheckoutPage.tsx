@@ -227,10 +227,12 @@ export default function CheckoutPage() {
     setOtpPreviewCode(res.isPreview && res.previewCode ? res.previewCode : null);
   };
 
-  const handleVerifyOtp = async () => {
+  const handleVerifyOtp = async (codeOverride?: string) => {
+    const codeToCheck = (codeOverride ?? otpCode).trim();
+    if (codeToCheck.length !== 6) return;
     setOtpError(null);
     setOtpVerifying(true);
-    const res = await verifyPhoneOtp(customerPhone, otpCode);
+    const res = await verifyPhoneOtp(customerPhone, codeToCheck);
     setOtpVerifying(false);
     if (!res.ok) {
       setOtpError(res.error || 'Invalid OTP code.');
