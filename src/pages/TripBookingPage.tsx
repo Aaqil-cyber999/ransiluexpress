@@ -49,6 +49,7 @@ export default function TripBookingPage() {
   const [genderModalSeat, setGenderModalSeat] = useState<string | null>(null);
   const [boardingStop, setBoardingStop] = useState('');
   const [droppingStop, setDroppingStop] = useState('');
+  const digitalPassRef = useRef<HTMLDivElement | null>(null);
   const summaryBtnRef = useRef<HTMLButtonElement | null>(null);
   const [summaryVisible, setSummaryVisible] = useState(false);
 
@@ -793,7 +794,10 @@ export default function TripBookingPage() {
 
           {/* Right: Perforated Digital Boarding Pass Workspace */}
           <div className="space-y-4 lg:sticky lg:top-24">
-            <div className="relative rounded-3xl liquid-glass shadow-[0_20px_50px_rgba(44,62,80,0.16),inset_0_1.5px_0_rgba(255,255,255,0.95)] overflow-hidden">
+            <div
+              ref={digitalPassRef}
+              className="scroll-mt-24 relative rounded-3xl liquid-glass shadow-[0_20px_50px_rgba(44,62,80,0.16),inset_0_1.5px_0_rgba(255,255,255,0.95)] overflow-hidden"
+            >
               {/* Top Midnight Sapphire Boarding Pass Stub */}
               <div className="bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] px-5 py-4 text-white">
                 <div className="flex items-center justify-between">
@@ -1052,6 +1056,8 @@ export default function TripBookingPage() {
               onClick={() => {
                 if (summaryVisible) {
                   handleHoldAndContinue();
+                } else if (digitalPassRef.current) {
+                  digitalPassRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 } else if (summaryBtnRef.current) {
                   summaryBtnRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 } else {
