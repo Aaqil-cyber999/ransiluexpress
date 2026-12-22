@@ -10,7 +10,7 @@ interface BusCardProps {
 
 export function BusCard({ trip, onSelect }: BusCardProps) {
   const soldOut = trip.available_seats <= 0;
-  const lowSeats = trip.available_seats > 0 && trip.available_seats <= 6;
+  const lowSeats = trip.available_seats > 0 && trip.available_seats < 10;
   const [glare, setGlare] = useState<{ x: number; y: number; active: boolean }>({
     x: 50,
     y: 50,
@@ -131,7 +131,9 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
               >
                 {soldOut
                   ? 'Sold Out'
-                  : `${trip.available_seats} of ${trip.total_seats} seats left`}
+                  : lowSeats
+                    ? `Only ${trip.available_seats} ${trip.available_seats === 1 ? 'seat' : 'seats'} left!`
+                    : `${trip.available_seats} of ${trip.total_seats} seats left`}
               </span>
             </div>
           </div>

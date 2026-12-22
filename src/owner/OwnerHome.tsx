@@ -533,7 +533,7 @@ export function OwnerHome({
                 const stats = data.seatMap.get(t.id) || { booked: 0, total: 0, remaining: 0 };
                 const departed = new Date(t.departure_time).getTime() < Date.now();
                 const pct = stats.total > 0 ? Math.round((stats.booked / stats.total) * 100) : 0;
-                const tone = stats.remaining === 0 ? 'red' : stats.remaining <= 5 ? 'amber' : 'green';
+                const tone = stats.remaining === 0 ? 'red' : stats.remaining < 10 ? 'amber' : 'green';
                 const seatText = stats.remaining === 0 ? 'Full' : `${stats.remaining} left`;
                 const seatCls =
                   tone === 'red'
@@ -656,7 +656,7 @@ export function OwnerHome({
               <MBadge tone="slate">{selectedTrip.buses?.bus_type || 'Bus'}</MBadge>
               <MBadge
                 tone={
-                  tripSeatInfo.remaining <= 0 ? 'red' : tripSeatInfo.remaining <= 5 ? 'amber' : 'green'
+                  tripSeatInfo.remaining <= 0 ? 'red' : tripSeatInfo.remaining < 10 ? 'amber' : 'green'
                 }
               >
                 {tripSeatInfo.remaining <= 0 ? 'Full' : `${tripSeatInfo.remaining} seats left`}
