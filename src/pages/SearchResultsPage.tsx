@@ -333,19 +333,27 @@ export default function SearchResultsPage() {
         {loading ? (
           <BusLoader message={`Finding buses for ${dateText}…`} />
         ) : trips.length === 0 ? (
-          <div className="rounded-2xl liquid-glass p-10 text-center">
-            <p className="text-base font-semibold text-[#2c3e50]">
-              {error || 'No buses found for this search'}
+          <div className="rounded-2xl border-2 border-amber-400 bg-amber-50/95 p-8 sm:p-10 text-center shadow-[0_12px_32px_rgba(245,158,11,0.18)]">
+            <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-400/25 text-amber-800 ring-1 ring-amber-400/50">
+              <Calendar className="h-6 w-6" />
+            </span>
+            <p className="mt-3 font-display text-lg font-extrabold text-amber-950">
+              {error || 'No buses available for this date'}
             </p>
-            <p className="mt-1 text-sm text-[#34495e]">
-              Try another date or route above.
+            {qDate && (
+              <p className="mt-1.5 inline-flex items-center rounded-full bg-amber-200/80 px-3 py-0.5 text-xs font-bold text-amber-950">
+                {dateText}
+              </p>
+            )}
+            <p className="mt-2 text-sm font-medium text-amber-900/85">
+              Please choose another travel date or route above.
             </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
               {qDate && qDate !== today && (
                 <button
                   type="button"
                   onClick={() => handleDateChange(today)}
-                  className="rounded-xl bg-[#2c3e50] px-4 py-2 text-xs font-semibold text-[#ecf0f1] transition hover:bg-[#34495e] active:scale-95"
+                  className="rounded-xl bg-[#2c3e50] px-4 py-2 text-xs font-bold text-[#ecf0f1] shadow-sm transition hover:bg-[#34495e] active:scale-95"
                 >
                   Show Today
                 </button>
@@ -353,7 +361,7 @@ export default function SearchResultsPage() {
               <button
                 type="button"
                 onClick={() => applyParams('', '', qDate)}
-                className="rounded-xl liquid-glass px-4 py-2 text-xs font-semibold text-[#2c3e50] transition hover:border-[#2c3e50] active:scale-95"
+                className="rounded-xl border border-amber-400 bg-white px-4 py-2 text-xs font-bold text-amber-950 transition hover:bg-amber-100 active:scale-95"
               >
                 Clear Route Filter
               </button>
