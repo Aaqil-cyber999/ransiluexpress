@@ -377,11 +377,16 @@ export default function TicketPage() {
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span
-                      className={`inline-flex h-9 min-w-[40px] shrink-0 items-center justify-center rounded-xl px-2 font-display text-xs font-extrabold text-white ${
+                      className={`inline-flex h-11 min-w-[48px] shrink-0 flex-col items-center justify-center rounded-xl px-2.5 text-white shadow-sm ${
                         isFemale ? 'bg-[#DB2777]' : 'bg-[#2563EB]'
                       }`}
                     >
-                      #{s.seat_number}
+                      <span className="text-[8px] font-bold uppercase leading-none tracking-[0.12em] opacity-85">
+                        Seat
+                      </span>
+                      <span className="mt-0.5 font-display text-sm font-extrabold leading-none tabular-nums">
+                        {s.seat_number}
+                      </span>
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-[#0F172A]">
@@ -414,7 +419,7 @@ export default function TicketPage() {
               <span className="font-semibold text-[#ECF0F1]">{formatLkr(booking.subtotal_lkr)}</span>
             </div>
             <div className="mt-1.5 flex items-center justify-between text-xs text-[#94A3B8]">
-              <span>Service Fee</span>
+              <span>Bank &amp; Service Fee</span>
               <span className="font-semibold text-[#ECF0F1]">{formatLkr(booking.service_fee_lkr)}</span>
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-dashed border-white/20 pt-3">

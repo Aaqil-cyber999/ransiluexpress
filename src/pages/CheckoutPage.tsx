@@ -655,7 +655,7 @@ export default function CheckoutPage() {
                     <span>{formatLkr(subtotal)}</span>
                   </div>
                   <div className="flex justify-between text-[#bdc3c7]">
-                    <span>Service Fee</span>
+                    <span>Bank &amp; Service Fee</span>
                     <span>{formatLkr(serviceFee)}</span>
                   </div>
                   <div className="flex justify-between text-lg font-extrabold text-[#FDE68A] pt-2">

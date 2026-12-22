@@ -854,7 +854,7 @@ export default function TripBookingPage() {
                   <span className="font-bold text-[#2c3e50]">{formatLkr(subtotal)}</span>
                 </div>
                 <div className="flex justify-between font-medium text-[#34495e]">
-                  <span>Service Fee</span>
+                  <span>Bank &amp; Service Fee</span>
                   <span className="font-bold text-[#2c3e50]">{formatLkr(serviceFee)}</span>
                 </div>
                 <div className="flex justify-between pt-2 border-t border-dashed border-[#2c3e50]/20 text-sm font-extrabold text-[#2c3e50]">

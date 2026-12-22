@@ -625,13 +625,16 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    roundRectPath(ctx, padX + 12, y + 8, 40, 30, 9);
+    roundRectPath(ctx, padX + 12, y + 6, 44, 34, 9);
     ctx.fillStyle = isFemale ? '#DB2777' : '#2563EB';
     ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `800 10.5px ${FONT_SANS}`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.font = `700 6.5px ${FONT_SANS}`;
     ctx.textAlign = 'center';
-    ctx.fillText(`#${seat.seat_number}`, padX + 12 + 20, y + 27.5);
+    ctx.fillText('SEAT', padX + 12 + 22, y + 17);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 12px ${FONT_SANS}`;
+    ctx.fillText(`${seat.seat_number}`, padX + 12 + 22, y + 32);
 
     const priceText = formatLkr(seat.price_lkr);
     ctx.font = `800 10px ${FONT_SANS}`;
@@ -687,7 +690,7 @@ export function buildSlimTicketCanvas(booking: SlimTicketData): HTMLCanvasElemen
   ctx.textAlign = 'left';
   ctx.fillStyle = '#94A3B8';
   ctx.font = `500 7.6px ${FONT_SANS}`;
-  ctx.fillText('Service Fee', padX + 16, fareTop + 40);
+  ctx.fillText('Bank & Service Fee', padX + 16, fareTop + 40);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ECF0F1';
   ctx.font = `600 7.6px ${FONT_SANS}`;
