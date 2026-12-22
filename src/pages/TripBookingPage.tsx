@@ -49,6 +49,19 @@ export default function TripBookingPage() {
   const [genderModalSeat, setGenderModalSeat] = useState<string | null>(null);
   const [boardingStop, setBoardingStop] = useState('');
   const [droppingStop, setDroppingStop] = useState('');
+  const summaryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [summaryVisible, setSummaryVisible] = useState(false);
+
+  useEffect(() => {
+    const el = summaryBtnRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => setSummaryVisible(Boolean(entries[0]?.isIntersecting)),
+      { threshold: 0.2 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [loading, selectedSeats.length]);
   const [waitlistOpen, setWaitlistOpen] = useState(false);
   const waitlistToken = searchParams.get('waitlist') || '';
   const [waitlistOffer, setWaitlistOffer] = useState<{
@@ -949,13 +962,14 @@ export default function TripBookingPage() {
               </div>
 
               <button
+                ref={summaryBtnRef}
                 type="button"
                 disabled={submittingHold || selectedSeats.length === 0 || !allGendersAssigned}
                 onClick={handleHoldAndContinue}
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#2c3e50] text-sm font-bold text-[#ecf0f1] shadow-md hover:bg-[#34495e] disabled:cursor-not-allowed disabled:opacity-45 transition-all"
               >
                 <Lock className="h-4 w-4" />
-                <span>{submittingHold ? 'Reserving seats…' : 'Details and Pay'}</span>
+                <span>{submittingHold ? 'Reserving seats…' : 'Digital Pass'}</span>
               </button>
               {selectedSeats.length > 0 && !allGendersAssigned && (
                 <p className="text-center text-[11px] font-bold text-amber-800">
@@ -1022,8 +1036,8 @@ export default function TripBookingPage() {
         </div>
       )}
 
-      {/* Sticky Mobile Seat Summary Bar */}
-      {selectedSeats.length > 0 && (
+      {/* Sticky Mobile Seat Summary Bar (hidden once scrolled to bottom Digital Pass button) */}
+      {selectedSeats.length > 0 && !summaryVisible && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/60 liquid-glass px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden no-print">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="min-w-0">
@@ -1035,11 +1049,17 @@ export default function TripBookingPage() {
             <button
               type="button"
               disabled={submittingHold || !allGendersAssigned}
-              onClick={handleHoldAndContinue}
+              onClick={() => {
+                if (summaryBtnRef.current) {
+                  summaryBtnRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                  handleHoldAndContinue();
+                }
+              }}
               className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#2c3e50] px-5 text-sm font-semibold text-[#ecf0f1] disabled:opacity-50"
             >
               <Lock className="h-3.5 w-3.5" />
-              <span>{submittingHold ? 'Please wait…' : allGendersAssigned ? 'Details & Pay' : 'Pick Gender'}</span>
+              <span>{submittingHold ? 'Please wait…' : allGendersAssigned ? 'Digital Pass' : 'Pick Gender'}</span>
             </button>
           </div>
         </div>
