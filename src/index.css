@@ -657,9 +657,8 @@ html.dark .hover\:bg-blue-50:hover {
 }
 
 @media print {
-
   @page {
-    margin: 10mm;
+    margin: 4mm;
   }
   .no-print {
     display: none !important;
@@ -677,11 +676,18 @@ html.dark .hover\:bg-blue-50:hover {
   main {
     padding-top: 0 !important;
   }
-  .ticket-print-card,
   .ticket-print-shell {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .ticket-print-card {
     box-shadow: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
+    margin-top: 0 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    zoom: 0.9;
   }
 }
 
