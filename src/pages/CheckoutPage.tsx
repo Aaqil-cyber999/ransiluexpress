@@ -246,7 +246,7 @@ export default function CheckoutPage() {
     window.setTimeout(() => {
       setOtpModalOpen(false);
       setOtpVerifiedAnim(false);
-    }, 950);
+    }, 1900);
   };
 
   const handleConfirmBooking = async (e: React.FormEvent) => {

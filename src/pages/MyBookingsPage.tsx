@@ -138,7 +138,7 @@ export default function MyBookingsPage() {
     window.setTimeout(() => {
       setOtpModalOpen(false);
       setOtpVerifiedAnim(false);
-    }, 950);
+    }, 1900);
     if (!res.ok) {
       setOtpError(res.error || 'Invalid OTP code.');
       return;

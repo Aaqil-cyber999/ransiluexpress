@@ -152,19 +152,35 @@ export function OtpModal({
 
         {verified ? (
           <div className="flex flex-col items-center py-6 text-center animate-fade-in">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 ring-4 ring-emerald-50 animate-bounce">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-9 w-9"
-              >
-                <path d="M5 13l4 4L19 7" />
+            <div className="relative flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50">
+              <svg viewBox="0 0 56 56" className="h-20 w-20" fill="none">
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="26"
+                  stroke="#D1FAE5"
+                  strokeWidth="3.5"
+                />
+                <circle
+                  cx="28"
+                  cy="28"
+                  r="26"
+                  stroke="#10B981"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  transform="rotate(-90 28 28)"
+                  className="otp-circle-anim"
+                />
+                <path
+                  d="M17 29.5L24.5 37L40 20.5"
+                  stroke="#10B981"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="otp-check-anim"
+                />
               </svg>
-            </span>
+            </div>
             <h3 className="mt-4 font-display text-lg font-extrabold text-emerald-700">
               Verified!
             </h3>

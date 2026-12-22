@@ -632,7 +632,32 @@ html.dark .hover\:bg-blue-50:hover {
   }
 }
 
+@keyframes otp-circle-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes otp-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.otp-circle-anim {
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  animation: otp-circle-draw 0.65s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+.otp-check-anim {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: otp-check-draw 0.45s cubic-bezier(0.65, 0, 0.45, 1) 0.55s forwards;
+}
+
 @media print {
+
   @page {
     margin: 10mm;
   }
