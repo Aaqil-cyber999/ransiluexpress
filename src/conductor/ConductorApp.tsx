@@ -87,6 +87,12 @@ export function ConductorApp({
   const [scanOpen, setScanOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const assignedBusId = useMemo(() => {
+    const perms = profile.permissions as Record<string, unknown> | null | undefined;
+    const raw = perms?.conductor_bus_id;
+    return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+  }, [profile.permissions]);
+
   const loadTrips = useCallback(async () => {
     setLoadingTrips(true);
     setError(null);
@@ -96,7 +102,7 @@ export function ConductorApp({
     const endRange = new Date(now);
     endRange.setDate(endRange.getDate() + 31);
 
-    const { data, error: err } = await supabase
+    let query = supabase
       .from('trips')
       .select(
         'id, departure_time, price_lkr, status, blocked_seats, routes(origin, destination), buses(id, name, registration_number, bus_type, total_seats, layout_config)'
@@ -107,6 +113,12 @@ export function ConductorApp({
       .order('departure_time', { ascending: true })
       .limit(100);
 
+    if (assignedBusId) {
+      query = query.eq('bus_id', assignedBusId);
+    }
+
+    const { data, error: err } = await query;
+
     if (err) {
       setError(err.message);
       setTrips([]);
@@ -114,7 +126,7 @@ export function ConductorApp({
       setTrips((data || []) as unknown as ConductorTrip[]);
     }
     setLoadingTrips(false);
-  }, []);
+  }, [assignedBusId]);
 
   useEffect(() => {
     loadTrips();
@@ -251,6 +263,9 @@ export function ConductorApp({
               </p>
               <p className="truncate text-sm font-extrabold">
                 {profile.full_name || 'Conductor'}
+                {assignedBusId && trips[0]?.buses?.registration_number
+                  ? ` · ${trips[0].buses.registration_number}`
+                  : ''}
               </p>
             </div>
           </div>

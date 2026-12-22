@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronRight,
   LogOut,
+  QrCode,
   Search,
   ShieldCheck,
   User as UserIcon,
@@ -15,6 +16,7 @@ import { supabase } from '../lib/supabase';
 import type { BusLayoutConfig, UserProfile } from '../types/booking';
 import { formatDateTime } from '../admin/adminUtils';
 import { AdminSeatMap, type AdminSeatInfo } from '../admin/AdminSeatMap';
+import { OwnerConductorsSheet } from './OwnerConductorsSheet';
 import {
   MBadge,
   MChip,
@@ -34,7 +36,7 @@ import {
   mTextarea,
 } from './OwnerUi';
 
-type MoreSheet = 'emergency' | 'seats' | 'customers' | 'notifications' | null;
+type MoreSheet = 'emergency' | 'conductors' | 'seats' | 'customers' | 'notifications' | null;
 type MoreTab = 'bookings' | 'trips' | 'more' | 'buses';
 
 interface Props {
@@ -132,6 +134,21 @@ export function OwnerMore({ profile, onSignOut, onOpenTab }: Props) {
 
         <button
           type="button"
+          onClick={() => setSheet('conductors')}
+          className={`${mCard} flex w-full items-center gap-3 text-left transition hover:border-[#1F7A8C]/60 active:scale-[0.99]`}
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#BFDBF7] bg-[#E1E5F2] text-[#022B3A]">
+            <QrCode className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-[#022B3A]">Conductors</span>
+            <span className="block text-[11px] text-[#1F7A8C]">Create username &amp; email logins for each bus</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[#1F7A8C]/60" />
+        </button>
+
+        <button
+          type="button"
           onClick={() => setSheet('seats')}
           className={`${mCard} flex w-full items-center gap-3 text-left transition active:scale-[0.99]`}
         >
@@ -192,6 +209,7 @@ export function OwnerMore({ profile, onSignOut, onOpenTab }: Props) {
       <p className="pb-1 text-center text-[10px] text-slate-400">Ransilu Express · Owner dashboard</p>
 
       <EmergencySheet open={sheet === 'emergency'} onClose={() => setSheet(null)} profile={profile} />
+      <OwnerConductorsSheet open={sheet === 'conductors'} onClose={() => setSheet(null)} />
       <SeatsSheet open={sheet === 'seats'} onClose={() => setSheet(null)} />
       <CustomersSheet open={sheet === 'customers'} onClose={() => setSheet(null)} />
       <NotificationsSheet open={sheet === 'notifications'} onClose={() => setSheet(null)} />
