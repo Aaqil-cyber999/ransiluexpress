@@ -67,7 +67,10 @@ export function AdminSeatMap({ layout, seats, selected = [], onSeatClick, showLe
         label = 'Booked (Female)';
         badge = <span className="text-[11px] font-bold leading-none">♀</span>;
       } else {
-        cls = 'border-red-500 bg-red-100 text-red-800';
+        cls =
+          info.passenger_gender === 'male'
+            ? 'border-blue-500 bg-blue-100 text-blue-800'
+            : 'border-red-500 bg-red-100 text-red-800';
         label = info.passenger_gender === 'male' ? 'Booked (Male)' : 'Booked';
         badge = info.passenger_gender === 'male'
           ? <span className="text-[11px] font-bold leading-none">♂</span>
@@ -111,7 +114,7 @@ export function AdminSeatMap({ layout, seats, selected = [], onSeatClick, showLe
       {showLegend && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600">
           <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-emerald-500 bg-emerald-50" /> Available</span>
-          <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-red-500 bg-red-100" /> Booked (Male)</span>
+          <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-blue-500 bg-blue-100" /> Booked (Male)</span>
           <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-pink-500 bg-pink-100" /> Booked (Female)</span>
           <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-amber-500 bg-amber-100" /> Temporarily reserved</span>
           <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-slate-400 bg-slate-200" /> Blocked</span>
