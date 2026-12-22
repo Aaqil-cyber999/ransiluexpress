@@ -130,7 +130,7 @@ export function AdminDashboard({ profile }: { profile: UserProfile }) {
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Total bookings" value={d.total_bookings} sub={`Today: ${d.todays_bookings}`} icon={<Ticket className="h-4 w-4" />} tone="slate" />
-        <StatCard label="Today's bookings" value={d.todays_bookings} sub="Created since midnight (Colombo)" icon={<CalendarDays className="h-4 w-4" />} tone="blue" />
+        <StatCard label="Today's bookings" value={d.todays_bookings} sub="Confirmed since midnight (Colombo)" icon={<CalendarDays className="h-4 w-4" />} tone="blue" />
         <StatCard label="Upcoming journeys" value={d.upcoming_journeys} sub="Scheduled & boarding trips" icon={<CalendarClock className="h-4 w-4" />} tone="blue" />
         <StatCard label="Available seats" value={d.available_seats.toLocaleString()} sub="Across upcoming trips" icon={<Armchair className="h-4 w-4" />} tone="emerald" />
         <StatCard label="Occupied seats" value={d.occupied_seats.toLocaleString()} sub={`${d.held_seats} temporarily reserved`} icon={<Users className="h-4 w-4" />} tone="purple" />

@@ -180,7 +180,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
     let unpaid = 0;
     const now = Date.now();
     for (const b of corridorBookings) {
-      if (colomboYmd(b.created_at) === todayYmd) today += 1;
+      if (b.status === 'confirmed' && colomboYmd(b.created_at) === todayYmd) today += 1;
       if (b.status === 'confirmed' && b.trips && new Date(b.trips.departure_time).getTime() > now) upcoming += 1;
       if (b.status !== 'cancelled' && payState(b) === 'unpaid') unpaid += 1;
     }
@@ -470,7 +470,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
         <div className={mCard}>
           <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Today</p>
           <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{stats.today}</p>
-          <p className="text-[10px] text-[#022B3A]/60">new bookings</p>
+          <p className="text-[10px] text-[#022B3A]/60">confirmed bookings</p>
         </div>
         <div className={mCard}>
           <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Upcoming</p>
