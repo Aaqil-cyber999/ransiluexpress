@@ -36,15 +36,22 @@ export function OtpModal({
   previewCode = null,
   submitLabel = 'Verify OTP',
 }: OtpModalProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = Array.from({ length: LENGTH }, (_, i) => code[i] || '');
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const t = window.setTimeout(() => {
-      inputRefs.current[Math.min(code.length, LENGTH - 1)]?.focus();
+      cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      inputRefs.current[Math.min(code.length, LENGTH - 1)]?.focus({ preventScroll: true });
     }, 120);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      document.body.style.overflow = prevOverflow;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -121,11 +128,12 @@ export function OtpModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="otp-modal-title"
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#022B3A]/50 p-4 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[85] flex items-center justify-center overflow-y-auto bg-[#022B3A]/50 p-4 py-12 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xs rounded-3xl bg-white p-5 sm:p-6 shadow-2xl"
+        ref={cardRef}
+        className="my-auto w-full max-w-xs rounded-3xl bg-white p-5 sm:p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-2">
