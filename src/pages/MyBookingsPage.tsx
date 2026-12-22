@@ -12,6 +12,7 @@ import {
   verifyPhoneOtp,
 } from '../lib/otp';
 import { BusLoader } from '../components/BusLoader';
+import { OtpModal } from '../components/OtpModal';
 
 interface CustomerBookingRow {
   id: string;
@@ -64,6 +65,7 @@ export default function MyBookingsPage() {
   // Phone + OTP lookup state (reuses modular src/lib/otp.ts)
   const [phoneInput, setPhoneInput] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [otpSending, setOtpSending] = useState(false);
   const [otpVerifying, setOtpVerifying] = useState(false);
@@ -118,6 +120,7 @@ export default function MyBookingsPage() {
       return;
     }
     setOtpSent(true);
+    setOtpModalOpen(true);
     setOtpCode('');
     setOtpCooldown(OTP_RESEND_COOLDOWN_SECONDS);
     setOtpPreviewCode(res.isPreview && res.previewCode ? res.previewCode : null);
@@ -128,6 +131,7 @@ export default function MyBookingsPage() {
     setOtpVerifying(true);
     const res = await verifyPhoneOtp(phoneInput, otpCode);
     setOtpVerifying(false);
+    setOtpModalOpen(false);
     if (!res.ok) {
       setOtpError(res.error || 'Invalid OTP code.');
       return;
@@ -207,47 +211,35 @@ export default function MyBookingsPage() {
           </div>
 
           {otpSent && (
-            <div className="rounded-xl border border-[#BFDBF7] bg-[#E1E5F2]/40 p-3.5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#022B3A]">Enter 6-digit OTP code</span>
-                {otpPreviewCode && (
-                  <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
-                    Preview OTP: {otpPreviewCode}
-                  </span>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => {
-                    setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                    setOtpError(null);
-                  }}
-                  placeholder="••••••"
-                  className="h-10 min-w-0 flex-1 rounded-xl border border-[#BFDBF7] bg-white px-3 text-center font-mono text-base font-extrabold tracking-[0.35em] text-[#022B3A] focus:border-[#1F7A8C] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={otpVerifying || otpCode.length !== 6}
-                  onClick={handleVerifyAndLookup}
-                  className="h-10 shrink-0 rounded-xl bg-[#1F7A8C] px-4 text-xs font-bold text-white hover:bg-[#022B3A] disabled:opacity-45"
-                >
-                  {otpVerifying ? 'Checking…' : 'Verify & View'}
-                </button>
-              </div>
-              {otpPreviewCode && (
-                <p className="text-[10px] text-[#64748B]">
-                  SMS gateway not connected yet — use the preview OTP above to test.
-                </p>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => setOtpModalOpen(true)}
+              className="text-xs font-bold text-[#1F7A8C] hover:underline"
+            >
+              Enter 6-digit OTP code →
+            </button>
           )}
 
-          {otpError && <p className="text-xs font-semibold text-red-600">{otpError}</p>}
+          <OtpModal
+            open={otpModalOpen}
+            phone={phoneInput}
+            code={otpCode}
+            onChangeCode={(next) => {
+              setOtpCode(next);
+              setOtpError(null);
+            }}
+            onVerify={handleVerifyAndLookup}
+            onResend={handleSendOtp}
+            onClose={() => setOtpModalOpen(false)}
+            verifying={otpVerifying}
+            sending={otpSending}
+            cooldown={otpCooldown}
+            error={otpError}
+            previewCode={otpPreviewCode}
+            submitLabel="Verify & View"
+          />
+
+          {otpError && !otpModalOpen && <p className="text-xs font-semibold text-red-600">{otpError}</p>}
         </div>
       ) : (
         <div className="space-y-3">

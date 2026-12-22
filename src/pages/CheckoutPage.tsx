@@ -12,6 +12,7 @@ import {
 import { formatColomboDate, formatColomboTime, formatCountdown, formatLkr } from '../lib/format';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
+import { OtpModal } from '../components/OtpModal';
 import { useAuth } from '../context/AuthContext';
 import type { BookingDetails, RouteStop } from '../types/booking';
 
@@ -42,6 +43,7 @@ export default function CheckoutPage() {
 
   // Mobile OTP verification state (modular — ready for SMS gateway later)
   const [otpSent, setOtpSent] = useState(false);
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [otpVerifiedPhone, setOtpVerifiedPhone] = useState<string | null>(null);
   const [otpSending, setOtpSending] = useState(false);
@@ -218,6 +220,7 @@ export default function CheckoutPage() {
       return;
     }
     setOtpSent(true);
+    setOtpModalOpen(true);
     setOtpCode('');
     setOtpCooldown(OTP_RESEND_COOLDOWN_SECONDS);
     setOtpPreviewCode(res.isPreview && res.previewCode ? res.previewCode : null);
@@ -234,6 +237,7 @@ export default function CheckoutPage() {
     }
     setOtpVerifiedPhone(normalizedPhone);
     setOtpSent(false);
+    setOtpModalOpen(false);
     setOtpPreviewCode(null);
     setError(null);
   };
@@ -550,48 +554,34 @@ export default function CheckoutPage() {
                   </div>
 
                   {otpSent && !isPhoneVerified && (
-                    <div className="mt-2.5 rounded-2xl border border-[#2c3e50]/15 bg-white/75 p-3.5 backdrop-blur-md space-y-2.5 animate-fade-in">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2c3e50]">
-                          <Smartphone className="h-3.5 w-3.5 text-[#1e3a5f]" />
-                          Enter 6-digit OTP code
-                        </span>
-                        {otpPreviewCode && (
-                          <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
-                            Preview OTP: {otpPreviewCode}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          maxLength={6}
-                          value={otpCode}
-                          onChange={(e) => {
-                            setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                            setOtpError(null);
-                          }}
-                          placeholder="••••••"
-                          className="h-10 min-w-0 flex-1 rounded-xl border border-[#cbd5e1] bg-white px-3 text-center font-mono text-base font-extrabold tracking-[0.35em] text-[#2c3e50] focus:border-[#2c3e50] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          disabled={otpVerifying || otpCode.length !== 6}
-                          onClick={handleVerifyOtp}
-                          className="h-10 shrink-0 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45"
-                        >
-                          {otpVerifying ? 'Checking…' : 'Verify'}
-                        </button>
-                      </div>
-                      {otpPreviewCode && (
-                        <p className="text-[10px] font-medium text-[#64748b]">
-                          SMS gateway not connected yet — using preview OTP above so you can test the flow. Set <code className="font-mono">VITE_SMS_OTP_MODE=edge_function</code> once your SMS service is live.
-                        </p>
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setOtpModalOpen(true)}
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#1e3a5f] hover:underline"
+                    >
+                      <Smartphone className="h-3.5 w-3.5" />
+                      Enter 6-digit OTP code →
+                    </button>
                   )}
+
+                  <OtpModal
+                    open={otpModalOpen && !isPhoneVerified}
+                    phone={customerPhone}
+                    code={otpCode}
+                    onChangeCode={(next) => {
+                      setOtpCode(next);
+                      setOtpError(null);
+                    }}
+                    onVerify={handleVerifyOtp}
+                    onResend={handleSendOtp}
+                    onClose={() => setOtpModalOpen(false)}
+                    verifying={otpVerifying}
+                    sending={otpSending}
+                    cooldown={otpCooldown}
+                    error={otpError}
+                    previewCode={otpPreviewCode}
+                    submitLabel="Verify Mobile"
+                  />
 
                   {otpError && !isPhoneVerified && (
                     <p className="mt-1.5 text-[11px] font-semibold text-red-600">{otpError}</p>
