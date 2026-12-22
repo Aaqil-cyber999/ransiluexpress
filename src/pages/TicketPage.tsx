@@ -134,8 +134,8 @@ export default function TicketPage() {
         )
       );
 
-      const canvas = await html2canvas(clone, {
-        scale: 1, // Exact preview size (446px = 4.65in)
+      const ticketCanvas = await html2canvas(clone, {
+        scale: 2, // Crisp 2x rendering of exact 4.65in ticket
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
@@ -143,8 +143,35 @@ export default function TicketPage() {
         windowWidth: 1024,
       });
 
+      // Place the exact 4.65in ticket cleanly centered near the top of a white A4 sheet
+      // (8.27 x 11.69 in at 192 DPI = 1588 x 2246 px) so viewers/printers never stretch or overflow it.
+      const A4_W = 1588;
+      const A4_H = 2246;
+      const a4Canvas = document.createElement('canvas');
+      a4Canvas.width = A4_W;
+      a4Canvas.height = A4_H;
+      const ctx = a4Canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas not supported');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, A4_W, A4_H);
+
+      // Keep exact 4.65in width (892px at 192 DPI), scaling down only if an unusually tall multi-seat ticket exceeds A4 height
+      const targetTicketW = Math.round(4.65 * 192);
+      const rawRatio = ticketCanvas.height / ticketCanvas.width;
+      const maxTicketH = A4_H - 160;
+      let drawW = targetTicketW;
+      let drawH = Math.round(drawW * rawRatio);
+      if (drawH > maxTicketH) {
+        drawH = maxTicketH;
+        drawW = Math.round(drawH / rawRatio);
+      }
+      const drawX = Math.round((A4_W - drawW) / 2);
+      const drawY = 80;
+
+      ctx.drawImage(ticketCanvas, drawX, drawY, drawW, drawH);
+
       const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.94)
+        a4Canvas.toBlob(resolve, 'image/jpeg', 0.94)
       );
       if (!blob) throw new Error('Unable to generate JPG');
       return blob;
