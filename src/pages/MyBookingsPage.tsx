@@ -66,6 +66,7 @@ export default function MyBookingsPage() {
   const [phoneInput, setPhoneInput] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpModalOpen, setOtpModalOpen] = useState(false);
+  const [otpVerifiedAnim, setOtpVerifiedAnim] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [otpSending, setOtpSending] = useState(false);
   const [otpVerifying, setOtpVerifying] = useState(false);
@@ -131,7 +132,11 @@ export default function MyBookingsPage() {
     setOtpVerifying(true);
     const res = await verifyPhoneOtp(phoneInput, otpCode);
     setOtpVerifying(false);
-    setOtpModalOpen(false);
+    setOtpVerifiedAnim(true);
+    window.setTimeout(() => {
+      setOtpModalOpen(false);
+      setOtpVerifiedAnim(false);
+    }, 950);
     if (!res.ok) {
       setOtpError(res.error || 'Invalid OTP code.');
       return;
@@ -230,8 +235,12 @@ export default function MyBookingsPage() {
             }}
             onVerify={handleVerifyAndLookup}
             onResend={handleSendOtp}
-            onClose={() => setOtpModalOpen(false)}
+            onClose={() => {
+              setOtpModalOpen(false);
+              setOtpVerifiedAnim(false);
+            }}
             verifying={otpVerifying}
+            verified={otpVerifiedAnim}
             sending={otpSending}
             cooldown={otpCooldown}
             error={otpError}

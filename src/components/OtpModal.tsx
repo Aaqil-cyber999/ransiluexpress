@@ -10,6 +10,7 @@ interface OtpModalProps {
   onResend: () => void;
   onClose: () => void;
   verifying?: boolean;
+  verified?: boolean;
   sending?: boolean;
   cooldown?: number;
   error?: string | null;
@@ -28,6 +29,7 @@ export function OtpModal({
   onResend,
   onClose,
   verifying = false,
+  verified = false,
   sending = false,
   cooldown = 0,
   error = null,
@@ -137,6 +139,38 @@ export function OtpModal({
           </button>
         </div>
 
+        {verified ? (
+          <div className="flex flex-col items-center py-6 text-center animate-fade-in">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 ring-4 ring-emerald-50 animate-bounce">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-9 w-9"
+              >
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
+            <h3 className="mt-4 font-display text-lg font-extrabold text-emerald-700">
+              Verified!
+            </h3>
+            <p className="mt-1 text-xs font-medium text-slate-500">
+              {phone} confirmed successfully.
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-bold text-white shadow-sm"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Verified</span>
+            </button>
+          </div>
+        ) : (
+        <>
         {previewCode && (
           <div className="mt-3.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-center">
             <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
@@ -208,6 +242,8 @@ export function OtpModal({
             </button>
           </div>
         </form>
+        </>
+        )}
       </div>
     </div>
   );

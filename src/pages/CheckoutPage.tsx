@@ -44,6 +44,7 @@ export default function CheckoutPage() {
   // Mobile OTP verification state (modular — ready for SMS gateway later)
   const [otpSent, setOtpSent] = useState(false);
   const [otpModalOpen, setOtpModalOpen] = useState(false);
+  const [otpVerifiedAnim, setOtpVerifiedAnim] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [otpVerifiedPhone, setOtpVerifiedPhone] = useState<string | null>(null);
   const [otpSending, setOtpSending] = useState(false);
@@ -237,9 +238,13 @@ export default function CheckoutPage() {
     }
     setOtpVerifiedPhone(normalizedPhone);
     setOtpSent(false);
-    setOtpModalOpen(false);
+    setOtpVerifiedAnim(true);
     setOtpPreviewCode(null);
     setError(null);
+    window.setTimeout(() => {
+      setOtpModalOpen(false);
+      setOtpVerifiedAnim(false);
+    }, 950);
   };
 
   const handleConfirmBooking = async (e: React.FormEvent) => {
@@ -565,7 +570,7 @@ export default function CheckoutPage() {
                   )}
 
                   <OtpModal
-                    open={otpModalOpen && !isPhoneVerified}
+                    open={otpModalOpen && (!isPhoneVerified || otpVerifiedAnim)}
                     phone={customerPhone}
                     code={otpCode}
                     onChangeCode={(next) => {
@@ -574,8 +579,12 @@ export default function CheckoutPage() {
                     }}
                     onVerify={handleVerifyOtp}
                     onResend={handleSendOtp}
-                    onClose={() => setOtpModalOpen(false)}
+                    onClose={() => {
+                      setOtpModalOpen(false);
+                      setOtpVerifiedAnim(false);
+                    }}
                     verifying={otpVerifying}
+                    verified={otpVerifiedAnim}
                     sending={otpSending}
                     cooldown={otpCooldown}
                     error={otpError}
