@@ -4,7 +4,7 @@ import { Bus } from 'lucide-react';
 const PRELOAD_IMAGES = [
   'https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/hero/user-highway-bus-hd.jpg',
   'https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/fleet/ransilu-coach.jpg',
-  `${import.meta.env.BASE_URL}images/hero-bus.jpg`,
+  `${import.meta.env.BASE_URL}images/hero-bus.webp`,
 ];
 
 export function AppSplashLoader() {

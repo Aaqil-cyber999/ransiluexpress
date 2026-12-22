@@ -44,7 +44,7 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
         {/* Popped-Forward Layered Bus Thumbnail */}
         <div className="relative z-20 hidden md:block h-24 w-36 shrink-0 -ml-1 overflow-hidden rounded-xl border-2 border-white/90 bg-[#F1F5F9] shadow-[0_12px_28px_rgba(15,23,42,0.28)] transition-transform duration-200 group-hover:scale-105 group-hover:-translate-y-0.5">
           <img
-            src={trip.bus_image_url || `${import.meta.env.BASE_URL}images/hero-bus.jpg`}
+            src={trip.bus_image_url || `${import.meta.env.BASE_URL}images/hero-bus.webp`}
             alt={`${trip.bus_name} (${trip.bus_type})`}
             loading="lazy"
             width={144}

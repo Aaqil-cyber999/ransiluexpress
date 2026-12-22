@@ -512,7 +512,7 @@ export default function TripBookingPage() {
       {/* Subtle blurred coach backdrop for immersive depth */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <img
-          src={trip.bus_image_url || `${import.meta.env.BASE_URL}images/hero-bus.jpg`}
+          src={trip.bus_image_url || `${import.meta.env.BASE_URL}images/hero-bus.webp`}
           alt=""
           aria-hidden="true"
           className="h-full w-full object-cover opacity-20 blur-2xl scale-110"
@@ -557,7 +557,7 @@ export default function TripBookingPage() {
             <div className="flex items-center gap-4 min-w-0">
               <div className="hidden sm:block h-16 w-24 shrink-0 overflow-hidden rounded-2xl border border-white/25 bg-white/10 shadow-md">
                 <img
-                  src={trip.bus_image_url || `${import.meta.env.BASE_URL}images/hero-bus.jpg`}
+                  src={trip.bus_image_url || `${import.meta.env.BASE_URL}images/hero-bus.webp`}
                   alt={trip.bus_name}
                   className="h-full w-full object-cover"
                 />

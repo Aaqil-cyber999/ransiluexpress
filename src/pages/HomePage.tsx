@@ -218,7 +218,14 @@ export default function HomePage() {
         <img
           src="https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/hero/user-highway-bus-hd.jpg"
           onError={(e) => {
-            e.currentTarget.src = `${import.meta.env.BASE_URL}images/hero-bus.jpg`;
+            const img = e.currentTarget;
+            if (!img.dataset.fallback) {
+              img.dataset.fallback = 'webp';
+              img.src = `${import.meta.env.BASE_URL}images/hero-bus.webp`;
+            } else if (img.dataset.fallback === 'webp') {
+              img.dataset.fallback = 'jpg';
+              img.src = `${import.meta.env.BASE_URL}images/hero-bus.jpg`;
+            }
           }}
           alt="Ransilu Express coach on a sunlit Sri Lankan highway"
           width={2560}
