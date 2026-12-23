@@ -1,3 +1,4 @@
+import { sendBookingEmail } from '../_shared/brevo.ts';
 import { corsHeaders, getAdminClient, jsonResponse } from '../_shared/cors.ts';
 
 async function verifyHmacSha256(payload: string, signatureHex: string, secret: string): Promise<boolean> {
@@ -74,7 +75,17 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: error.message }, 400);
     }
 
-    return jsonResponse({ success: true, verification: data }, 200);
+    // Only send confirmation & e-ticket email after payment is verified.
+    let emailStatus: unknown = { skipped: true, reason: 'payment_not_verified' };
+    if (String(status).toLowerCase() === 'verified') {
+      try {
+        emailStatus = await sendBookingEmail(String(bookingId), 'booking_confirmation');
+      } catch (emailErr) {
+        emailStatus = { sent: false, reason: emailErr instanceof Error ? emailErr.message : 'Email send failed' };
+      }
+    }
+
+    return jsonResponse({ success: true, verification: data, email: emailStatus }, 200);
   } catch (err) {
     return jsonResponse({ error: err instanceof Error ? err.message : 'Unexpected server error' }, 500);
   }

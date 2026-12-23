@@ -1,3 +1,4 @@
+import { sendBookingEmail } from '../_shared/brevo.ts';
 import { corsHeaders, getAdminClient, getOptionalUserId, jsonResponse } from '../_shared/cors.ts';
 
 Deno.serve(async (req) => {
@@ -43,7 +44,16 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: error.message }, 400);
     }
 
-    return jsonResponse({ success: true, result: data }, 200);
+    let emailStatus: unknown = { skipped: true };
+    try {
+      emailStatus = await sendBookingEmail(String(bookingId), 'booking_cancellation', {
+        reason: String(reason || 'Cancelled'),
+      });
+    } catch (emailErr) {
+      emailStatus = { sent: false, reason: emailErr instanceof Error ? emailErr.message : 'Email send failed' };
+    }
+
+    return jsonResponse({ success: true, result: data, email: emailStatus }, 200);
   } catch (err) {
     return jsonResponse({ error: err instanceof Error ? err.message : 'Unexpected server error' }, 500);
   }
