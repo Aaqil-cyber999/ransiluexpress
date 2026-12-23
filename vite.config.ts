@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  base: '/ransiluexpress/',
+  base: process.env.GITHUB_ACTIONS === 'true' ? '/ransiluexpress/' : '/',
   plugins: [react(), tailwindcss()],
   build: {
     target: 'es2020',
