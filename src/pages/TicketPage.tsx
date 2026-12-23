@@ -25,7 +25,6 @@ import {
   formatLkr,
 } from '../lib/format';
 import { ticketVerifyUrl } from '../lib/qr';
-import { buildSlimTicketJpgBlob } from '../lib/slimTicket';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { QrCode } from '../components/QrCode';
@@ -87,19 +86,19 @@ export default function TicketPage() {
   const captureTicketJpgBlob = async (): Promise<Blob> => {
     const node = ticketRef.current;
     if (!node) {
-      return buildSlimTicketJpgBlob(booking!);
+      throw new Error('Ticket preview is not ready yet.');
     }
 
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       await document.fonts.ready;
     }
 
-    const TARGET_W = 446; // Exact 4.65in at 96 DPI (matches preview & print width)
+    const PRINT_W = 446; // Exact 4.65in at 96 DPI (identical to @media print width)
     const wrapper = document.createElement('div');
     wrapper.style.position = 'fixed';
     wrapper.style.left = '-99999px';
     wrapper.style.top = '0';
-    wrapper.style.width = `${TARGET_W}px`;
+    wrapper.style.width = `${PRINT_W}px`;
     wrapper.style.padding = '0';
     wrapper.style.margin = '0';
     wrapper.style.background = '#ffffff';
@@ -107,10 +106,12 @@ export default function TicketPage() {
     wrapper.style.pointerEvents = 'none';
 
     const clone = node.cloneNode(true) as HTMLDivElement;
-    clone.style.width = `${TARGET_W}px`;
-    clone.style.maxWidth = `${TARGET_W}px`;
-    clone.style.minWidth = `${TARGET_W}px`;
+    clone.style.width = `${PRINT_W}px`;
+    clone.style.maxWidth = `${PRINT_W}px`;
+    clone.style.minWidth = `${PRINT_W}px`;
     clone.style.margin = '0';
+    clone.style.border = '1px solid #cbd5e1';
+    clone.style.borderRadius = '24px';
     clone.style.boxShadow = 'none';
     clone.style.transform = 'none';
     clone.style.animation = 'none';
@@ -134,46 +135,19 @@ export default function TicketPage() {
         )
       );
 
-      const ticketCanvas = await html2canvas(clone, {
-        scale: 2, // Crisp 2x rendering of exact 4.65in ticket
+      const canvas = await html2canvas(clone, {
+        scale: 2, // Crisp 2x export of the exact 4.65in print preview ticket only
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
-        width: TARGET_W,
-        windowWidth: 1024,
+        width: PRINT_W,
+        windowWidth: PRINT_W,
       });
 
-      // Place the exact 4.65in ticket cleanly centered near the top of a white A4 sheet
-      // (8.27 x 11.69 in at 192 DPI = 1588 x 2246 px) so viewers/printers never stretch or overflow it.
-      const A4_W = 1588;
-      const A4_H = 2246;
-      const a4Canvas = document.createElement('canvas');
-      a4Canvas.width = A4_W;
-      a4Canvas.height = A4_H;
-      const ctx = a4Canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas not supported');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, A4_W, A4_H);
-
-      // Keep exact 4.65in width (892px at 192 DPI), scaling down only if an unusually tall multi-seat ticket exceeds A4 height
-      const targetTicketW = Math.round(4.65 * 192);
-      const rawRatio = ticketCanvas.height / ticketCanvas.width;
-      const maxTicketH = A4_H - 160;
-      let drawW = targetTicketW;
-      let drawH = Math.round(drawW * rawRatio);
-      if (drawH > maxTicketH) {
-        drawH = maxTicketH;
-        drawW = Math.round(drawH / rawRatio);
-      }
-      const drawX = Math.round((A4_W - drawW) / 2);
-      const drawY = 80;
-
-      ctx.drawImage(ticketCanvas, drawX, drawY, drawW, drawH);
-
       const blob = await new Promise<Blob | null>((resolve) =>
-        a4Canvas.toBlob(resolve, 'image/jpeg', 0.94)
+        canvas.toBlob(resolve, 'image/jpeg', 0.95)
       );
-      if (!blob) throw new Error('Unable to generate JPG');
+      if (!blob) throw new Error('Unable to generate ticket JPG');
       return blob;
     } finally {
       wrapper.remove();
@@ -184,12 +158,7 @@ export default function TicketPage() {
     if (!booking || downloading) return;
     setDownloading(true);
     try {
-      let blob: Blob;
-      try {
-        blob = await captureTicketJpgBlob();
-      } catch {
-        blob = await buildSlimTicketJpgBlob(booking);
-      }
+      const blob = await captureTicketJpgBlob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -209,12 +178,7 @@ export default function TicketPage() {
     if (!booking || sharing) return;
     setSharing(true);
     try {
-      let blob: Blob;
-      try {
-        blob = await captureTicketJpgBlob();
-      } catch {
-        blob = await buildSlimTicketJpgBlob(booking);
-      }
+      const blob = await captureTicketJpgBlob();
       const fileName = `Ransilu-eTicket-${booking.booking_ref}.jpg`;
       const file = new File([blob], fileName, { type: 'image/jpeg' });
 
