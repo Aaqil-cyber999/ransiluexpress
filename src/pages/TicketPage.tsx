@@ -41,7 +41,6 @@ export default function TicketPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
-  const [downloading, setDownloading] = useState(false);
   const [sharing, setSharing] = useState(false);
   const ticketRef = useRef<HTMLDivElement | null>(null);
 
@@ -159,24 +158,17 @@ export default function TicketPage() {
     }
   };
 
-  const handleDownload = async () => {
-    if (!booking || downloading) return;
-    setDownloading(true);
-    try {
-      const blob = await captureTicketJpgBlob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Ransilu-eTicket-${booking.booking_ref}.jpg`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-    } catch {
-      window.alert('Could not download the ticket. Please try again.');
-    } finally {
-      setDownloading(false);
-    }
+  const handleDownload = () => {
+    if (!booking) return;
+    const prevTitle = document.title;
+    document.title = `Ransilu-eTicket-${booking.booking_ref}`;
+    const restore = () => {
+      document.title = prevTitle;
+      window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    window.print();
+    window.setTimeout(restore, 1500);
   };
 
   const handleShare = async () => {
@@ -284,12 +276,11 @@ export default function TicketPage() {
         <div className="flex flex-wrap items-center justify-start sm:justify-end gap-1.5 sm:gap-2">
         <button
           type="button"
-          disabled={downloading}
           onClick={handleDownload}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-xs font-bold text-[#FDE68A] shadow-sm transition-all hover:bg-[#1E3A5F] active:scale-95 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-xs font-bold text-[#FDE68A] shadow-sm transition-all hover:bg-[#1E3A5F] active:scale-95"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>{downloading ? 'Preparing…' : 'Download Ticket'}</span>
+          <span>Download Ticket</span>
         </button>
         <button
           type="button"

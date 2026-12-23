@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ransilu-express-v6';
+const CACHE_NAME = 'ransilu-express-v7';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
