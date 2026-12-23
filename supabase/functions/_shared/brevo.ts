@@ -63,7 +63,7 @@ async function loadBookingEmailContext(bookingId: string): Promise<BookingEmailC
   const [{ data: trip }, { data: seats }, { data: payment }] = await Promise.all([
     admin
       .from('trips')
-      .select('departure_date, departure_time, route:routes(origin, destination)')
+      .select('departure_time, route:routes(origin, destination)')
       .eq('id', booking.trip_id)
       .maybeSingle(),
     admin
@@ -87,6 +87,26 @@ async function loadBookingEmailContext(bookingId: string): Promise<BookingEmailC
       ? `${routeObj.origin} → ${routeObj.destination}`
       : 'Ransilu Express Intercity';
 
+  let departureDate = '';
+  let departureTime = '';
+  if (trip?.departure_time) {
+    const dt = new Date(String(trip.departure_time));
+    if (!Number.isNaN(dt.getTime())) {
+      departureDate = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Colombo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(dt);
+      departureTime = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Colombo',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }).format(dt);
+    }
+  }
+
   const seatNumbers = Array.from(
     new Set(
       (seats ?? [])
@@ -106,8 +126,8 @@ async function loadBookingEmailContext(bookingId: string): Promise<BookingEmailC
     status: String(booking.status || ''),
     seatNumbers,
     routeLabel,
-    departureDate: String(trip?.departure_date || ''),
-    departureTime: String(trip?.departure_time || '').slice(0, 5),
+    departureDate,
+    departureTime,
     verifiedPaymentTxId: payment?.provider_tx_id ?? null,
     verifiedPaymentAmountLkr: payment?.amount_lkr != null ? Number(payment.amount_lkr) : null,
   };
