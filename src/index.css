@@ -681,6 +681,7 @@ html.dark .hover\:bg-blue-50:hover {
     padding-bottom: 0 !important;
   }
   .ticket-print-card {
+    border: 1px solid #cbd5e1 !important;
     box-shadow: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;

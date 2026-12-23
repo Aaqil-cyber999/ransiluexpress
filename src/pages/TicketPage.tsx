@@ -356,7 +356,7 @@ export default function TicketPage() {
 
       <div
         ref={ticketRef}
-        className="ticket-print-card relative mx-auto mt-3 w-full max-w-[4.65in] overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)] animate-fade-in print:w-[4.65in] print:max-w-[4.65in]"
+        className="ticket-print-card relative mx-auto mt-3 w-full max-w-[4.65in] overflow-hidden rounded-3xl border border-slate-300/90 liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)] animate-fade-in print:w-[4.65in] print:max-w-[4.65in] print:border print:border-slate-300"
       >
         {/* Top Midnight Sapphire Stub */}
         <div className="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] px-5 py-5 text-white sm:px-7 sm:py-6 [print-color-adjust:exact]">

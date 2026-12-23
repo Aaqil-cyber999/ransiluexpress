@@ -97,7 +97,7 @@ export default function VerifyTicketPage() {
           <span>Back to Home</span>
         </Link>
       </div>
-      <div className="relative overflow-hidden rounded-3xl liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)]">
+      <div className="relative overflow-hidden rounded-3xl border border-slate-300/90 liquid-glass shadow-[0_24px_60px_rgba(44,62,80,0.18)]">
         {/* Dark stub */}
         <div className="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a5f] to-[#0f2942] px-5 py-5 text-white">
           <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-sky-400/20 blur-3xl" />
