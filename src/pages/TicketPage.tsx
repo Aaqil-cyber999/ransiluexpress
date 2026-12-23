@@ -119,6 +119,11 @@ export default function TicketPage() {
     (clone.style as unknown as Record<string, string>).webkitBackdropFilter = 'none';
     clone.style.backgroundColor = '#ffffff';
     clone.style.opacity = '1';
+    // Hide decorative blur-3xl glows that html2canvas renders poorly compared to print preview
+    clone.querySelectorAll('.blur-3xl').forEach((el) => {
+      (el as HTMLElement).style.display = 'none';
+    });
+
     wrapper.appendChild(clone);
     document.body.appendChild(wrapper);
 
@@ -141,7 +146,7 @@ export default function TicketPage() {
         logging: false,
         backgroundColor: '#ffffff',
         width: PRINT_W,
-        windowWidth: PRINT_W,
+        windowWidth: 1024, // Keep desktop sm: layout identical to Print Preview
       });
 
       const blob = await new Promise<Blob | null>((resolve) =>
