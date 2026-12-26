@@ -19,6 +19,7 @@ import { tripStatusMeta } from '../admin/adminUtils';
 import { AdminSeatMap, type AdminSeatInfo } from '../admin/AdminSeatMap';
 import type { BusLayoutConfig } from '../types/booking';
 import { MBadge, MEmpty, MError, MRefresh, MSkeleton, Sheet, mCard } from './OwnerUi';
+import { normalizeDays, type DayKey } from '../lib/operatingDays';
 
 type OwnerTab = 'home' | 'bookings' | 'trips' | 'more' | 'buses' | 'charges';
 
@@ -43,6 +44,7 @@ interface HomeTrip {
     total_seats: number;
     bus_type: string | null;
     amenities: string[] | null;
+    operating_days?: string[] | null;
     layout_config: BusLayoutConfig | null;
   } | null;
 }
@@ -177,7 +179,7 @@ export function OwnerHome({
       supabase
         .from('trips')
         .select(
-          'id, departure_time, arrival_time, price_lkr, service_fee_lkr, hold_duration_seconds, status, blocked_seats, routes(origin, destination, distance_km, estimated_duration_mins), buses(name, registration_number, total_seats, bus_type, amenities, layout_config)'
+          'id, departure_time, arrival_time, price_lkr, service_fee_lkr, hold_duration_seconds, status, blocked_seats, routes(origin, destination, distance_km, estimated_duration_mins), buses(name, registration_number, total_seats, bus_type, amenities, operating_days, layout_config)'
         )
         .gte('departure_time', startOfTodayColombo)
         .neq('status', 'cancelled')
@@ -195,7 +197,18 @@ export function OwnerHome({
 
     if (tripRes.error) setError(tripRes.error.message);
     else {
-      const rows = (tripRes.data || []) as unknown as HomeTrip[];
+      const allRows = (tripRes.data || []) as unknown as HomeTrip[];
+      const rows = allRows.filter((t) => {
+        const days = normalizeDays(t.buses?.operating_days);
+        const weekday = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Colombo',
+          weekday: 'short',
+        })
+          .format(new Date(t.departure_time))
+          .toLowerCase()
+          .slice(0, 3) as DayKey;
+        return days.includes(weekday);
+      });
       setTrips(rows);
       const ids = rows.map((t) => t.id);
       if (ids.length > 0) {
