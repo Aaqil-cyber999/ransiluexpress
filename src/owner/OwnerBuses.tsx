@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Bus, ChevronDown, ChevronUp, Power, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bus, ChevronDown, ChevronUp, Pencil, Power, SlidersHorizontal } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { UserProfile } from '../types/booking';
 import {
@@ -11,6 +11,7 @@ import {
   type DayKey,
 } from '../lib/operatingDays';
 import { MBadge, MEmpty, MError, MNotice, MRefresh, MSkeleton, mCard } from './OwnerUi';
+import { OwnerBusEditSheet } from './OwnerBusEditSheet';
 
 interface OwnerBus {
   id: string;
@@ -33,6 +34,7 @@ export function OwnerBuses({ profile, onBack }: { profile: UserProfile; onBack: 
   void profile;
   const [buses, setBuses] = useState<OwnerBus[]>([]);
   const [routes, setRoutes] = useState<OwnerRouteRow[]>([]);
+  const [editingBus, setEditingBus] = useState<OwnerBus | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(true);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -286,13 +288,22 @@ export function OwnerBuses({ profile, onBack }: { profile: UserProfile; onBack: 
 
                 <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
                   <span className="truncate">Runs: {daySummary(days)}</span>
-                  <button
-                    type="button"
-                    onClick={() => toggleActive(bus)}
-                    className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#0B1F3A] hover:underline"
-                  >
-                    <Power className="h-3 w-3" /> {bus.is_active ? 'Turn bus off' : 'Turn bus on'}
-                  </button>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setEditingBus(bus)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1F7A8C] hover:underline"
+                    >
+                      <Pencil className="h-3 w-3" /> Edit Details &amp; Times
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleActive(bus)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B1F3A] hover:underline"
+                    >
+                      <Power className="h-3 w-3" /> {bus.is_active ? 'Turn bus off' : 'Turn bus on'}
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -444,6 +455,12 @@ export function OwnerBuses({ profile, onBack }: { profile: UserProfile; onBack: 
           </div>
         )}
       </section>
+
+      <OwnerBusEditSheet
+        bus={editingBus}
+        onClose={() => setEditingBus(null)}
+        onSaved={() => load(true)}
+      />
     </div>
   );
 }
