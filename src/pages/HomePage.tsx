@@ -44,7 +44,7 @@ export default function HomePage() {
   const [searched, setSearched] = useState(false);
   const [showingDefaultNext, setShowingDefaultNext] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [limit, setLimit] = useState(12);
+  const [limit, setLimit] = useState(4);
   const [swapped, setSwapped] = useState(false);
   const [usingCache, setUsingCache] = useState(false);
 
@@ -113,7 +113,7 @@ export default function HomePage() {
     searchOrigin: string,
     searchDest: string,
     searchDate: string,
-    searchLimit = 12
+    searchLimit = 4
   ) => {
     if (!isSupabaseConfigured) return;
     if (searchOrigin && searchDest && searchOrigin.toLowerCase() === searchDest.toLowerCase()) {
