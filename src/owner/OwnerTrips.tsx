@@ -25,6 +25,7 @@ import {
   mSelect,
 } from './OwnerUi';
 import { RouteSwitcher, corridorForRoute, corridorTitle, type CorridorId } from './OwnerRoute';
+import { normalizeDays, type DayKey } from '../lib/operatingDays';
 
 type TripWithBus = AdminTrip & {
   buses?: {
@@ -32,6 +33,7 @@ type TripWithBus = AdminTrip & {
     registration_number: string;
     total_seats: number;
     bus_type?: string;
+    operating_days?: string[] | null;
     layout_config?: BusLayoutConfig | null;
   } | null;
 };
@@ -78,6 +80,18 @@ function colomboDay(iso: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 }
 
+function isBusRunningOnTripDay(trip: TripWithBus): boolean {
+  const days = normalizeDays(trip.buses?.operating_days);
+  const weekday = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Colombo',
+    weekday: 'short',
+  })
+    .format(new Date(trip.departure_time))
+    .toLowerCase()
+    .slice(0, 3) as DayKey;
+  return days.includes(weekday);
+}
+
 export function OwnerTrips({ profile }: { profile: { role?: string } }) {
   void profile;
   const [trips, setTrips] = useState<TripWithBus[]>([]);
@@ -109,7 +123,7 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
     const { data, error: dbError } = await supabase
       .from('trips')
       .select(
-        'id, route_id, bus_id, departure_time, arrival_time, price_lkr, service_fee_lkr, hold_duration_seconds, status, blocked_seats, routes(origin, destination), buses(name, registration_number, total_seats, bus_type, layout_config)'
+        'id, route_id, bus_id, departure_time, arrival_time, price_lkr, service_fee_lkr, hold_duration_seconds, status, blocked_seats, routes(origin, destination), buses(name, registration_number, total_seats, bus_type, operating_days, layout_config)'
       )
       .order('departure_time', { ascending: true })
       .limit(80);
@@ -157,13 +171,12 @@ export function OwnerTrips({ profile }: { profile: { role?: string } }) {
     };
   }, [load]);
 
-  const corridorTrips = useMemo(
-    () =>
-      corridor
-        ? trips.filter((t) => corridorForRoute(t.routes?.origin, t.routes?.destination) === corridor)
-        : trips,
-    [trips, corridor]
-  );
+  const corridorTrips = useMemo(() => {
+    const activeDayTrips = trips.filter(isBusRunningOnTripDay);
+    return corridor
+      ? activeDayTrips.filter((t) => corridorForRoute(t.routes?.origin, t.routes?.destination) === corridor)
+      : activeDayTrips;
+  }, [trips, corridor]);
 
   const counts = useMemo(() => {
     const today = colomboDay(new Date().toISOString());
