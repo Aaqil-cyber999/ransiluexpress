@@ -126,22 +126,21 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
             <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717]">
               {formatLkr(trip.price_lkr)}
             </p>
-            <div className="mt-1 flex items-center gap-1.5 md:justify-end">
+            <div className="mt-1.5 flex items-center gap-1.5 md:justify-end">
               {soldOut ? (
-                <span className="inline-flex items-center rounded-xl border border-red-700 bg-red-600 px-3.5 py-1.5 text-sm sm:text-base font-extrabold uppercase tracking-wider text-white shadow-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-red-700 bg-red-600 px-4 py-1.5 text-sm sm:text-base font-extrabold uppercase tracking-wider text-white shadow-md ring-2 ring-red-200">
                   {t('sold_out')}
+                </span>
+              ) : lowSeats ? (
+                <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-amber-600 bg-amber-400 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold uppercase tracking-wide text-amber-950 shadow-sm ring-2 ring-amber-200">
+                  <span className="h-2 w-2 rounded-full bg-amber-900 animate-pulse" />
+                  {t('only_left_prefix')} {trip.available_seats} {t('left_suffix')}
                 </span>
               ) : (
                 <>
                   <Users className="h-3.5 w-3.5 text-[#737373]" />
-                  <span
-                    className={`text-xs font-semibold ${
-                      lowSeats ? 'text-amber-700' : 'text-emerald-700'
-                    }`}
-                  >
-                    {lowSeats
-                      ? `${t('only_left_prefix')} ${trip.available_seats} ${t('left_suffix')}`
-                      : `${trip.available_seats} / ${trip.total_seats} ${t('seats_left_suffix')}`}
+                  <span className="text-xs font-semibold text-emerald-700">
+                    {trip.available_seats} / {trip.total_seats} {t('seats_left_suffix')}
                   </span>
                 </>
               )}
