@@ -92,7 +92,7 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
         stateLabel = 'Selected Male';
         badge = <span className="text-[11px] font-bold leading-none">♂</span>;
       } else {
-        styleClass = 'bg-[#2c3e50] border-[#2c3e50] text-[#ecf0f1] ring-2 ring-[#2c3e50]/25 font-semibold';
+        styleClass = 'bg-[#4A6B82] border-[#3B586D] text-white ring-2 ring-[#4A6B82]/30 font-semibold';
         stateLabel = 'Selected (Assign gender)';
         badge = <UserCheck className="h-3 w-3" />;
       }
@@ -173,7 +173,7 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
           </div>
         )}
         <div className="flex items-center gap-1.5">
-          <span className="h-4 w-4 rounded border border-[#2c3e50] bg-[#2c3e50]" />
+          <span className="h-4 w-4 rounded border border-[#3B586D] bg-[#4A6B82]" />
           <span className="text-[#525252]">Selected</span>
         </div>
         <div className="flex items-center gap-1.5">
