@@ -41,6 +41,7 @@ export default function TicketPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [sharing, setSharing] = useState(false);
   const ticketRef = useRef<HTMLDivElement | null>(null);
 
@@ -93,16 +94,18 @@ export default function TicketPage() {
     }
 
     const PRINT_W = 446; // Exact 4.65in at 96 DPI (identical to @media print width)
+    const PAD = 16; // Small white margin so the 1px rounded border is never clipped
     const wrapper = document.createElement('div');
     wrapper.style.position = 'fixed';
     wrapper.style.left = '-99999px';
     wrapper.style.top = '0';
-    wrapper.style.width = `${PRINT_W}px`;
-    wrapper.style.padding = '0';
+    wrapper.style.width = `${PRINT_W + PAD * 2}px`;
+    wrapper.style.padding = `${PAD}px`;
     wrapper.style.margin = '0';
     wrapper.style.background = '#ffffff';
     wrapper.style.zIndex = '-1';
     wrapper.style.pointerEvents = 'none';
+    wrapper.style.boxSizing = 'border-box';
 
     const clone = node.cloneNode(true) as HTMLDivElement;
     clone.style.width = `${PRINT_W}px`;
@@ -139,12 +142,12 @@ export default function TicketPage() {
         )
       );
 
-      const canvas = await html2canvas(clone, {
-        scale: 2, // Crisp 2x export of the exact 4.65in print preview ticket only
+      const canvas = await html2canvas(wrapper, {
+        scale: 2, // Crisp 2x single-page photo of the exact 4.65in ticket
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
-        width: PRINT_W,
+        width: PRINT_W + PAD * 2,
         windowWidth: 1024, // Keep desktop sm: layout identical to Print Preview
       });
 
@@ -158,17 +161,24 @@ export default function TicketPage() {
     }
   };
 
-  const handleDownload = () => {
-    if (!booking) return;
-    const prevTitle = document.title;
-    document.title = `Ransilu-eTicket-${booking.booking_ref}`;
-    const restore = () => {
-      document.title = prevTitle;
-      window.removeEventListener('afterprint', restore);
-    };
-    window.addEventListener('afterprint', restore);
-    window.print();
-    window.setTimeout(restore, 1500);
+  const handleDownload = async () => {
+    if (!booking || downloading) return;
+    setDownloading(true);
+    try {
+      const blob = await captureTicketJpgBlob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Ransilu-eTicket-${booking.booking_ref}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch {
+      window.alert('Could not download the ticket photo. Please try again.');
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const handleShare = async () => {
@@ -276,11 +286,12 @@ export default function TicketPage() {
         <div className="flex flex-wrap items-center justify-start sm:justify-end gap-1.5 sm:gap-2">
         <button
           type="button"
+          disabled={downloading}
           onClick={handleDownload}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-xs font-bold text-[#FDE68A] shadow-sm transition-all hover:bg-[#1E3A5F] active:scale-95"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-xs font-bold text-[#FDE68A] shadow-sm transition-all hover:bg-[#1E3A5F] active:scale-95 disabled:opacity-60"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>Download Ticket</span>
+          <span>{downloading ? 'Preparing…' : 'Download Ticket'}</span>
         </button>
         <button
           type="button"
