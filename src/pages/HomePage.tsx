@@ -366,7 +366,7 @@ export default function HomePage() {
         </div>
 
         {/* BOTTOM: Subtle Dispatch Line */}
-        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pb-6 sm:px-6 sm:pb-8">
+        <div className="relative z-10 mx-auto mt-6 w-full max-w-5xl px-4 pb-3 sm:mt-8 sm:px-6 sm:pb-4">
           <div className="flex items-center justify-center gap-2 text-[11px] text-[#ecf0f1]/85 drop-shadow">
             <Phone className="h-3 w-3 text-[#FDE68A]" />
             <span>24/7 Dispatch: +94 11 234 5678 · Live 2×2 Seat Maps</span>
