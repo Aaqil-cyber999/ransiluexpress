@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Smartphone, Share, PlusSquare, MoreVertical, X, CheckCircle2 } from 'lucide-react';
+import { Download, Smartphone, Share, PlusSquare, X, CheckCircle2 } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -21,7 +21,6 @@ function detectDevice(): DeviceKind {
 export function PwaInstallPrompt() {
   const device = useMemo(() => detectDevice(), []);
   const [visible, setVisible] = useState(false);
-  const [showAndroidSteps, setShowAndroidSteps] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
 
@@ -31,24 +30,32 @@ export function PwaInstallPrompt() {
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
     if (isStandalone) return;
 
+    let dismissed = false;
+    try {
+      dismissed = Boolean(localStorage.getItem(DISMISS_KEY));
+    } catch {
+      dismissed = false;
+    }
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
+      // Only show the Android / PC Install button once the browser's real
+      // one-click native install prompt is ready.
+      if (!dismissed) setVisible(true);
     };
     const onAppInstalled = () => {
       setInstalled(true);
       setVisible(false);
+      setDeferredPrompt(null);
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onAppInstalled);
 
+    // iOS Safari does not fire beforeinstallprompt, so show Safari steps after a short delay
     let timer: number | undefined;
-    try {
-      if (!localStorage.getItem(DISMISS_KEY)) {
-        timer = window.setTimeout(() => setVisible(true), 2800);
-      }
-    } catch {
+    if (device === 'iphone' && !dismissed) {
       timer = window.setTimeout(() => setVisible(true), 2800);
     }
 
@@ -57,7 +64,7 @@ export function PwaInstallPrompt() {
       window.removeEventListener('appinstalled', onAppInstalled);
       if (timer) window.clearTimeout(timer);
     };
-  }, []);
+  }, [device]);
 
   const handleClose = () => {
     setVisible(false);
@@ -69,19 +76,19 @@ export function PwaInstallPrompt() {
   };
 
   const handleDirectInstall = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      setDeferredPrompt(null);
-      if (choice.outcome === 'accepted') {
-        handleClose();
-        return;
-      }
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice;
+    setDeferredPrompt(null);
+    if (choice.outcome === 'accepted') {
+      handleClose();
+    } else {
+      setVisible(false);
     }
-    setShowAndroidSteps(true);
   };
 
   if (!visible || installed) return null;
+  if (device !== 'iphone' && !deferredPrompt) return null;
 
   return (
     <div
@@ -118,8 +125,8 @@ export function PwaInstallPrompt() {
           </button>
         </div>
 
-        {/* ANDROID / DESKTOP: Direct Install Button */}
-        {device !== 'iphone' && !showAndroidSteps && (
+        {/* ANDROID / DESKTOP: One-click native install button */}
+        {device !== 'iphone' && (
           <button
             type="button"
             onClick={handleDirectInstall}
@@ -128,40 +135,6 @@ export function PwaInstallPrompt() {
             <Smartphone className="h-4 w-4" />
             <span>Install App</span>
           </button>
-        )}
-
-        {/* ANDROID FALLBACK STEPS (shown only if native prompt isn't available) */}
-        {device !== 'iphone' && showAndroidSteps && (
-          <>
-            <ol className="mt-4 space-y-2.5 text-xs text-[#ecf0f1]">
-              <li className="flex items-start gap-2.5 rounded-xl bg-white/10 p-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FDE68A] text-[10px] font-extrabold text-[#0f172a]">1</span>
-                <span>
-                  Open in <strong>Google Chrome</strong> and tap the{' '}
-                  <MoreVertical className="inline h-3.5 w-3.5 text-[#FDE68A]" /> <strong>Menu</strong> (top right).
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5 rounded-xl bg-white/10 p-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FDE68A] text-[10px] font-extrabold text-[#0f172a]">2</span>
-                <span>
-                  Tap <strong>&ldquo;Install app&rdquo;</strong> or <strong>&ldquo;Add to Home screen&rdquo;</strong>.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5 rounded-xl bg-white/10 p-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FDE68A] text-[10px] font-extrabold text-[#0f172a]">3</span>
-                <span>
-                  Tap <strong>Install</strong> <CheckCircle2 className="inline h-3.5 w-3.5 text-emerald-300" /> to finish.
-                </span>
-              </li>
-            </ol>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="mt-3 w-full rounded-xl bg-[#ecf0f1] py-2 text-xs font-extrabold text-[#0f172a] hover:bg-white"
-            >
-              Got it
-            </button>
-          </>
         )}
 
         {/* IPHONE: Direct 3-Step Safari Instructions */}
