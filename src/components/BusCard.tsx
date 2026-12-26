@@ -126,19 +126,25 @@ export function BusCard({ trip, onSelect }: BusCardProps) {
             <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#171717]">
               {formatLkr(trip.price_lkr)}
             </p>
-            <div className="mt-0.5 flex items-center gap-1.5 md:justify-end">
-              <Users className="h-3.5 w-3.5 text-[#737373]" />
-              <span
-                className={`text-xs font-semibold ${
-                  soldOut ? 'text-red-600' : lowSeats ? 'text-amber-700' : 'text-emerald-700'
-                }`}
-              >
-                {soldOut
-                  ? t('sold_out')
-                  : lowSeats
-                    ? `${t('only_left_prefix')} ${trip.available_seats} ${t('left_suffix')}`
-                    : `${trip.available_seats} / ${trip.total_seats} ${t('seats_left_suffix')}`}
-              </span>
+            <div className="mt-1 flex items-center gap-1.5 md:justify-end">
+              {soldOut ? (
+                <span className="inline-flex items-center rounded-xl border border-red-700 bg-red-600 px-3.5 py-1.5 text-sm sm:text-base font-extrabold uppercase tracking-wider text-white shadow-sm">
+                  {t('sold_out')}
+                </span>
+              ) : (
+                <>
+                  <Users className="h-3.5 w-3.5 text-[#737373]" />
+                  <span
+                    className={`text-xs font-semibold ${
+                      lowSeats ? 'text-amber-700' : 'text-emerald-700'
+                    }`}
+                  >
+                    {lowSeats
+                      ? `${t('only_left_prefix')} ${trip.available_seats} ${t('left_suffix')}`
+                      : `${trip.available_seats} / ${trip.total_seats} ${t('seats_left_suffix')}`}
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
