@@ -636,8 +636,29 @@ function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       return;
     }
     setTappedSeat(null);
-    setNotice(`Seat ${seatNumber} (${refLabel}) removed and is now available.`);
-    await loadSeats(tripId, true);
+    // Instantly free every seat belonging to this booking (no waiting for refresh)
+    const removedSeats = Object.entries(seatBookingIds)
+      .filter(([, bId]) => bId === bookingId)
+      .map(([sn]) => sn);
+    if (!removedSeats.includes(seatNumber)) removedSeats.push(seatNumber);
+
+    setSeatInfo((prev) => {
+      const next = { ...prev };
+      for (const sn of removedSeats) delete next[sn];
+      return next;
+    });
+    setSeatBookingIds((prev) => {
+      const next = { ...prev };
+      for (const sn of removedSeats) delete next[sn];
+      return next;
+    });
+    setNotice(
+      removedSeats.length > 1
+        ? `Seats ${removedSeats.join(', ')} (${refLabel}) removed and are now available.`
+        : `Seat ${seatNumber} (${refLabel}) removed and is now available.`
+    );
+    window.dispatchEvent(new CustomEvent('ransilu:seats-updated', { detail: { tripId } }));
+    void loadSeats(tripId, true);
   };
 
   return (
