@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bus, CalendarClock, Clock, Save, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { colomboInputToIso, formatDateTime, isoToColomboInput } from '../admin/adminUtils';
+import { WEEKDAYS, type DayKey } from '../lib/operatingDays';
 import {
   MBadge,
   MEmpty,
@@ -57,6 +58,17 @@ function replaceTimePreserveDate(iso: string, hhmm: string): string {
   return colomboInputToIso(`${datePart}T${hhmm}`);
 }
 
+function tripColomboDayKey(iso: string): DayKey {
+  const weekday = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Colombo',
+    weekday: 'short',
+  })
+    .format(new Date(iso))
+    .toLowerCase()
+    .slice(0, 3);
+  return (weekday as DayKey) || 'mon';
+}
+
 export function OwnerBusEditSheet({
   bus,
   onClose,
@@ -80,6 +92,7 @@ export function OwnerBusEditSheet({
 
   // Bulk time update per route
   const [bulkRouteId, setBulkRouteId] = useState('');
+  const [bulkDays, setBulkDays] = useState<DayKey[]>([]); // empty = all days
   const [bulkDepTime, setBulkDepTime] = useState('08:00');
   const [bulkArrTime, setBulkArrTime] = useState('11:30');
   const [bulkPrice, setBulkPrice] = useState('');
@@ -130,6 +143,7 @@ export function OwnerBusEditSheet({
     setError(null);
     setNotice(null);
     setBulkRouteId('');
+    setBulkDays([]);
     setBulkPrice('');
     setBulkFee('');
     void loadTrips(bus.id);
@@ -263,22 +277,44 @@ export function OwnerBusEditSheet({
     setNotice(`Saved trip schedule (${formatDateTime(depIso)}).`);
   };
 
+  const toggleBulkDay = (day: DayKey) => {
+    setBulkDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  };
+
+  const bulkTargets = useMemo(() => {
+    if (!bulkRouteId) return [];
+    return trips.filter((t) => {
+      if (t.route_id !== bulkRouteId) return false;
+      if (t.status === 'cancelled' || t.status === 'departed') return false;
+      if (bulkDays.length > 0 && !bulkDays.includes(tripColomboDayKey(t.departure_time))) {
+        return false;
+      }
+      return true;
+    });
+  }, [trips, bulkRouteId, bulkDays]);
+
+  const bulkDayLabel = useMemo(() => {
+    if (bulkDays.length === 0) return 'all days';
+    return WEEKDAYS.filter((d) => bulkDays.includes(d.key))
+      .map((d) => d.short)
+      .join(', ');
+  }, [bulkDays]);
+
   const applyBulkTimes = async () => {
     if (!bus || !bulkRouteId || !bulkDepTime || !bulkArrTime) return;
     setError(null);
     setNotice(null);
 
-    const targets = trips.filter(
-      (t) => t.route_id === bulkRouteId && t.status !== 'cancelled' && t.status !== 'departed'
-    );
-    if (targets.length === 0) {
-      setError('No upcoming scheduled trips found for this route.');
+    if (bulkTargets.length === 0) {
+      setError(`No upcoming scheduled trips found for ${bulkDayLabel} on this route.`);
       return;
     }
 
     // Check arrival time > departure time on a sample day
-    const sampleDep = new Date(replaceTimePreserveDate(targets[0].departure_time, bulkDepTime)).getTime();
-    let sampleArr = new Date(replaceTimePreserveDate(targets[0].departure_time, bulkArrTime)).getTime();
+    const sampleDep = new Date(replaceTimePreserveDate(bulkTargets[0].departure_time, bulkDepTime)).getTime();
+    let sampleArr = new Date(replaceTimePreserveDate(bulkTargets[0].departure_time, bulkArrTime)).getTime();
     const crossesMidnight = sampleArr <= sampleDep;
     if (crossesMidnight) sampleArr += 24 * 60 * 60 * 1000;
 
@@ -288,7 +324,7 @@ export function OwnerBusEditSheet({
       const feeVal = bulkFee.trim() !== '' ? Math.max(0, Math.round(Number(bulkFee))) : null;
 
       await Promise.all(
-        targets.map(async (t) => {
+        bulkTargets.map(async (t) => {
           const newDepIso = replaceTimePreserveDate(t.departure_time, bulkDepTime);
           let newArrMs = new Date(replaceTimePreserveDate(t.departure_time, bulkArrTime)).getTime();
           if (crossesMidnight) newArrMs += 24 * 60 * 60 * 1000;
@@ -310,7 +346,7 @@ export function OwnerBusEditSheet({
       setBulkPrice('');
       setBulkFee('');
       setNotice(
-        `Updated departure (${bulkDepTime}) & arrival (${bulkArrTime}) for ${targets.length} upcoming trip${targets.length === 1 ? '' : 's'}.`
+        `Updated departure (${bulkDepTime}) & arrival (${bulkArrTime}) for ${bulkTargets.length} ${bulkDayLabel} trip${bulkTargets.length === 1 ? '' : 's'}.`
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update trip times.');
@@ -393,7 +429,7 @@ export function OwnerBusEditSheet({
         {routeOptions.length > 0 && (
           <div className="space-y-3 rounded-2xl border border-[#BFDBF7] bg-[#E1E5F2]/40 p-3.5">
             <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#022B3A]">
-              <Sparkles className="h-4 w-4 text-[#1F7A8C]" /> Quick Update All Upcoming Times
+              <Sparkles className="h-4 w-4 text-[#1F7A8C]" /> Quick Update Times by Day
             </p>
             <div>
               <label className={mLabel}>Route</label>
@@ -416,6 +452,44 @@ export function OwnerBusEditSheet({
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className={`${mLabel} !mb-0`}>Which days?</label>
+                <button
+                  type="button"
+                  onClick={() => setBulkDays([])}
+                  className={`text-[10px] font-bold ${
+                    bulkDays.length === 0 ? 'text-[#1F7A8C]' : 'text-slate-500 hover:underline'
+                  }`}
+                >
+                  All days
+                </button>
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {WEEKDAYS.map((d) => {
+                  const active = bulkDays.includes(d.key);
+                  return (
+                    <button
+                      key={d.key}
+                      type="button"
+                      onClick={() => toggleBulkDay(d.key)}
+                      className={`flex h-9 items-center justify-center rounded-lg border text-[11px] font-bold transition active:scale-95 ${
+                        active
+                          ? 'border-[#022B3A] bg-[#022B3A] text-white'
+                          : 'border-[#BFDBF7] bg-white text-[#022B3A] hover:bg-[#BFDBF7]/40'
+                      }`}
+                    >
+                      {d.short}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1 text-[10px] font-medium text-[#1F7A8C]">
+                {bulkDays.length === 0
+                  ? 'Leave unselected to update all upcoming days.'
+                  : `Only updating ${bulkDayLabel} trips (${bulkTargets.length} matched).`}
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
@@ -461,9 +535,13 @@ export function OwnerBusEditSheet({
                 />
               </div>
             </div>
-            <button type="button" disabled={bulkBusy} onClick={() => void applyBulkTimes()} className={mBtn}>
+            <button type="button" disabled={bulkBusy || bulkTargets.length === 0} onClick={() => void applyBulkTimes()} className={mBtn}>
               <Clock className="h-4 w-4" />
-              <span>{bulkBusy ? 'Updating trips…' : 'Apply Times to All Upcoming Trips'}</span>
+              <span>
+                {bulkBusy
+                  ? 'Updating trips…'
+                  : `Apply to ${bulkTargets.length} ${bulkDayLabel} trip${bulkTargets.length === 1 ? '' : 's'}`}
+              </span>
             </button>
           </div>
         )}
@@ -490,9 +568,14 @@ export function OwnerBusEditSheet({
                 return (
                   <div key={trip.id} className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-xs font-extrabold text-[#022B3A]">
-                        {trip.routes ? `${trip.routes.origin} → ${trip.routes.destination}` : 'Trip'}
-                      </p>
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="shrink-0 rounded-md bg-[#E1E5F2] px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-[#022B3A]">
+                          {tripColomboDayKey(trip.departure_time)}
+                        </span>
+                        <p className="truncate text-xs font-extrabold text-[#022B3A]">
+                          {trip.routes ? `${trip.routes.origin} → ${trip.routes.destination}` : 'Trip'}
+                        </p>
+                      </div>
                       <MBadge
                         tone={
                           d.status === 'cancelled'
