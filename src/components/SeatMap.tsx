@@ -1,4 +1,5 @@
 import { Ban, Clock, Lock, UserCheck } from 'lucide-react';
+import { GenderIcon } from './GenderIcon';
 import type { BusLayoutConfig, PassengerInput, SeatLayoutItem, SeatMapItem } from '../types/booking';
 
 interface SeatMapProps {
@@ -70,9 +71,11 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
       styleClass = 'bg-[#404040] border-[#404040] text-white cursor-not-allowed';
       stateLabel = info?.passenger_gender === 'female' ? 'Booked (F)' : info?.passenger_gender === 'male' ? 'Booked (M)' : 'Booked';
       badge = info?.passenger_gender ? (
-        <span className="text-[10px] font-bold leading-none">
-          {info.passenger_gender === 'female' ? '♀' : '♂'}
-        </span>
+        <GenderIcon
+          gender={info.passenger_gender === 'female' ? 'female' : 'male'}
+          className="h-3 w-3"
+          strokeWidth={2.5}
+        />
       ) : (
         <Lock className="h-3 w-3 opacity-80" />
       );
@@ -85,12 +88,12 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
         styleClass =
           'bg-[#FCE7F3] border-[#DB2777] text-[#9D174D] ring-2 ring-[#DB2777]/25 font-semibold';
         stateLabel = 'Selected Female';
-        badge = <span className="text-[11px] font-bold leading-none">♀</span>;
+        badge = <GenderIcon gender="female" className="h-3 w-3" strokeWidth={2.5} />;
       } else if (mineSelected?.gender === 'male') {
         styleClass =
           'bg-[#DBEAFE] border-[#2563EB] text-[#1E40AF] ring-2 ring-[#2563EB]/25 font-semibold';
         stateLabel = 'Selected Male';
-        badge = <span className="text-[11px] font-bold leading-none">♂</span>;
+        badge = <GenderIcon gender="male" className="h-3 w-3" strokeWidth={2.5} />;
       } else {
         styleClass = 'bg-[#4A6B82] border-[#3B586D] text-white ring-2 ring-[#4A6B82]/30 font-semibold';
         stateLabel = 'Selected (Assign gender)';
@@ -177,14 +180,14 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
           <span className="text-[#525252]">Selected</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="flex h-4 w-4 items-center justify-center rounded border border-[#2563EB] bg-[#DBEAFE] text-[10px] font-bold text-[#1E40AF]">
-            ♂
+          <span className="flex h-4 w-4 items-center justify-center rounded border border-[#2563EB] bg-[#DBEAFE] text-[#1E40AF]">
+            <GenderIcon gender="male" className="h-3 w-3" strokeWidth={2.6} />
           </span>
           <span className="text-[#525252]">Male</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="flex h-4 w-4 items-center justify-center rounded border border-[#DB2777] bg-[#FCE7F3] text-[10px] font-bold text-[#9D174D]">
-            ♀
+          <span className="flex h-4 w-4 items-center justify-center rounded border border-[#DB2777] bg-[#FCE7F3] text-[#9D174D]">
+            <GenderIcon gender="female" className="h-3 w-3" strokeWidth={2.6} />
           </span>
           <span className="text-[#525252]">Female</span>
         </div>

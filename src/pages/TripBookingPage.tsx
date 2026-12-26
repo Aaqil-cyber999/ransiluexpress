@@ -17,6 +17,7 @@ import {
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { SeatMap } from '../components/SeatMap';
+import { GenderIcon } from '../components/GenderIcon';
 import { WaitlistModal } from '../components/WaitlistModal';
 import type {
   BookingDetails,
@@ -919,7 +920,7 @@ export default function TripBookingPage() {
                                 : 'border-white/80 bg-white/70 text-[#2c3e50] hover:border-[#2563EB]'
                             }`}
                           >
-                            <span>♂</span>
+                            <GenderIcon gender="male" className="h-3.5 w-3.5" strokeWidth={2.5} />
                             <span>Male</span>
                           </button>
                           <button
@@ -931,7 +932,7 @@ export default function TripBookingPage() {
                                 : 'border-white/80 bg-white/70 text-[#2c3e50] hover:border-[#DB2777]'
                             }`}
                           >
-                            <span>♀</span>
+                            <GenderIcon gender="female" className="h-3.5 w-3.5" strokeWidth={2.5} />
                             <span>Female</span>
                           </button>
                         </div>
@@ -1015,7 +1016,7 @@ export default function TripBookingPage() {
                 onClick={() => handleAssignGenderFromModal(genderModalSeat, 'male')}
                 className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#60A5FA]/80 bg-[#2563EB]/25 backdrop-blur-xl py-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-[#2563EB]/85 transition-all"
               >
-                <span className="text-3xl leading-none font-bold drop-shadow">♂</span>
+                <GenderIcon gender="male" className="h-8 w-8 drop-shadow" strokeWidth={2.3} />
                 <span className="text-sm font-extrabold drop-shadow">Male</span>
               </button>
 
@@ -1024,7 +1025,7 @@ export default function TripBookingPage() {
                 onClick={() => handleAssignGenderFromModal(genderModalSeat, 'female')}
                 className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#F472B6]/80 bg-[#DB2777]/25 backdrop-blur-xl py-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] hover:bg-[#DB2777]/85 transition-all"
               >
-                <span className="text-3xl leading-none font-bold drop-shadow">♀</span>
+                <GenderIcon gender="female" className="h-8 w-8 drop-shadow" strokeWidth={2.3} />
                 <span className="text-sm font-extrabold drop-shadow">Female</span>
               </button>
             </div>

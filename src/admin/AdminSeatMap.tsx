@@ -1,5 +1,6 @@
 import type { BusLayoutConfig, SeatLayoutItem } from '../types/booking';
 import { Ban, Clock, Lock } from 'lucide-react';
+import { GenderIcon } from '../components/GenderIcon';
 
 export interface AdminSeatInfo {
   status: 'available' | 'blocked' | 'held' | 'confirmed';
@@ -65,7 +66,7 @@ export function AdminSeatMap({ layout, seats, selected = [], onSeatClick, showLe
       if (info.passenger_gender === 'female') {
         cls = 'border-pink-500 bg-pink-100 text-pink-800';
         label = 'Booked (Female)';
-        badge = <span className="text-[11px] font-bold leading-none">♀</span>;
+        badge = <GenderIcon gender="female" className="h-3 w-3" strokeWidth={2.5} />;
       } else {
         cls =
           info.passenger_gender === 'male'
@@ -73,7 +74,7 @@ export function AdminSeatMap({ layout, seats, selected = [], onSeatClick, showLe
             : 'border-red-500 bg-red-100 text-red-800';
         label = info.passenger_gender === 'male' ? 'Booked (Male)' : 'Booked';
         badge = info.passenger_gender === 'male'
-          ? <span className="text-[11px] font-bold leading-none">♂</span>
+          ? <GenderIcon gender="male" className="h-3 w-3" strokeWidth={2.5} />
           : <Lock className="h-3 w-3" />;
       }
     }
