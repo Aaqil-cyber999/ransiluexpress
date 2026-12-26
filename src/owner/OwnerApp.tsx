@@ -192,8 +192,12 @@ export function OwnerApp({ profile, onSignOut }: { profile: UserProfile; onSignO
         <header className="sticky top-0 z-30 border-b border-[#BFDBF7]/40 bg-gradient-to-r from-[#022B3A] to-[#1F7A8C] pt-[env(safe-area-inset-top)] text-white shadow-[0_8px_24px_rgba(2,43,58,0.2)]">
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#BFDBF7] text-[#022B3A] shadow-sm">
-                <Bus className="h-5 w-5" />
+              <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-white px-2 py-1 shadow-sm">
+                <img
+                  src={`${import.meta.env.BASE_URL}images/ransilu-logo.webp`}
+                  alt="Ransilu Express"
+                  className="h-7 w-auto object-contain"
+                />
               </span>
               <div className="min-w-0">
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#BFDBF7]">
