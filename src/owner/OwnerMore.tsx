@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronRight,
   LogOut,
+  MapPin,
   QrCode,
   Search,
   ShieldCheck,
@@ -17,6 +18,7 @@ import type { BusLayoutConfig, UserProfile } from '../types/booking';
 import { formatDateTime } from '../admin/adminUtils';
 import { AdminSeatMap, type AdminSeatInfo } from '../admin/AdminSeatMap';
 import { OwnerConductorsSheet } from './OwnerConductorsSheet';
+import { OwnerBoardingPointsSheet } from './OwnerBoardingPointsSheet';
 import {
   MBadge,
   MChip,
@@ -36,7 +38,7 @@ import {
   mTextarea,
 } from './OwnerUi';
 
-type MoreSheet = 'emergency' | 'conductors' | 'seats' | 'customers' | 'notifications' | null;
+type MoreSheet = 'emergency' | 'conductors' | 'boarding' | 'seats' | 'customers' | 'notifications' | null;
 type MoreTab = 'bookings' | 'trips' | 'more' | 'buses';
 
 interface Props {
@@ -149,6 +151,21 @@ export function OwnerMore({ profile, onSignOut, onOpenTab }: Props) {
 
         <button
           type="button"
+          onClick={() => setSheet('boarding')}
+          className={`${mCard} flex w-full items-center gap-3 text-left transition hover:border-emerald-300 active:scale-[0.99]`}
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700">
+            <MapPin className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-[#022B3A]">Boarding &amp; Dropping Points</span>
+            <span className="block text-[11px] text-[#1F7A8C]">Select a bus to add, edit or remove stops</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[#1F7A8C]/60" />
+        </button>
+
+        <button
+          type="button"
           onClick={() => setSheet('seats')}
           className={`${mCard} flex w-full items-center gap-3 text-left transition active:scale-[0.99]`}
         >
@@ -210,6 +227,7 @@ export function OwnerMore({ profile, onSignOut, onOpenTab }: Props) {
 
       <EmergencySheet open={sheet === 'emergency'} onClose={() => setSheet(null)} profile={profile} />
       <OwnerConductorsSheet open={sheet === 'conductors'} onClose={() => setSheet(null)} />
+      <OwnerBoardingPointsSheet open={sheet === 'boarding'} onClose={() => setSheet(null)} />
       <SeatsSheet open={sheet === 'seats'} onClose={() => setSheet(null)} />
       <CustomersSheet open={sheet === 'customers'} onClose={() => setSheet(null)} />
       <NotificationsSheet open={sheet === 'notifications'} onClose={() => setSheet(null)} />
