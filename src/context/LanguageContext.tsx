@@ -35,7 +35,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     step1_title: 'Search & Choose Your Bus',
     step1_desc: 'Pick your origin, destination, and date to see live seat counts and departure schedules.',
     step2_title: 'Select Seats & Passenger Gender',
-    step2_desc: 'Tap your exact seats on the bus layout, assign Male (♂) or Female (♀), and lock them for 15 minutes.',
+    step2_desc: 'Tap your exact seats on the bus layout, assign Male or Female, and lock them for 15 minutes.',
     step3_title: 'Confirm & Board',
     step3_desc: 'Receive your unique booking reference (RE-XXXXXX) and printable e-ticket to show at boarding.',
     fleet_title: 'Onboard Fleet Standards',
