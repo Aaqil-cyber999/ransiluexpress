@@ -180,8 +180,9 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
     let unpaid = 0;
     const now = Date.now();
     for (const b of corridorBookings) {
-      if (b.status === 'confirmed' && colomboYmd(b.created_at) === todayYmd) today += 1;
-      if (b.status === 'confirmed' && b.trips && new Date(b.trips.departure_time).getTime() > now) upcoming += 1;
+      const isPaidConfirmed = b.status === 'confirmed' && payState(b) === 'paid';
+      if (isPaidConfirmed && colomboYmd(b.created_at) === todayYmd) today += 1;
+      if (isPaidConfirmed && b.trips && new Date(b.trips.departure_time).getTime() > now) upcoming += 1;
       if (b.status !== 'cancelled' && payState(b) === 'unpaid') unpaid += 1;
     }
     return { today, upcoming, unpaid };
@@ -191,7 +192,7 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
     const q = search.trim().toLowerCase();
     return corridorBookings
       .filter((b) => {
-        if (filter === 'confirmed') return b.status === 'confirmed';
+        if (filter === 'confirmed') return b.status === 'confirmed' && payState(b) === 'paid';
         if (filter === 'paid') return b.status !== 'cancelled' && payState(b) === 'paid';
         if (filter === 'cancelled') return b.status === 'cancelled';
         return true;
@@ -470,12 +471,12 @@ export function OwnerBookings({ profile }: { profile: UserProfile }) {
         <div className={mCard}>
           <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Today</p>
           <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{stats.today}</p>
-          <p className="text-[10px] text-[#022B3A]/60">confirmed bookings</p>
+          <p className="text-[10px] text-[#022B3A]/60">paid &amp; confirmed</p>
         </div>
         <div className={mCard}>
           <p className="text-[10px] font-bold uppercase tracking-wide text-[#1F7A8C]">Upcoming</p>
           <p className="mt-1 text-xl font-extrabold tracking-tight text-[#022B3A]">{stats.upcoming}</p>
-          <p className="text-[10px] text-[#022B3A]/60">confirmed trips</p>
+          <p className="text-[10px] text-[#022B3A]/60">paid &amp; confirmed</p>
         </div>
       </div>
 

@@ -130,7 +130,6 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
   const [manualPhone, setManualPhone] = useState('');
   const [manualEmail, setManualEmail] = useState('');
   const [manualMethod, setManualMethod] = useState('cash');
-  const [manualPaid, setManualPaid] = useState(true);
   const [manualRef, setManualRef] = useState('');
   const [manualBusy, setManualBusy] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
@@ -321,7 +320,6 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
     setManualPhone('');
     setManualEmail('');
     setManualMethod('cash');
-    setManualPaid(true);
     setManualRef('');
     const { data, error: err } = await supabase
       .from('trips')
@@ -430,7 +428,7 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
       p_customer_email: manualEmail.trim(),
       p_passengers: passengers,
       p_payment_method: manualMethod,
-      p_paid: manualPaid,
+      p_paid: true,
       p_payment_ref: manualRef.trim(),
     });
     setManualBusy(false);
@@ -440,7 +438,7 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
     }
     const res = data as { booking_ref: string; total_amount_lkr: number };
     setManualOpen(false);
-    setNotice(`Manual booking ${res.booking_ref} created — ${formatLkr(res.total_amount_lkr)} (${manualPaid ? 'paid' : 'payment pending'}).`);
+    setNotice(`Manual booking ${res.booking_ref} confirmed — ${formatLkr(res.total_amount_lkr)} (paid).`);
     await load();
   };
 
@@ -867,17 +865,14 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
                 </select>
               </Field>
               <Field label="Payment state">
-                <select className={selectCls} value={manualPaid ? 'paid' : 'unpaid'} onChange={(e) => setManualPaid(e.target.value === 'paid')}>
-                  <option value="paid">Paid now</option>
-                  <option value="unpaid">Pay later (unpaid)</option>
-                </select>
+                <div className="flex h-10 items-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-800">
+                  Paid only (required)
+                </div>
               </Field>
             </div>
-            {manualPaid && (
-              <Field label="Payment reference (optional)">
-                <input className={inputCls} value={manualRef} onChange={(e) => setManualRef(e.target.value)} placeholder="Receipt / transaction ref" />
-              </Field>
-            )}
+            <Field label="Payment reference (optional)">
+              <input className={inputCls} value={manualRef} onChange={(e) => setManualRef(e.target.value)} placeholder="Receipt / transaction ref" />
+            </Field>
 
             {manualSelected.length > 0 && (
               <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
