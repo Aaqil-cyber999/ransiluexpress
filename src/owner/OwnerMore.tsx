@@ -10,10 +10,12 @@ import {
   QrCode,
   Search,
   ShieldCheck,
+  Trash2,
   User as UserIcon,
   Users,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useConfirm } from '../components/ConfirmModal';
 import type { BusLayoutConfig, UserProfile } from '../types/booking';
 import { formatDateTime } from '../admin/adminUtils';
 import { AdminSeatMap, type AdminSeatInfo } from '../admin/AdminSeatMap';
@@ -57,6 +59,7 @@ interface SeatTrip {
 }
 
 interface SeatResRow {
+  booking_id: string | null;
   seat_number: string;
   status: string;
   passenger_name: string | null;
@@ -432,10 +435,12 @@ function EmergencySheet({
 }
 
 function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const confirm = useConfirm();
   const [trips, setTrips] = useState<SeatTrip[]>([]);
   const [tripId, setTripId] = useState('');
   const [tripsLoading, setTripsLoading] = useState(false);
   const [seatInfo, setSeatInfo] = useState<Record<string, AdminSeatInfo>>({});
+  const [seatBookingIds, setSeatBookingIds] = useState<Record<string, string>>({});
   const [seatsLoading, setSeatsLoading] = useState(false);
   const [tappedSeat, setTappedSeat] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -476,7 +481,7 @@ function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     const [resvRes, tripRes] = await Promise.all([
       supabase
         .from('seat_reservations')
-        .select('seat_number, status, passenger_name, passenger_gender, expires_at, bookings(booking_ref, customer_name, customer_phone, status)')
+        .select('booking_id, seat_number, status, passenger_name, passenger_gender, expires_at, bookings(booking_ref, customer_name, customer_phone, status)')
         .eq('trip_id', id)
         .in('status', ['held', 'confirmed']),
       supabase.from('trips').select('blocked_seats').eq('id', id).maybeSingle(),
@@ -487,11 +492,13 @@ function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       return;
     }
     const map: Record<string, AdminSeatInfo> = {};
+    const bIds: Record<string, string> = {};
     const blocked = ((tripRes.data as { blocked_seats: string[] | null } | null)?.blocked_seats || []);
     for (const s of blocked) map[s] = { status: 'blocked' };
     const now = Date.now();
     for (const r of (resvRes.data || []) as unknown as SeatResRow[]) {
       if (r.status === 'confirmed') {
+        if (r.booking_id) bIds[r.seat_number] = r.booking_id;
         map[r.seat_number] = {
           status: 'confirmed',
           passenger_name: r.passenger_name,
@@ -502,6 +509,7 @@ function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           booking_status: r.bookings?.status,
         };
       } else if (r.status === 'held' && (!r.expires_at || new Date(r.expires_at).getTime() > now)) {
+        if (r.booking_id) bIds[r.seat_number] = r.booking_id;
         map[r.seat_number] = {
           status: 'held',
           passenger_name: r.passenger_name,
@@ -514,6 +522,7 @@ function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       }
     }
     setSeatInfo(map);
+    setSeatBookingIds(bIds);
   }, []);
 
   useEffect(() => {
@@ -558,13 +567,10 @@ function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const toggleSeat = async (seatNumber: string) => {
     if (!activeTrip) return;
     const current = seatInfo[seatNumber]?.status || 'available';
-    if (current === 'confirmed') {
+    if (current === 'confirmed' || current === 'held') {
       setTappedSeat(seatNumber);
       setError(null);
-      return;
-    }
-    if (current === 'held') {
-      setError(`Seat ${seatNumber} is temporarily held by a passenger and cannot be blocked.`);
+      setNotice(null);
       return;
     }
     setError(null);
@@ -585,6 +591,53 @@ function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       return copy;
     });
     setNotice(current === 'blocked' ? `Seat ${seatNumber} unblocked.` : `Seat ${seatNumber} blocked.`);
+  };
+
+  const removeBookedSeat = async (seatNumber: string) => {
+    const info = seatInfo[seatNumber];
+    const bookingId = seatBookingIds[seatNumber];
+    if (!info || !bookingId) {
+      setError(`Could not find booking record for Seat ${seatNumber}.`);
+      return;
+    }
+    const passengerLabel = info.passenger_name || info.customer_name || 'Passenger';
+    const refLabel = info.booking_ref || 'this booking';
+
+    // Confirmation 1 of 2
+    const firstOk = await confirm({
+      title: `Remove Seat ${seatNumber}? (1/2)`,
+      message: `Passenger: ${passengerLabel} (${info.customer_phone || '—'}) · Booking ${refLabel}. Continue to final confirmation?`,
+      confirmText: 'Continue',
+      cancelText: 'Keep seat',
+      variant: 'warning',
+    });
+    if (!firstOk) return;
+
+    // Confirmation 2 of 2
+    const secondOk = await confirm({
+      title: 'Final Confirmation (2/2)',
+      message: `Are you completely sure? This will cancel booking ${refLabel} and immediately free Seat ${seatNumber} so others can book it.`,
+      confirmText: 'Yes, remove seat',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!secondOk) return;
+
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const { error: rpcError } = await supabase.rpc('admin_cancel_booking', {
+      p_booking_id: bookingId,
+      p_reason: `Removed Seat ${seatNumber} by admin from seat map`,
+    });
+    setBusy(false);
+    if (rpcError) {
+      setError(rpcError.message);
+      return;
+    }
+    setTappedSeat(null);
+    setNotice(`Seat ${seatNumber} (${refLabel}) removed and is now available.`);
+    await loadSeats(tripId, true);
   };
 
   return (
@@ -625,7 +678,7 @@ function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             ) : (
               <>
                 <p className="text-xs font-semibold text-slate-600">
-                  Tap an available seat to block it, or a blocked seat to unblock it.
+                  Tap an available seat to block it, a blocked seat to unblock it, or a booked/held seat to view or remove it.
                 </p>
                 <AdminSeatMap
                   layout={layout}
@@ -635,14 +688,26 @@ function SeatsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                     if (!busy) toggleSeat(seatNumber);
                   }}
                 />
-                {tappedSeat && seatInfo[tappedSeat]?.status === 'confirmed' && (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                    <p className="font-bold text-slate-800">
-                      Seat {tappedSeat} — {seatInfo[tappedSeat].passenger_name || seatInfo[tappedSeat].customer_name || 'Passenger'}
-                    </p>
-                    <p className="mt-0.5 text-slate-500">
-                      {seatInfo[tappedSeat].customer_phone || '—'} · Booking {seatInfo[tappedSeat].booking_ref || '—'}
-                    </p>
+                {tappedSeat && (seatInfo[tappedSeat]?.status === 'confirmed' || seatInfo[tappedSeat]?.status === 'held') && (
+                  <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                    <div>
+                      <p className="font-bold text-slate-800">
+                        Seat {tappedSeat} — {seatInfo[tappedSeat].passenger_name || seatInfo[tappedSeat].customer_name || 'Passenger'}
+                      </p>
+                      <p className="mt-0.5 text-slate-500">
+                        {seatInfo[tappedSeat].customer_phone || '—'} · Booking {seatInfo[tappedSeat].booking_ref || '—'} ·{' '}
+                        <span className="font-semibold uppercase">{seatInfo[tappedSeat].status}</span>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void removeBookedSeat(tappedSeat)}
+                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-600 px-3 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 active:scale-[0.98] disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Remove Seat Booking</span>
+                    </button>
                   </div>
                 )}
                 <p className="text-[11px] text-slate-400">
