@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeftRight,
   Calendar,
-  MapPin,
   Search,
   ChevronDown,
   Phone,
@@ -24,6 +23,7 @@ import {
 import { BusCard } from '../components/BusCard';
 import { BusLoader } from '../components/BusLoader';
 import { EmergencyBanner } from '../components/EmergencyBanner';
+import { StopSearchInput } from '../components/StopSearchInput';
 import { useLanguage } from '../context/LanguageContext';
 import type { RouteRecord, TripSearchResult } from '../types/booking';
 
@@ -35,8 +35,8 @@ export default function HomePage() {
   const today = useMemo(() => getColomboTodayIso(), []);
   const [routes, setRoutes] = useState<RouteRecord[]>([]);
   const [allStops, setAllStops] = useState<SearchStopRow[]>([]);
-  const [origin, setOrigin] = useState(searchParams.get('from') || 'Gampola');
-  const [destination, setDestination] = useState(searchParams.get('to') || 'Colombo');
+  const [origin, setOrigin] = useState(searchParams.get('from') || '');
+  const [destination, setDestination] = useState(searchParams.get('to') || '');
   const [date, setDate] = useState(searchParams.get('date') || today);
 
   const [trips, setTrips] = useState<TripSearchResult[]>([]);
@@ -171,8 +171,8 @@ export default function HomePage() {
     const qTo = searchParams.get('to') || '';
     const qDate = searchParams.get('date') || '';
     const hasFilter = Boolean(qFrom || qTo || qDate);
-    setOrigin(qFrom || 'Gampola');
-    setDestination(qTo || 'Colombo');
+    setOrigin(qFrom);
+    setDestination(qTo);
     setDate(qDate || today);
     setShowingDefaultNext(!hasFilter);
     runSearch(qFrom, qTo, hasFilter ? qDate : '', limit);
@@ -230,28 +230,30 @@ export default function HomePage() {
   return (
     <div className="relative">
       {/* FULL-SCREEN SCENIC HERO */}
-      <section className="hero-section-responsive relative w-full flex flex-col justify-between overflow-hidden bg-[#2c3e50]">
-        <img
-          src="https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/hero/user-highway-bus-hd.jpg"
-          onError={(e) => {
-            const img = e.currentTarget;
-            if (!img.dataset.fallback) {
-              img.dataset.fallback = 'webp';
-              img.src = `${import.meta.env.BASE_URL}images/hero-bus.webp`;
-            } else if (img.dataset.fallback === 'webp') {
-              img.dataset.fallback = 'jpg';
-              img.src = `${import.meta.env.BASE_URL}images/hero-bus.jpg`;
-            }
-          }}
-          alt="Ransilu Express coach on a sunlit Sri Lankan highway"
-          width={2560}
-          height={1707}
-          decoding="sync"
-          fetchPriority="high"
-          className="absolute inset-0 h-full w-full min-w-full object-cover object-[12%_center] md:object-center [image-rendering:auto]"
-        />
-        {/* Gentle bottom vignette so the sunlit sky & coach reach cleanly to the very top */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#2c3e50]/15 via-transparent to-[#2c3e50]/65" />
+      <section className="hero-section-responsive relative w-full flex flex-col justify-between bg-[#2c3e50]">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <img
+            src="https://hxksqjqopqjotttpsqrr.supabase.co/storage/v1/object/public/bus-media/hero/user-highway-bus-hd.jpg"
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (!img.dataset.fallback) {
+                img.dataset.fallback = 'webp';
+                img.src = `${import.meta.env.BASE_URL}images/hero-bus.webp`;
+              } else if (img.dataset.fallback === 'webp') {
+                img.dataset.fallback = 'jpg';
+                img.src = `${import.meta.env.BASE_URL}images/hero-bus.jpg`;
+              }
+            }}
+            alt="Ransilu Express coach on a sunlit Sri Lankan highway"
+            width={2560}
+            height={1707}
+            decoding="sync"
+            fetchPriority="high"
+            className="absolute inset-0 h-full w-full min-w-full object-cover object-[12%_center] md:object-center [image-rendering:auto]"
+          />
+          {/* Gentle bottom vignette so the sunlit sky & coach reach cleanly to the very top */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#2c3e50]/15 via-transparent to-[#2c3e50]/65" />
+        </div>
 
         {/* TOP: Clean Floating Editorial Title */}
         <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-[calc(6rem+env(safe-area-inset-top))] sm:px-6 sm:pt-[calc(7rem+env(safe-area-inset-top))] text-center animate-fade-in">
@@ -282,27 +284,19 @@ export default function HomePage() {
           >
             <div className="relative z-10 grid grid-cols-1 gap-1.5 md:gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center">
               {/* From */}
-              <div className="hero-field-shell relative flex h-10 sm:h-12 w-full items-center rounded-2xl md:rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] pl-3.5 pr-2">
-                <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-white drop-shadow" />
-                <span className="ml-1.5 shrink-0 text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]">
-                  {t('search_from')}:
-                </span>
-                <select
-                  id="from-select"
-                  aria-label="Departure location"
-                  value={origin}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setOrigin(val);
-                    if (val && val.toLowerCase() === destination.toLowerCase()) setDestination('');
-                  }}
-                  className="h-full w-full min-w-0 bg-transparent pl-1.5 pr-1 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
-                >
-                  {origins.map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
-              </div>
+              <StopSearchInput
+                id="from-select"
+                label={t('search_from')}
+                placeholder="Gampola"
+                ariaLabel="Departure location"
+                value={origin}
+                options={origins}
+                variant="hero"
+                onChange={(val) => {
+                  setOrigin(val);
+                  if (val && val.toLowerCase() === destination.toLowerCase()) setDestination('');
+                }}
+              />
 
               {/* Swap */}
               <div className="flex justify-center">
@@ -317,23 +311,16 @@ export default function HomePage() {
               </div>
 
               {/* To */}
-              <div className="hero-field-shell relative flex h-10 sm:h-12 w-full items-center rounded-2xl md:rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] pl-3.5 pr-2">
-                <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-white drop-shadow" />
-                <span className="ml-1.5 shrink-0 text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]">
-                  {t('search_to')}:
-                </span>
-                <select
-                  id="to-select"
-                  aria-label="Destination location"
-                  value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
-                  className="h-full w-full min-w-0 bg-transparent pl-1.5 pr-1 text-sm sm:text-base font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.75)] focus:outline-none [&>option]:text-[#2c3e50] [&>option]:bg-white"
-                >
-                  {destinations.map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
-              </div>
+              <StopSearchInput
+                id="to-select"
+                label={t('search_to')}
+                placeholder="Colombo"
+                ariaLabel="Destination location"
+                value={destination}
+                options={destinations}
+                variant="hero"
+                onChange={(val) => setDestination(val)}
+              />
 
               {/* Date */}
               <div className="relative flex items-center">

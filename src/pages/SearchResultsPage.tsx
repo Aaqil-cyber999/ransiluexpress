@@ -5,7 +5,6 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  MapPin,
   Search,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
@@ -18,6 +17,7 @@ import {
 } from '../lib/stopSearch';
 import { BusCard } from '../components/BusCard';
 import { BusLoader } from '../components/BusLoader';
+import { StopSearchInput } from '../components/StopSearchInput';
 import type { RouteRecord, TripSearchResult } from '../types/booking';
 
 function shiftYmd(ymd: string, delta: number): string {
@@ -242,20 +242,15 @@ export default function SearchResultsPage() {
             >
               From
             </label>
-            <div className="relative flex items-center">
-              <MapPin className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#34495e]" />
-              <select
-                id="search-from"
-                value={qFrom}
-                onChange={(e) => handleFromChange(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-white/80 bg-white/70 pl-9 pr-3 text-sm font-bold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-              >
-                <option value="">All Origins</option>
-                {origins.map((o) => (
-                  <option key={o} value={o}>{o}</option>
-                ))}
-              </select>
-            </div>
+            <StopSearchInput
+              id="search-from"
+              placeholder="Gampola"
+              ariaLabel="Departure location"
+              value={qFrom}
+              options={origins}
+              variant="light"
+              onChange={handleFromChange}
+            />
           </div>
 
           <button
@@ -274,20 +269,15 @@ export default function SearchResultsPage() {
             >
               To
             </label>
-            <div className="relative flex items-center">
-              <MapPin className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-[#34495e]" />
-              <select
-                id="search-to"
-                value={qTo}
-                onChange={(e) => handleToChange(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-white/80 bg-white/70 pl-9 pr-3 text-sm font-bold text-[#2c3e50] focus:border-[#2c3e50] focus:bg-white focus:outline-none"
-              >
-                <option value="">All Destinations</option>
-                {destinations.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-            </div>
+            <StopSearchInput
+              id="search-to"
+              placeholder="Colombo"
+              ariaLabel="Destination location"
+              value={qTo}
+              options={destinations}
+              variant="light"
+              onChange={handleToChange}
+            />
           </div>
 
           <div>
