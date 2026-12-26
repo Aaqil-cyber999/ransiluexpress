@@ -16,6 +16,11 @@ import {
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { loadCache, saveCache } from '../lib/cache';
 import { getColomboTodayIso } from '../lib/format';
+import {
+  buildDestinationOptions,
+  buildOriginOptions,
+  type SearchStopRow,
+} from '../lib/stopSearch';
 import { BusCard } from '../components/BusCard';
 import { BusLoader } from '../components/BusLoader';
 import { EmergencyBanner } from '../components/EmergencyBanner';
@@ -29,6 +34,7 @@ export default function HomePage() {
 
   const today = useMemo(() => getColomboTodayIso(), []);
   const [routes, setRoutes] = useState<RouteRecord[]>([]);
+  const [allStops, setAllStops] = useState<SearchStopRow[]>([]);
   const [origin, setOrigin] = useState(searchParams.get('from') || 'Gampola');
   const [destination, setDestination] = useState(searchParams.get('to') || 'Colombo');
   const [date, setDate] = useState(searchParams.get('date') || today);
@@ -47,6 +53,10 @@ export default function HomePage() {
     if (cachedRoutes?.data?.length) {
       setRoutes(cachedRoutes.data);
     }
+    const cachedStops = loadCache<SearchStopRow[]>('route_stops');
+    if (cachedStops?.data?.length) {
+      setAllStops(cachedStops.data);
+    }
     if (!isSupabaseConfigured) return;
     supabase
       .from('routes')
@@ -59,26 +69,27 @@ export default function HomePage() {
           saveCache('routes', data);
         }
       });
+    supabase
+      .from('route_stops')
+      .select('route_id, stop_name, stop_order, is_boarding, is_dropping')
+      .order('stop_order', { ascending: true })
+      .then(({ data }) => {
+        if (data) {
+          setAllStops(data as SearchStopRow[]);
+          saveCache('route_stops', data);
+        }
+      });
   }, []);
 
-  const origins = useMemo(() => {
-    const list = Array.from(new Set(routes.map((r) => r.origin)));
-    if (origin && !list.some((o) => o.toLowerCase() === origin.toLowerCase())) {
-      list.push(origin);
-    }
-    return list.sort();
-  }, [routes, origin]);
+  const origins = useMemo(
+    () => buildOriginOptions(routes, allStops, origin),
+    [routes, allStops, origin]
+  );
 
-  const destinations = useMemo(() => {
-    const filtered = origin
-      ? routes.filter((r) => r.origin.toLowerCase() === origin.toLowerCase())
-      : routes;
-    const list = Array.from(new Set(filtered.map((r) => r.destination)));
-    if (destination && !list.some((d) => d.toLowerCase() === destination.toLowerCase())) {
-      list.push(destination);
-    }
-    return list.sort();
-  }, [routes, origin, destination]);
+  const destinations = useMemo(
+    () => buildDestinationOptions(routes, allStops, origin, destination),
+    [routes, allStops, origin, destination]
+  );
 
   const popularRoutes = useMemo(() => {
     const priority = ['gampola->colombo', 'kandy->colombo', 'colombo->kandy', 'colombo->gampola'];

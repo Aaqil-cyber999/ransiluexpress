@@ -11,6 +11,11 @@ import {
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { loadCache, saveCache } from '../lib/cache';
 import { formatYmdColomboDate, getColomboTodayIso } from '../lib/format';
+import {
+  buildDestinationOptions,
+  buildOriginOptions,
+  type SearchStopRow,
+} from '../lib/stopSearch';
 import { BusCard } from '../components/BusCard';
 import { BusLoader } from '../components/BusLoader';
 import type { RouteRecord, TripSearchResult } from '../types/booking';
@@ -33,6 +38,7 @@ export default function SearchResultsPage() {
   const qDate = searchParams.get('date') || '';
 
   const [routes, setRoutes] = useState<RouteRecord[]>([]);
+  const [allStops, setAllStops] = useState<SearchStopRow[]>([]);
   const [trips, setTrips] = useState<TripSearchResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +49,8 @@ export default function SearchResultsPage() {
   useEffect(() => {
     const cachedRoutes = loadCache<RouteRecord[]>('routes');
     if (cachedRoutes?.data?.length) setRoutes(cachedRoutes.data);
+    const cachedStops = loadCache<SearchStopRow[]>('route_stops');
+    if (cachedStops?.data?.length) setAllStops(cachedStops.data);
     if (!isSupabaseConfigured) return;
     supabase
       .from('routes')
@@ -55,21 +63,27 @@ export default function SearchResultsPage() {
           saveCache('routes', data);
         }
       });
+    supabase
+      .from('route_stops')
+      .select('route_id, stop_name, stop_order, is_boarding, is_dropping')
+      .order('stop_order', { ascending: true })
+      .then(({ data }) => {
+        if (data) {
+          setAllStops(data as SearchStopRow[]);
+          saveCache('route_stops', data);
+        }
+      });
   }, []);
 
   const origins = useMemo(
-    () => Array.from(new Set(routes.map((r) => r.origin))).sort(),
-    [routes]
+    () => buildOriginOptions(routes, allStops, qFrom),
+    [routes, allStops, qFrom]
   );
 
-  const destinations = useMemo(() => {
-    const filtered = qFrom
-      ? routes.filter((r) => r.origin.toLowerCase() === qFrom.toLowerCase())
-      : routes;
-    const list = Array.from(new Set(filtered.map((r) => r.destination)));
-    if (qTo && !list.some((d) => d.toLowerCase() === qTo.toLowerCase())) list.push(qTo);
-    return list.sort();
-  }, [routes, qFrom, qTo]);
+  const destinations = useMemo(
+    () => buildDestinationOptions(routes, allStops, qFrom, qTo),
+    [routes, allStops, qFrom, qTo]
+  );
 
   const runSearch = useCallback(
     async (searchOrigin: string, searchDest: string, searchDate: string, searchLimit: number) => {
