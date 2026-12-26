@@ -77,7 +77,7 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
         <Lock className="h-3 w-3 opacity-80" />
       );
     } else if (isHeldByOther) {
-      styleClass = 'bg-[#FEF3C7] border-[#D97706] text-[#92400E] cursor-not-allowed';
+      styleClass = 'bg-[#FCD34D] border-[#B45309] text-[#78350F] cursor-not-allowed';
       stateLabel = 'Temporarily Held';
       badge = <Clock className="h-3 w-3" />;
     } else if (isSelected) {
@@ -189,7 +189,7 @@ export function SeatMap({ layout, seatMap, selectedSeats, onToggleSeat, disabled
           <span className="text-[#525252]">Female</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="h-4 w-4 rounded border border-[#D97706] bg-[#FEF3C7]" />
+          <span className="h-4 w-4 rounded border border-[#B45309] bg-[#FCD34D]" />
           <span className="text-[#525252]">Temporarily Held</span>
         </div>
         <div className="flex items-center gap-1.5">

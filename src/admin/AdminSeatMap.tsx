@@ -58,7 +58,7 @@ export function AdminSeatMap({ layout, seats, selected = [], onSeatClick, showLe
       label = 'Blocked';
       badge = <Ban className="h-3 w-3" />;
     } else if (info.status === 'held') {
-      cls = 'border-amber-500 bg-amber-100 text-amber-900';
+      cls = 'border-amber-600 bg-amber-300 text-amber-950';
       label = 'Temporarily reserved';
       badge = <Clock className="h-3 w-3" />;
     } else if (info.status === 'confirmed') {
@@ -116,7 +116,7 @@ export function AdminSeatMap({ layout, seats, selected = [], onSeatClick, showLe
           <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-emerald-500 bg-emerald-50" /> Available</span>
           <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-blue-500 bg-blue-100" /> Booked (Male)</span>
           <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-pink-500 bg-pink-100" /> Booked (Female)</span>
-          <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-amber-500 bg-amber-100" /> Temporarily reserved</span>
+          <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-amber-600 bg-amber-300" /> Temporarily reserved</span>
           <span className="flex items-center gap-1.5"><span className="h-4 w-4 rounded border border-slate-400 bg-slate-200" /> Blocked</span>
         </div>
       )}
