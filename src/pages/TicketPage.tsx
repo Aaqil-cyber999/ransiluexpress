@@ -28,6 +28,7 @@ import { ticketVerifyUrl } from '../lib/qr';
 import { BookingStepper } from '../components/BookingStepper';
 import { BusLoader } from '../components/BusLoader';
 import { QrCode } from '../components/QrCode';
+import { useConfirm } from '../components/ConfirmModal';
 import type { BookingDetails } from '../types/booking';
 
 const routeCode = (name: string) => name.trim().slice(0, 3).toUpperCase();
@@ -35,6 +36,7 @@ const routeCode = (name: string) => name.trim().slice(0, 3).toUpperCase();
 export default function TicketPage() {
   const { bookingId } = useParams<{ bookingId: string }>();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const sessionToken = useMemo(() => getBookingSessionToken(), []);
 
   const [booking, setBooking] = useState<BookingDetails | null>(null);
@@ -68,7 +70,15 @@ export default function TicketPage() {
   }, [bookingId]);
 
   const handleCancel = async () => {
-    if (!booking || !window.confirm('Are you sure you want to cancel this reservation?')) return;
+    if (!booking) return;
+    const ok = await confirm({
+      title: 'Cancel Reservation?',
+      message: `Are you sure you want to cancel booking ${booking.booking_ref}? Your reserved seat(s) will be released.`,
+      confirmText: 'Yes, cancel',
+      cancelText: 'Keep ticket',
+      variant: 'danger',
+    });
+    if (!ok) return;
     setCancelling(true);
     const res = await invokeEdgeFunction('cancel-booking', {
       bookingId: booking.id,

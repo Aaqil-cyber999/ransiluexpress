@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search, Users, Eye, Ban, ShieldCheck, Mail, Phone } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useConfirm } from '../../components/ConfirmModal';
 import { formatLkr } from '../../lib/format';
 import type { UserProfile } from '../../types/booking';
 import {
@@ -41,6 +42,7 @@ function digits(s: string | null | undefined): string {
 }
 
 export function AdminCustomers({ profile }: { profile: UserProfile }) {
+  const confirm = useConfirm();
   const [customers, setCustomers] = useState<AdminProfile[]>([]);
   const [bookings, setBookings] = useState<CustomerBooking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -139,7 +141,14 @@ export function AdminCustomers({ profile }: { profile: UserProfile }) {
   };
 
   const unblockCustomer = async (c: AdminProfile) => {
-    if (!window.confirm(`Unblock ${c.full_name || c.email}?`)) return;
+    const ok = await confirm({
+      title: 'Unblock Customer?',
+      message: `Allow ${c.full_name || c.email} to book tickets again?`,
+      confirmText: 'Unblock',
+      cancelText: 'Cancel',
+      variant: 'info',
+    });
+    if (!ok) return;
     setError(null);
     setNotice(null);
     const { error: err } = await supabase.rpc('admin_block_customer', {

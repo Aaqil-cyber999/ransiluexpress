@@ -10,6 +10,7 @@ import { BusLoader } from './components/BusLoader';
 import { OfflineBanner } from './components/OfflineBanner';
 import { AppSplashLoader } from './components/AppSplashLoader';
 import { PwaInstallPrompt } from './components/PwaInstallPrompt';
+import { ConfirmProvider } from './components/ConfirmModal';
 import HomePage from './pages/HomePage';
 
 const TripBookingPage = lazy(() => import('./pages/TripBookingPage'));
@@ -158,11 +159,13 @@ export default function App() {
       <ThemeProvider>
         <LanguageProvider>
         <AuthProvider>
-          <AppSplashLoader />
-          <ClickRipple />
-          <OfflineBanner />
-          <PwaInstallPrompt />
-          <AppShell />
+          <ConfirmProvider>
+            <AppSplashLoader />
+            <ClickRipple />
+            <OfflineBanner />
+            <PwaInstallPrompt />
+            <AppShell />
+          </ConfirmProvider>
         </AuthProvider>
         </LanguageProvider>
       </ThemeProvider>

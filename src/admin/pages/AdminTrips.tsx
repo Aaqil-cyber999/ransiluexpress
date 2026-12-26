@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, RefreshCw, CalendarClock, ClipboardList, Ban, Pencil, Trash2, Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useConfirm } from '../../components/ConfirmModal';
 import { formatLkr } from '../../lib/format';
 import type { UserProfile } from '../../types/booking';
 import {
@@ -55,6 +56,7 @@ interface ManifestRow {
 const TRIP_STATUSES = ['scheduled', 'boarding', 'departed', 'completed', 'cancelled'];
 
 export function AdminTrips({ profile }: { profile: UserProfile }) {
+  const confirm = useConfirm();
   const [trips, setTrips] = useState<AdminTrip[]>([]);
   const [routes, setRoutes] = useState<AdminRoute[]>([]);
   const [buses, setBuses] = useState<AdminBus[]>([]);
@@ -186,7 +188,14 @@ export function AdminTrips({ profile }: { profile: UserProfile }) {
       setError(`This trip has ${count} booking(s). Cancel the trip instead of deleting it.`);
       return;
     }
-    if (!window.confirm('Delete this scheduled trip?')) return;
+    const ok = await confirm({
+      title: 'Delete Trip?',
+      message: 'Delete this scheduled trip permanently?',
+      confirmText: 'Delete trip',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!ok) return;
     const { error: err } = await supabase.from('trips').delete().eq('id', trip.id);
     if (err) setError(err.message);
     else {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Pencil, Trash2, Power, RefreshCw, Bus, Upload, Image as ImageIcon, Armchair } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useConfirm } from '../../components/ConfirmModal';
 import type { BusLayoutConfig, UserProfile } from '../../types/booking';
 import {
   BUS_LAYOUT_PRESETS,
@@ -81,6 +82,7 @@ const EMPTY_FORM: BusFormState = {
 };
 
 export function AdminBuses({ profile }: { profile: UserProfile }) {
+  const confirm = useConfirm();
   const [buses, setBuses] = useState<AdminBus[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -266,7 +268,14 @@ export function AdminBuses({ profile }: { profile: UserProfile }) {
       setError(`${bus.name} has ${count} trip(s) assigned. Deactivate the bus instead, or remove its trips first.`);
       return;
     }
-    if (!window.confirm(`Delete bus "${bus.name}" (${bus.registration_number}) permanently?`)) return;
+    const ok = await confirm({
+      title: 'Delete Bus?',
+      message: `Delete bus "${bus.name}" (${bus.registration_number}) permanently? This cannot be undone.`,
+      confirmText: 'Delete bus',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!ok) return;
     const { error: err } = await supabase.from('buses').delete().eq('id', bus.id);
     if (err) setError(err.message);
     else {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search, Wallet, Download, RotateCcw, CheckCircle2, Banknote, Info } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useConfirm } from '../../components/ConfirmModal';
 import { formatLkr } from '../../lib/format';
 import type { UserProfile } from '../../types/booking';
 import {
@@ -52,6 +53,7 @@ function monthKey(): string {
 }
 
 export function AdminPayments({ profile }: { profile: UserProfile }) {
+  const confirm = useConfirm();
   const [payments, setPayments] = useState<AdminPayment[]>([]);
   const [unpaid, setUnpaid] = useState<UnpaidBooking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -199,7 +201,14 @@ export function AdminPayments({ profile }: { profile: UserProfile }) {
   };
 
   const refundPayment = async (p: AdminPayment) => {
-    if (!window.confirm(`Track a refund of ${formatLkr(p.amount_lkr)} for booking ${p.bookings?.booking_ref || ''}? Issue the actual money return separately.`)) return;
+    const ok = await confirm({
+      title: 'Track Refund?',
+      message: `Track a refund of ${formatLkr(p.amount_lkr)} for booking ${p.bookings?.booking_ref || ''}? Issue the actual money return separately.`,
+      confirmText: 'Mark refunded',
+      cancelText: 'Cancel',
+      variant: 'warning',
+    });
+    if (!ok) return;
     setBusyId(p.id);
     setError(null);
     const { error: err } = await supabase.rpc('admin_record_payment', {

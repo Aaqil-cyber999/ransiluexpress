@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '../../components/ConfirmModal';
 import {
   Plus,
   RefreshCw,
@@ -89,6 +90,7 @@ function paymentSummary(b: AdminBooking): { label: string; cls: string } {
 }
 
 export function AdminBookings({ profile }: { profile: UserProfile }) {
+  const confirm = useConfirm();
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -262,7 +264,14 @@ export function AdminBookings({ profile }: { profile: UserProfile }) {
   };
 
   const refundPayment = async (b: AdminBooking) => {
-    if (!window.confirm(`Mark the payment for ${b.booking_ref} as refunded? This only tracks the refund; issue the money return separately.`)) return;
+    const ok = await confirm({
+      title: 'Mark Payment Refunded?',
+      message: `Mark the payment for ${b.booking_ref} as refunded? This only tracks the refund; issue the money return separately.`,
+      confirmText: 'Mark refunded',
+      cancelText: 'Cancel',
+      variant: 'warning',
+    });
+    if (!ok) return;
     setBusyId(b.id);
     setError(null);
     const { error: err } = await supabase.rpc('admin_record_payment', {

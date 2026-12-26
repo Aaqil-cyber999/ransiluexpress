@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useConfirm } from '../components/ConfirmModal';
 import {
   MBadge,
   MEmpty,
@@ -61,6 +62,7 @@ export function OwnerBoardingPointsSheet({
   open: boolean;
   onClose: () => void;
 }) {
+  const confirm = useConfirm();
   const [buses, setBuses] = useState<BusRow[]>([]);
   const [routes, setRoutes] = useState<RouteRow[]>([]);
   const [tripRoutes, setTripRoutes] = useState<TripRouteRow[]>([]);
@@ -314,7 +316,14 @@ export function OwnerBoardingPointsSheet({
 
   const removeFromKind = async (stop: RouteStopRow, kind: 'boarding' | 'dropping') => {
     const label = kind === 'boarding' ? 'Boarding' : 'Dropping';
-    if (!window.confirm(`Remove "${stop.stop_name}" from ${label} Points?`)) return;
+    const ok = await confirm({
+      title: `Remove ${label} Point?`,
+      message: `Remove "${stop.stop_name}" from ${label} Points?`,
+      confirmText: 'Remove',
+      cancelText: 'Cancel',
+      variant: 'danger',
+    });
+    if (!ok) return;
     setError(null);
     setNotice(null);
 
@@ -344,13 +353,14 @@ export function OwnerBoardingPointsSheet({
   // One-tap sync: replace current route's dropping points with opposite route's boarding points (reversed)
   const syncDroppingFromOpposite = async () => {
     if (!activeRoute || !oppositeRoute) return;
-    if (
-      !window.confirm(
-        `Replace ${activeRoute.origin} → ${activeRoute.destination} dropping points with ${oppositeRoute.origin} → ${oppositeRoute.destination} boarding points?`
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Sync Dropping Points?',
+      message: `Replace ${activeRoute.origin} → ${activeRoute.destination} dropping points with ${oppositeRoute.origin} → ${oppositeRoute.destination} boarding points?`,
+      confirmText: 'Yes, sync',
+      cancelText: 'Cancel',
+      variant: 'warning',
+    });
+    if (!ok) return;
     setSyncing(true);
     setError(null);
     setNotice(null);
