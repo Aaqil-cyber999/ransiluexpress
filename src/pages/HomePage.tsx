@@ -42,6 +42,7 @@ export default function HomePage() {
   const [trips, setTrips] = useState<TripSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [showingDefaultNext, setShowingDefaultNext] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [limit, setLimit] = useState(12);
   const [swapped, setSwapped] = useState(false);
@@ -164,15 +165,17 @@ export default function HomePage() {
     }
   };
 
-  // Preload upcoming departures
+  // Preload next available upcoming departures by default (no empty "no buses today" state)
   useEffect(() => {
     const qFrom = searchParams.get('from') || '';
     const qTo = searchParams.get('to') || '';
-    const qDate = searchParams.get('date') || today;
+    const qDate = searchParams.get('date') || '';
+    const hasFilter = Boolean(qFrom || qTo || qDate);
     setOrigin(qFrom || 'Gampola');
     setDestination(qTo || 'Colombo');
-    setDate(qDate);
-    runSearch(qFrom, qTo, qDate, limit);
+    setDate(qDate || today);
+    setShowingDefaultNext(!hasFilter);
+    runSearch(qFrom, qTo, hasFilter ? qDate : '', limit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -389,12 +392,14 @@ export default function HomePage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[#bdc3c7]/70 pb-4">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-tight text-[#2c3e50]">
-              {origin || destination
-                ? `${origin || 'All Origins'} → ${destination || 'All Destinations'}`
-                : 'Available Departures'}
+              {showingDefaultNext
+                ? 'Next Available Buses'
+                : origin || destination
+                  ? `${origin || 'All Origins'} → ${destination || 'All Destinations'}`
+                  : 'Available Departures'}
             </h2>
             <p className="text-xs text-[#34495e]">
-              {date || 'Upcoming'} · {searched ? `${trips.length} scheduled coaches` : 'Loading live schedule…'}
+              {showingDefaultNext ? 'Upcoming departures' : date || 'Upcoming'} · {searched ? `${trips.length} scheduled coaches` : 'Loading live schedule…'}
             </p>
           </div>
 
