@@ -18,6 +18,7 @@ export function ComingSoonOverlay({ hidden = false }: { hidden?: boolean }) {
         <div className="relative aspect-[9/16] max-h-[80vh] w-full overflow-hidden rounded-3xl border border-white/20 bg-black/80 shadow-[0_28px_80px_rgba(0,0,0,0.65)]">
           <video
             src={`${import.meta.env.BASE_URL}videos/coming-soon.mp4`}
+            poster={`${import.meta.env.BASE_URL}videos/coming-soon-poster.webp`}
             autoPlay
             loop
             muted
@@ -25,6 +26,13 @@ export function ComingSoonOverlay({ hidden = false }: { hidden?: boolean }) {
             preload="auto"
             className="h-full w-full object-cover"
           />
+        </div>
+
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/55 px-4 py-1.5 backdrop-blur-md">
+          <span className="h-2 w-2 rounded-full bg-[#FDE68A] animate-pulse" />
+          <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-white">
+            ransiluexpress.lk · Coming Soon
+          </span>
         </div>
       </div>
     </div>
