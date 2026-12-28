@@ -912,3 +912,14 @@ img, svg, video, canvas {
     min-height: 100dvh;
   }
 }
+
+/* Never display native browser play button overlay on the Coming Soon teaser video */
+.coming-soon-video::-webkit-media-controls,
+.coming-soon-video::-webkit-media-controls-panel,
+.coming-soon-video::-webkit-media-controls-play-button,
+.coming-soon-video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  opacity: 0 !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}

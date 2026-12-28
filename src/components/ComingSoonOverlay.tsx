@@ -10,6 +10,35 @@ export function ComingSoonOverlay({ hidden = false }: { hidden?: boolean }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(false);
 
+  // Lock page scroll & prevent mobile bounce so overlay stays strictly fixed
+  useEffect(() => {
+    if (!COMING_SOON_ENABLED || hidden) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPosition = body.style.position;
+    const prevBodyWidth = body.style.width;
+    const prevBodyHeight = body.style.height;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.width = '100%';
+    body.style.height = '100%';
+    body.style.overscrollBehavior = 'none';
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.position = prevBodyPosition;
+      body.style.width = prevBodyWidth;
+      body.style.height = prevBodyHeight;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+    };
+  }, [hidden]);
+
   useEffect(() => {
     if (!COMING_SOON_ENABLED || hidden) return;
     const video = videoRef.current;
@@ -19,6 +48,7 @@ export function ComingSoonOverlay({ hidden = false }: { hidden?: boolean }) {
     video.defaultMuted = true;
     video.muted = true;
     video.playsInline = true;
+    video.controls = false;
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', 'true');
@@ -51,15 +81,16 @@ export function ComingSoonOverlay({ hidden = false }: { hidden?: boolean }) {
       role="dialog"
       aria-modal="true"
       aria-label="Ransilu Express Coming Soon"
-      className="fixed inset-0 z-[150] flex flex-col items-center justify-center bg-black/55 px-4 py-6 backdrop-blur-[4px]"
+      className="fixed inset-0 z-[150] flex h-[100dvh] w-screen touch-none flex-col items-center justify-center overflow-hidden overscroll-none bg-black/55 px-4 py-6 backdrop-blur-[4px]"
     >
       <div className="relative flex w-full max-w-[380px] flex-col items-center">
-        <div className="relative aspect-[9/16] max-h-[80vh] w-full overflow-hidden rounded-3xl">
+        <div className="relative aspect-[9/16] max-h-[80dvh] w-full overflow-hidden rounded-3xl">
           {/* Instant WebP frame shown immediately while video buffers */}
           <img
             src={`${import.meta.env.BASE_URL}videos/coming-soon-poster.webp`}
             alt="Ransilu Express Coming Soon"
-            className={`pointer-events-none absolute inset-0 h-full w-full object-cover mix-blend-screen transition-opacity duration-500 ${
+            draggable={false}
+            className={`pointer-events-none absolute inset-0 h-full w-full select-none object-cover mix-blend-screen transition-opacity duration-500 ${
               videoPlaying ? 'opacity-0' : 'opacity-100'
             }`}
           />
@@ -72,10 +103,11 @@ export function ComingSoonOverlay({ hidden = false }: { hidden?: boolean }) {
             loop
             muted
             playsInline
+            controls={false}
             preload="auto"
             disablePictureInPicture
             onPlaying={() => setVideoPlaying(true)}
-            className={`relative h-full w-full object-cover mix-blend-screen transition-opacity duration-500 ${
+            className={`coming-soon-video pointer-events-none relative h-full w-full select-none object-cover mix-blend-screen transition-opacity duration-500 ${
               videoPlaying ? 'opacity-100' : 'opacity-0'
             }`}
           />
