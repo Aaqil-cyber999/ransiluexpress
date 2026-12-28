@@ -26,13 +26,6 @@ export function ComingSoonOverlay({ hidden = false }: { hidden?: boolean }) {
             className="h-full w-full object-cover"
           />
         </div>
-
-        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/55 px-4 py-1.5 backdrop-blur-md">
-          <span className="h-2 w-2 rounded-full bg-[#FDE68A] animate-pulse" />
-          <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-white">
-            ransiluexpress.lk · Coming Soon
-          </span>
-        </div>
       </div>
     </div>
   );
