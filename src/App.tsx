@@ -11,6 +11,7 @@ import { OfflineBanner } from './components/OfflineBanner';
 import { AppSplashLoader } from './components/AppSplashLoader';
 import { PwaInstallPrompt } from './components/PwaInstallPrompt';
 import { ConfirmProvider } from './components/ConfirmModal';
+import { ComingSoonOverlay } from './components/ComingSoonOverlay';
 import HomePage from './pages/HomePage';
 
 const TripBookingPage = lazy(() => import('./pages/TripBookingPage'));
@@ -95,6 +96,8 @@ function AppShell() {
     location.pathname.startsWith('/admin/') ||
     location.pathname === '/conductor' ||
     location.pathname.startsWith('/conductor/');
+  const isAuth = location.pathname === '/auth';
+  const hideComingSoon = isAdmin || isAuth;
 
   if (isAdmin) {
     return (
@@ -148,6 +151,7 @@ function AppShell() {
         </RouteErrorBoundary>
       </main>
       <Footer />
+      <ComingSoonOverlay hidden={hideComingSoon} />
     </div>
   );
 }
