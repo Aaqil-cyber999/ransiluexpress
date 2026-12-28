@@ -106,8 +106,14 @@ export function ComingSoonOverlay({ hidden = false }: { hidden?: boolean }) {
             controls={false}
             preload="auto"
             disablePictureInPicture
-            onPlaying={() => setVideoPlaying(true)}
-            className={`coming-soon-video pointer-events-none relative h-full w-full select-none object-cover mix-blend-screen transition-opacity duration-500 ${
+            onTimeUpdate={(e) => {
+              if (!videoPlaying && e.currentTarget.currentTime > 0.02) {
+                setVideoPlaying(true);
+              }
+            }}
+            onEnded={() => setVideoPlaying(false)}
+            style={{ visibility: videoPlaying ? 'visible' : 'hidden' }}
+            className={`coming-soon-video pointer-events-none relative h-full w-full select-none object-cover mix-blend-screen transition-opacity duration-300 ${
               videoPlaying ? 'opacity-100' : 'opacity-0'
             }`}
           />
