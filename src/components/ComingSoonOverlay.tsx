@@ -51,7 +51,7 @@ export function ComingSoonOverlay({ hidden = false }: { hidden?: boolean }) {
       role="dialog"
       aria-modal="true"
       aria-label="Ransilu Express Coming Soon"
-      className="fixed inset-0 z-[150] flex flex-col items-center justify-center bg-black/25 px-4 py-6 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[150] flex flex-col items-center justify-center bg-black/55 px-4 py-6 backdrop-blur-[4px]"
     >
       <div className="relative flex w-full max-w-[380px] flex-col items-center">
         <div className="relative aspect-[9/16] max-h-[80vh] w-full overflow-hidden rounded-3xl">
